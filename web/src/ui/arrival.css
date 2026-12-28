@@ -1,0 +1,89 @@
+.arrival {
+  --edge: clamp(25px, 5vw, 112px);
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 var(--edge) max(7vh, env(safe-area-inset-bottom)) var(--edge);
+  overflow: hidden;
+  color: white;
+  background: #637d91;
+  transition: opacity .75s .16s ease-in-out;
+}
+.arrival-view, .arrival::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.arrival-view {
+  background: 47% 60% / cover url(/assets/campus/library-front.webp);
+  animation: approach 32s cubic-bezier(.21,.5,.37,1) both;
+  transform-origin: 50% 63%;
+}
+.arrival::after {
+  content: "";
+  background: linear-gradient(0deg, rgb(6 11 14 / .67), rgb(5 10 14 / .22) 25%, transparent 60%);
+}
+@keyframes approach { from { transform: scale(1.01) } to { transform: scale(1.12) } }
+.arrival-caption {
+  text-shadow: 0 2px 14px #0004;
+  transition: opacity .35s, transform .55s ease;
+}
+.arrival h1 {
+  font: 550 clamp(27px, 3vw, 60px)/1.34 var(--font-apple);
+  letter-spacing: .035em;
+  animation: arrive .95s cubic-bezier(.17,.73,.27,1) both;
+}
+.arrival-caption span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: #ffffffe6;
+  font-size: clamp(13px, 1vw, 20px);
+  letter-spacing: .06em;
+  animation: arrive .85s .15s cubic-bezier(.17,.73,.27,1) both;
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(14px); filter: blur(5px) }
+  to { opacity: 1; transform: none; filter: none }
+}
+.arrival-progress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity .3s .12s;
+}
+.arrival-task {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  background: #1019225c;
+  backdrop-filter: blur(10px);
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+@media (max-width: 650px) {
+  .arrival-task { bottom: 112px; max-width: 84vw; white-space: normal }
+}
+.arrival-progress svg { width: 30px; height: 30px; transform: rotate(-90deg) }
+.arrival-progress circle { fill: none; stroke: #fff5; stroke-width: 2.6 }
+.arrival-progress circle + circle { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .55s ease }
+.arrival button { position: absolute; right: var(--edge); bottom: 2vh; font-size: 12px }
+.arrival[data-ready=true] { opacity: 0; pointer-events: none }
+.arrival[data-ready=true] .arrival-caption { opacity: 0; transform: translateY(-10px) }
+.arrival[data-ready=true] .arrival-progress { opacity: 0 }
+.arrival[data-ready=true] circle + circle { transition-duration: .14s }
+.roaming { transition: opacity .44s ease }
+#root:has(.arrival) .roaming { opacity: 0; visibility: hidden }
+@media (prefers-reduced-motion:reduce) {
+  .arrival *, .arrival, .roaming { animation: none !important; transition: none !important }
+}

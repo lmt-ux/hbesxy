@@ -1,0 +1,56 @@
+# Local secrets and certificates
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.kdbx
+# Local raw data, reference photos and tools
+/.idea/
+/.north-review/
+/.tools/
+/image/
+/video/
+/references/
+/models/
+/logs/
+/scripts/
+/医学实验楼到至善楼/
+/osm_raw.json
+# Dependencies, builds, caches, test output
+**/node_modules/
+**/dist/
+**/__pycache__/
+*.pyc
+.venv/
+**/.venv/
+**/.cache/
+/web/tmp-review/
+/web/*-views/
+/web/lighting-review/
+/desktop/renderer/
+/desktop/renderer-light/
+/desktop/out/
+/desktop/out-light/
+/desktop/qa/
+/desktop/runtime-*/
+*.exe
+*.msi
+*.nupkg
+*.zip
+*.7z
+*.blend
+*.blend1
+*.mp4
+*.mov
+*.log
+# Public source snapshot excludes binary runtime assets by default.
+/web/public/assets/
+/web/public/models/
+
+/qa-private/

@@ -1,0 +1,397 @@
+import { residenceGrade } from '../../../config/residenceGrade'
+import { dorms, type Footprint } from '../../../config/sitePlan'
+import { CampusSign } from '../../../engine/components/CampusSign'
+import type { Kit } from '../../../engine/components/SiteKit'
+
+// The two blocks over the 双创 street reach west to sit directly behind the shopfronts;
+// the mapped footprints stop short, which would leave an oversized roof terrace in front.
+const STREET_EXT: Partial<Record<number, number>> = { 1: 7.45, 2: 7.45 }
+export function dormFootprint(id: (typeof NORTH_DORM_IDS)[number]): Footprint {
+  const [x, z, w, d] = dorms[id]
+  const ext = STREET_EXT[id] ?? 0
+  return [x - ext / 2, z, w + ext, d]
+}
+
+export const NORTH_DORM_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14] as const
+
+export interface NorthDormMeta {
+  title?: string
+  /** Courtyard entrance face: -1 = north face, +1 = south face */
+  entranceSide: -1 | 1
+  /** Protruding 2F–5F stairwell balconies on the west gable wall */
+  westBalconies: boolean
+}
+
+export const NORTH_DORM_META: Record<(typeof NORTH_DORM_IDS)[number], NorthDormMeta> = {
+  1: { title: '梦想楼', entranceSide: -1, westBalconies: true },
+  2: { title: '勤学楼', entranceSide: 1, westBalconies: true },
+  3: { entranceSide: 1, westBalconies: true },
+  4: { entranceSide: -1, westBalconies: true },
+  5: { title: '乐观楼', entranceSide: 1, westBalconies: true },
+  6: { entranceSide: 1, westBalconies: true },
+  7: { entranceSide: 1, westBalconies: false },
+  8: { title: '感恩楼', entranceSide: -1, westBalconies: true },
+  9: { title: '责任楼', entranceSide: 1, westBalconies: true },
+  10: { title: '奉献楼', entranceSide: 1, westBalconies: true },
+  11: { entranceSide: 1, westBalconies: false },
+  14: { entranceSide: 1, westBalconies: true },
+}
+
+const WHITE_WALL = '#efefea'
+const BLUE_GREY = '#7b8a97'
+const BLUE_GREY_DARK = '#657380'
+const BLUE_GREY_LIGHT = '#8b99a5'
+const KHAKI = '#b8a47c'
+const LOUVER_BACK = '#463d34'
+const LOUVER_SLAT = '#6a5e51'
+const MULLION = '#ecece7'
+const DOOR_FRAME = '#2c353d'
+const SLAB_RAIL = '#b9bec2'
+const CAGE_STEEL = '#767d84'
+
+/**
+ * Photo-faithful 6-storey student dormitory generator for North Campus blocks 1–11 & 14.
+ * Matches reference image / 144318 / 144422 / 144432 / 144446 / 144744 / 144747 / 144751 / 144758:
+ * - Solid blue-grey 1F base band + belt ledge
+ * - Crisp off-white vertical pilasters + warm khaki window spandrels (2F–5F)
+ * - Continuous vertical dark-brown louvered shafts between paired window bays
+ * - Full blue-grey 6F attic band with closely spaced 3-pane windows & eaves cornice
+ * - Central protruding blue-grey stairwell tower with 4 vertical slit windows & 1F entrance portico
+ * - Protruding 2F–5F west gable stairwell balconies (with 1栋 2F security grille enclosure)
+ */
+export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], night: boolean) {
+  const [x, z, w, d] = dormFootprint(id)
+  const meta = NORTH_DORM_META[id]
+  const base = residenceGrade(x, z)
+  const before = kit.boxes.length
+  const beforeGlass = kit.glass.length
+
+  const floors = 6
+  const floorH = 3.25
+  const totalH = floors * floorH // 19.5 m
+  const band6Y = 5 * floorH + 0.1 // 16.35 m
+  const glassColor = night ? '#ffd38c' : '#334d61'
+
+  const upperWall = id === 14 ? '#e4d5ac' : WHITE_WALL
+  // Core massing
+  kit.boxes.push([x, 0.28, z, w + 0.36, 0.56, d + 0.36, BLUE_GREY_DARK])
+  // 1F blue-grey perimeter base
+  kit.boxes.push([x, 1.72, z, w + 0.08, 3.44, d + 0.08, BLUE_GREY])
+  // Projecting horizontal belt ledge between 1F and 2F
+  kit.boxes.push([x, 3.38, z, w + 0.52, 0.26, d + 0.52, BLUE_GREY_LIGHT])
+  // 2F–5F white structural shell
+  kit.boxes.push([x, 3.4 + (band6Y - 3.4) / 2, z, w, band6Y - 3.4, d, upperWall])
+  // Bold projecting blue-grey cornice belt below 6F
+  kit.boxes.push([x, band6Y + 0.12, z, w + 0.62, 0.34, d + 0.62, BLUE_GREY_LIGHT])
+  // 6F blue-grey top band
+  kit.boxes.push([x, band6Y + 1.65, z, w + 0.1, 3.2, d + 0.1, BLUE_GREY])
+  // Projecting eaves fascia seat for hipped slate-blue PitchedRoof (seats roof at base + 20.15)
+  kit.boxes.push([x, 19.62, z, w + 0.9, 0.34, d + 0.9, BLUE_GREY_LIGHT])
+  kit.boxes.push([x, 19.95, z, w + 1.75, 0.42, d + 1.75, '#465668'])
+
+  const addWindow = (
+    cx: number,
+    cy: number,
+    cz: number,
+    winW: number,
+    winH: number,
+    normal: 'z' | 'x',
+    dir: -1 | 1,
+    panes: 2 | 3 = 3,
+  ) => {
+    const alongZ = normal === 'x'
+    const frameDepth = 0.11
+    const paneDepth = 0.09
+    const mullionDepth = 0.06
+    const pushBox = (u: number, dy: number, off: number, bw: number, bh: number, bd: number, c: string) => {
+      if (alongZ) kit.boxes.push([cx + dir * off, cy + dy, cz + u, bd, bh, bw, c])
+      else kit.boxes.push([cx + u, cy + dy, cz + dir * off, bw, bh, bd, c])
+    }
+    const pushGlass = (off: number, bw: number, bh: number) => {
+      if (alongZ) kit.glass.push([cx + dir * off, cy, cz, paneDepth, bh, bw, glassColor])
+      else kit.glass.push([cx, cy, cz + dir * off, bw, bh, paneDepth, glassColor])
+    }
+    // White outer surround frame
+    pushBox(0, winH / 2 - 0.04, 0.09, winW, 0.09, frameDepth, MULLION)
+    pushBox(0, -winH / 2 + 0.04, 0.09, winW, 0.09, frameDepth, MULLION)
+    pushBox(-winW / 2 + 0.045, 0, 0.09, 0.09, winH, frameDepth, MULLION)
+    pushBox(winW / 2 - 0.045, 0, 0.09, 0.09, winH, frameDepth, MULLION)
+    // Dark reflective glass
+    pushGlass(0.06, winW - 0.12, winH - 0.12)
+    // Inner mullions & upper transom bar
+    pushBox(0, winH * 0.22, 0.125, winW - 0.12, 0.055, mullionDepth, MULLION)
+    if (panes === 3) {
+      pushBox(-winW * 0.19, 0, 0.125, 0.055, winH - 0.12, mullionDepth, MULLION)
+      pushBox(winW * 0.19, 0, 0.125, 0.055, winH - 0.12, mullionDepth, MULLION)
+    } else {
+      pushBox(0, 0, 0.125, 0.055, winH - 0.12, mullionDepth, MULLION)
+    }
+  }
+
+  const addLouverShaft = (
+    cx: number,
+    cyBottom: number,
+    height: number,
+    cz: number,
+    lw: number,
+    normal: 'z' | 'x',
+    dir: -1 | 1,
+    slats = 26,
+  ) => {
+    const alongZ = normal === 'x'
+    const midY = cyBottom + height / 2
+    if (alongZ) kit.boxes.push([cx + dir * 0.07, midY, cz, 0.14, height, lw, LOUVER_BACK])
+    else kit.boxes.push([cx, midY, cz + dir * 0.07, lw, height, 0.14, LOUVER_BACK])
+    for (let s = 0; s < slats; s++) {
+      const sy = cyBottom + ((s + 0.5) * height) / slats
+      if (alongZ) kit.boxes.push([cx + dir * 0.145, sy, cz, 0.06, 0.065, lw - 0.06, LOUVER_SLAT])
+      else kit.boxes.push([cx, sy, cz + dir * 0.145, lw - 0.06, 0.065, 0.06, LOUVER_SLAT])
+    }
+  }
+
+  // Long North & South facades
+  const bayW = 4.25
+  const bays = Math.floor((w - 2.6) / bayW)
+  const startX = x - ((bays - 1) * bayW) / 2
+
+  for (const side of [-1, 1] as const) {
+    const isEntranceFace = side === meta.entranceSide
+    const wz = z + side * (d / 2)
+
+    for (let b = 0; b < bays; b++) {
+      const bx = startX + b * bayW
+      // Skip regular window bays overlapping the central protruding stairwell tower
+      if (isEntranceFace && Math.abs(bx - x) < 3.6) continue
+
+      const winX = bx - 0.32
+      const louverX = bx + 1.54
+
+      // Off-white vertical pilaster flanking the window bay (2F–5F)
+      kit.boxes.push([bx - 1.98, 9.88, wz + side * 0.06, 0.66, band6Y - 3.45, 0.16, upperWall])
+
+      // Continuous vertical dark-brown louvered shaft (1F–5F)
+      addLouverShaft(louverX, 0.55, 2.7, wz + side * 0.04, 0.72, 'z', side, 8)
+      addLouverShaft(louverX, 3.52, band6Y - 3.58, wz + side * 0.02, 0.72, 'z', side, 26)
+
+      // 1F window inside blue-grey band
+      addWindow(winX, 1.82, wz + side * 0.04, 2.2, 1.72, 'z', side, 3)
+
+      // 2F–5F warm khaki spandrel panels + blue-grey lintels + white multi-pane windows
+      for (let f = 1; f < 5; f++) {
+        const fy = f * floorH + 1.75
+        kit.boxes.push([winX, fy, wz + side * 0.02, 2.72, floorH - 0.06, 0.12, KHAKI])
+        kit.boxes.push([winX, fy + 1.1, wz + side * 0.05, 2.72, 0.92, 0.11, BLUE_GREY_LIGHT])
+        addWindow(winX, fy - 0.1, wz + side * 0.04, 2.18, 1.72, 'z', side, 3)
+      }
+
+      // 6F closely spaced white 3-pane windows inside blue-grey band
+      addWindow(bx - 0.9, band6Y + 1.62, wz + side * 0.05, 1.75, 1.48, 'z', side, 3)
+      addWindow(bx + 1.05, band6Y + 1.62, wz + side * 0.05, 1.75, 1.48, 'z', side, 3)
+    }
+
+    // Central protruding stairwell tower & 1F entrance portico (reference image / 144446)
+    if (isEntranceFace) {
+      const towerW = 4.65
+      const proj = 1.15
+      const tz = wz + side * (proj / 2)
+      kit.boxes.push([x, totalH / 2 + 0.05, tz, towerW, totalH + 0.1, proj, BLUE_GREY_LIGHT])
+      // Tower cornice wrap matching 6F belt & top eaves
+      kit.boxes.push([x, band6Y + 0.12, tz, towerW + 0.34, 0.34, proj + 0.28, BLUE_GREY_LIGHT])
+      kit.boxes.push([x, 19.62, tz, towerW + 0.48, 0.34, proj + 0.38, BLUE_GREY_LIGHT])
+
+      // Flanking recessed dark-brown louvered corner shafts (1F–5F)
+      for (const dir of [-1, 1] as const) {
+        const lx = x + dir * (towerW / 2 + 0.62)
+        for (let f = 0; f < 5; f++) {
+          const ly = f * floorH + 0.55
+          const lh = f === 0 ? 2.65 : 2.95
+          addLouverShaft(lx, ly, lh, wz + side * 0.04, 1.16, 'z', side, 9)
+        }
+        // Small 6F window above corner louver shaft
+        addWindow(lx, band6Y + 1.62, wz + side * 0.05, 1.15, 1.42, 'z', side, 2)
+      }
+
+      // 4 tall narrow vertical slit windows across the stairwell front face (2F–5F)
+      const faceZ = wz + side * proj
+      for (const offset of [-1.29, -0.43, 0.43, 1.29]) {
+        kit.boxes.push([x + offset, 9.85, faceZ + side * 0.03, 0.24, 12.1, 0.1, DOOR_FRAME])
+        kit.glass.push([x + offset, 9.85, faceZ + side * 0.06, 0.18, 11.9, 0.08, glassColor])
+      }
+      // Small 6F double window on top of stairwell tower
+      addWindow(x, band6Y + 1.62, faceZ + side * 0.02, 2.2, 1.45, 'z', side, 3)
+
+      // Bold projecting 1F entrance portico canopy & double glass doors
+      const canopyProj = 1.95
+      const canopyW = 4.95
+      kit.boxes.push([
+        x,
+        3.25,
+        wz + side * (proj + canopyProj / 2 - 0.18),
+        canopyW,
+        0.92,
+        canopyProj,
+        BLUE_GREY_LIGHT,
+      ])
+      kit.boxes.push([
+        x,
+        3.74,
+        wz + side * (proj + canopyProj / 2 - 0.18),
+        canopyW + 0.16,
+        0.12,
+        canopyProj + 0.12,
+        BLUE_GREY_DARK,
+      ])
+      // Recessed dark doorway alcove & glass double doors
+      kit.boxes.push([x, 1.48, faceZ - side * 0.04, 2.6, 2.96, 0.18, '#232b31'])
+      kit.glass.push([x, 1.38, faceZ + side * 0.06, 2.2, 2.62, 0.09, glassColor])
+      kit.boxes.push([x, 1.38, faceZ + side * 0.11, 0.06, 2.62, 0.06, MULLION])
+      kit.boxes.push([x, 2.15, faceZ + side * 0.11, 2.26, 0.06, 0.06, MULLION])
+      // Small blue unit plaque next to door
+      kit.boxes.push([x + 1.65, 1.62, faceZ + side * 0.07, 0.42, 0.62, 0.06, '#234f82'])
+    }
+  }
+
+  // West end wall (westX = x - w / 2): stairwell balconies (2F–5F) + side windows
+  const westX = x - w / 2
+  if (meta.westBalconies) {
+    const bz = id === 14 ? z : z + (meta.entranceSide === -1 ? 0.8 : -0.8)
+    if (id === 14) {
+      for (let i = -14; i <= 14; i++)
+        kit.boxes.push([westX - 0.49, 1.83, z + i * 0.142, 0.038, 3.19, 0.026, CAGE_STEEL])
+      for (let i = 0; i < 6; i++)
+        kit.boxes.push([westX - 0.51, 0.37 + i * 0.56, z, 0.035, 0.027, 4.1, CAGE_STEEL])
+      for (let j = -6; j <= 6; j++)
+        kit.boxes.push([westX - 0.013, 9.94, z + j * 0.9, 0.031, 12.63, 0.014, '#b5a882'])
+      for (let j = 0; j < 12; j++)
+        kit.boxes.push([westX - 0.013, 3.66 + j * 1.11, z, 0.031, 0.015, d, '#b5a882'])
+    }
+    const firstBalcony = STREET_EXT[id] ? 2 : 1
+    for (let f = firstBalcony; f <= (id === 14 ? 5 : 4); f++) {
+      if (id === 14)
+        for (const side of [-1, 1]) {
+          const y = f * floorH + 2.53,
+            a = bz + side * 1.31
+          kit.boxes.push([westX - 0.34, y, a, 0.52, 0.64, 0.74, '#d0cbc1'])
+          kit.foliage.push([westX - 0.616, y, a, 0.059, 0.228, 0.19, '#454a4c'])
+        }
+      const by = f * floorH + 0.35
+      // Cantilevered balcony slab + blue-grey solid parapet
+      kit.boxes.push([westX - 1.05, by, bz, 2.15, 0.24, 4.15, BLUE_GREY_LIGHT])
+      kit.boxes.push([westX - 2.04, by + 0.56, bz, 0.18, 0.96, 4.15, BLUE_GREY_LIGHT])
+      for (const sz of [-1.98, 1.98] as const) {
+        kit.boxes.push([westX - 1.05, by + 0.56, bz + sz, 2.15, 0.96, 0.18, BLUE_GREY_LIGHT])
+      }
+      // Silver top stainless-steel rail bar
+      kit.boxes.push([westX - 2.04, by + 1.18, bz, 0.055, 0.055, 4.12, SLAB_RAIL])
+      for (const sz of [-1.98, 1.98] as const) {
+        kit.boxes.push([westX - 1.05, by + 1.18, bz + sz, 2.08, 0.055, 0.055, SLAB_RAIL])
+      }
+      // Dark doorway alcove behind balcony
+      kit.boxes.push([westX - 0.04, by + 1.1, bz, 0.14, 2.05, 1.05, '#2b333a'])
+      // Iconic security metal grille enclosure on Dorm #1 (lower balcony kept clear of the shop canopy)
+      if (id === 1 && f === firstBalcony) {
+        for (let i = -13; i <= 13; i++) {
+          kit.boxes.push([westX - 2.06, by + 2.04, bz + i * 0.15, 0.042, 1.9, 0.032, CAGE_STEEL])
+        }
+        for (let i = 0; i < 4; i++) {
+          kit.boxes.push([westX - 2.06, by + 1.16 + i * 0.58, bz, 0.045, 0.034, 4.02, CAGE_STEEL])
+        }
+      }
+    }
+    // 6F end windows on west facade
+    if (id !== 14) addWindow(westX - 0.05, band6Y + 1.62, z - d * 0.24, 2.4, 1.42, 'x', -1, 3)
+    if (id !== 14) addWindow(westX - 0.05, band6Y + 1.62, z + d * 0.24, 2.4, 1.42, 'x', -1, 3)
+  } else {
+    // End wall treatment for north-edge dorms (7, 11, 14)
+    for (const endDir of [-1, 1] as const) {
+      const ex = x + endDir * (w / 2)
+      for (const offset of [-1.2, -0.4, 0.4, 1.2]) {
+        kit.boxes.push([ex + endDir * 0.04, 9.85, z + offset, 0.08, 12.1, 0.18, DOOR_FRAME])
+        kit.glass.push([ex + endDir * 0.07, 9.85, z + offset, 0.06, 11.9, 0.14, glassColor])
+      }
+      addWindow(ex + endDir * 0.05, band6Y + 1.62, z, 2.5, 1.45, 'x', endDir, 3)
+    }
+  }
+
+  // East end wall (eastX = x + w / 2) on courtyard dorms: matching vertical end windows + 1F utility canopy
+  if (meta.westBalconies) {
+    const eastX = x + w / 2
+    for (let f = 1; f < 5; f++) {
+      const fy = f * floorH + 1.75
+      kit.boxes.push([eastX + 0.04, fy, z + 2.4, 0.12, floorH - 0.06, 2.55, KHAKI])
+      kit.boxes.push([eastX + 0.06, fy + 1.1, z + 2.4, 0.11, 0.92, 2.55, BLUE_GREY_LIGHT])
+      addWindow(eastX + 0.06, fy - 0.1, z + 2.4, 2.0, 1.68, 'x', 1, 3)
+    }
+    addLouverShaft(eastX + 0.04, 0.55, band6Y - 0.65, z + 0.45, 0.72, 'x', 1, 28)
+    addWindow(eastX + 0.05, band6Y + 1.62, z - d * 0.24, 2.4, 1.42, 'x', 1, 3)
+    addWindow(eastX + 0.05, band6Y + 1.62, z + d * 0.24, 2.4, 1.42, 'x', 1, 3)
+
+    // Small flat grey utility door canopy on east end of Dorm #1 and #2 (reference image)
+    if (id === 1 || id === 2) {
+      const doorZ = z + (id === 1 ? -2.2 : 2.2)
+      kit.boxes.push([eastX + 0.85, 2.85, doorZ, 1.7, 0.26, 3.2, BLUE_GREY_LIGHT])
+      kit.boxes.push([eastX + 0.08, 1.35, doorZ, 0.14, 2.4, 1.35, '#dfddd4'])
+    }
+  }
+
+  // Lift the entire building onto its level terrace pad
+  for (let i = before; i < kit.boxes.length; i++) kit.boxes[i][1] += base
+  for (let i = beforeGlass; i < kit.glass.length; i++) kit.glass[i][1] += base
+}
+
+/**
+ * Crisp 3D building numbers & names on west gable walls and above entrance porticos.
+ */
+export function NorthDormSigns({ ids }: { ids: readonly (typeof NORTH_DORM_IDS)[number][] }) {
+  return (
+    <>
+      {ids.map((id) => {
+        const [x, z, w, d] = dormFootprint(id)
+        const meta = NORTH_DORM_META[id]
+        const base = residenceGrade(x, z)
+        const westX = x - w / 2 - 0.12
+        // Stack number & Chinese title together on the clear inner gable wall for 1/2栋 so both show cleanly in street view
+        const stacked = id === 1 || id === 2
+        const labelZ = stacked ? (id === 1 ? z - 4.8 : z + 4.8) : z
+        const numZ = stacked ? labelZ : z - 4.9
+        const numY = stacked ? base + 15.1 : base + 14.3
+        const titleZ = stacked ? labelZ : z + 4.9
+        const titleY = stacked ? base + 12.9 : base + 12.1
+        const porticoZ = z + meta.entranceSide * (d / 2 + 2.98)
+        return (
+          <group key={id}>
+            {/* West gable building number */}
+            <CampusSign
+              position={[westX, numY, numZ]}
+              rotation={[0, -Math.PI / 2, 0]}
+              fontSize={1.45}
+              color="#262e36"
+            >
+              {String(id)}
+            </CampusSign>
+            {/* West gable building name (if verified in photos) */}
+            {meta.title && (
+              <CampusSign
+                position={[westX, titleY, titleZ]}
+                rotation={[0, -Math.PI / 2, 0]}
+                fontSize={1.0}
+                color="#262e36"
+              >
+                {meta.title}
+              </CampusSign>
+            )}
+            {/* Entrance portico fascia number */}
+            <CampusSign
+              position={[x, base + 3.25, porticoZ]}
+              rotation={[0, meta.entranceSide === -1 ? Math.PI : 0, 0]}
+              fontSize={0.62}
+              color="#1f252c"
+            >
+              {String(id)}
+            </CampusSign>
+          </group>
+        )
+      })}
+    </>
+  )
+}

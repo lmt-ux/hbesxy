@@ -1,0 +1,21 @@
+{
+  "name": "hbesxy-campus-desktop",
+  "productName": "HBESXY Campus",
+  "version": "1.0.0",
+  "description": "Offline 3D campus tour of Hubei Enshi College",
+  "author": "HBESXY Campus",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "build:web": "node build-web.cjs",
+    "package": "npm run build:web && electron-forge package --platform=win32 --arch=x64",
+    "make": "node release.cjs",
+    "make:light": "node release.cjs --light"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "^8.1.2",
+    "@electron-forge/maker-squirrel": "^8.1.2",
+    "@electron-forge/maker-zip": "^8.1.2",
+    "electron": "^45.8.2"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+renderer/
+out/
+qa/
+
+runtime-download/
+runtime-mirror/
+renderer-light/
+out-light/
+runtime-inno/

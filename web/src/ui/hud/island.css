@@ -1,0 +1,42 @@
+.island-anchor { position: fixed; z-index: 35; inset: max(14px, env(safe-area-inset-top)) 0 auto; display: flex; justify-content: center }
+.island {
+  color: #fff;
+  pointer-events: auto;
+  background: #0a0a0bea;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 24px #0003, inset 0 1px 0 #ffffff17;
+  overflow: hidden;
+  max-width: min(380px, calc(100vw - 32px));
+  transform-origin: top center;
+  font-size: 13px;
+}
+.island-summary { display: flex; width: 100%; align-items: center; text-align: left; gap: 11px; padding: 7px 16px 7px 11px }
+.island-art { width: 23px; height: 23px; flex: none; color: white; display: grid; place-items: center }
+.island-title { min-width: 0; flex: 1; position: relative }
+.island-title strong, .island-title small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.55 }
+.island-title strong { font-weight: 550 }
+.island-title small { font-size: 12px; color: #fffa; margin-top: 1px }
+.island-mode { font-size: 12px; color: #ffffffa8; padding-left: 6px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.island[data-open=true] { min-width: min(282px, calc(100vw - 40px)) }
+.island[data-open=true] .island-summary { padding: 11px 18px 11px 12px }
+.island[data-open=true] .island-art { width: 23px; height: 32px }
+.island[data-open=true] strong { font-size: 14px }
+.island[data-detail=true] { width: min(350px, calc(100vw - 26px)) }
+.island-content { padding: 0 14px 13px; max-height: 62dvh; overflow-y: auto }
+.island-content p { padding: 1px 5px 8px; font-size: 13px; line-height: 1.65; color: #fffB }
+.island-actions { display: flex; align-items: center; border-top: 1px solid #ffffff1c; padding-top: 5px; margin-top: 5px; justify-content: space-between }
+.island-actions button, .island-actions a { display: flex; flex: 1; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; height: 36px; border-radius: 18px; font-size: 12px }
+.island-actions svg { width: 15px; height: 15px }
+.island-actions :disabled { opacity: .38 }
+.island-actions :is(button,a):hover { background: #ffffff28 }
+.hud-quick { position: absolute; right: 20px; top: 0; display: flex; gap: 8px; pointer-events: auto }
+.hud-quick button { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 5px; background: #121213b0; border: 1px solid #ffffff38; backdrop-filter: blur(16px); box-shadow: 0 2px 10px #0001; transition: background .18s, transform .18s }
+.hud-quick button:active, .island-actions :active { transform: scale(.94) }
+.hud-quick button:hover { background: #111111df }
+.hud-quick svg { width: 17px; height: 17px }
+@media(max-width:620px) {
+  .hud-quick { right: 12px; left: 12px; justify-content: space-between; pointer-events: none }
+  .hud-quick button { pointer-events: auto; width: 35px; height: 35px }
+  .island:not([data-open=true]) { max-width: calc(100vw - 114px) }
+  .island[data-open=true] + .hud-quick { visibility: hidden }
+}

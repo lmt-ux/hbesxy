@@ -1,0 +1,21 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const crypto = require('node:crypto');
+const {createReadStream} = require('node:fs');
+(async()=>{
+ const dir=path.join(__dirname,'out','make','zip','win32','x64');
+ const version=require('./package.json').version;
+ const archive='HBESXY Campus-win32-x64-'+version+'.zip';
+ const h=crypto.createHash('sha256');
+ for await (const chunk of createReadStream(path.join(dir,archive)))h.update(chunk);
+ const hash=h.digest('hex');
+ const template=fs.readFileSync(path.join(__dirname,'full-installer.cs'),'utf8');
+ const source=template.replace(/const string Archive = "[^"]*";/,'const string Archive = "'+archive+'";').replace(/const string Expected = "[a-fA-F0-9]+";/,'const string Expected = "'+hash+'";');
+ const temp=path.join(__dirname,'qa','full-installer-generated.cs');
+ fs.mkdirSync(path.dirname(temp),{recursive:true});fs.writeFileSync(temp,source,'utf8');
+ const csc=path.join(process.env.WINDIR,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');
+ const run=spawnSync(csc,['/nologo','/target:winexe','/platform:x64','/optimize+','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll','/reference:Microsoft.CSharp.dll','/out:'+path.join(dir,'HBESXY-Campus-Full-Setup.exe'),temp],{stdio:'inherit'});
+ if(run.error)throw run.error;if(run.status!==0)process.exit(run.status??1);
+ console.log('Full offline pair SHA256',hash);
+})().catch(error=>{console.error(error);process.exit(1)});

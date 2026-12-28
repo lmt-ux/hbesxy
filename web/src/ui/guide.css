@@ -1,0 +1,251 @@
+.hud-root button:focus-visible,
+.hud-root a:focus-visible {
+  outline: 2px solid #8aeed3;
+  outline-offset: 1px;
+}
+.guide-bar,
+.guide-search,
+.tour-move,
+.tour-move button,
+.end-route,
+.route-button small,
+.route-profile div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.guide-bar button,
+.tour-move button,
+.map-scale,
+.end-route,
+.guide-search button,
+.map-key button,
+.route-button {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+}
+.guide-bar {
+  padding: 3px;
+  background: #061e294f;
+  border-radius: 10px;
+  margin-bottom: 9px;
+}
+.guide-bar button,
+.map-scale {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  height: 30px;
+}
+.guide-bar button {
+  flex: 1;
+  color: #c4dbdd;
+}
+.guide-bar button:last-child {
+  flex: 0 0 31px;
+}
+.guide-bar button[aria-pressed='true'] {
+  background: #087e76;
+  color: white;
+  font-weight: 600;
+}
+.guide-search {
+  border-radius: 8px;
+  color: #acc4c9;
+  padding: 8px 10px;
+  background: #eefaff0e;
+  border: 1px solid #c2e4ee26;
+  margin-bottom: 3px;
+}
+.guide-search:focus-within {
+  border-color: #7bd0bf;
+}
+.guide-search input {
+  outline: none;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  flex: 1;
+  color: white;
+  font-size: 12px;
+  user-select: text;
+}
+.guide-search input::placeholder {
+  color: #b4cacd;
+}
+.guide-search button {
+  display: flex;
+  align-items: center;
+}
+.landmark-scroll .section-label {
+  padding: 12px 6px 5px;
+  color: #86d6c8;
+  letter-spacing: 1.1px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.landmark-scroll .landmark-item {
+  gap: 9px;
+  line-height: 1.45;
+}
+.landmark-scroll .landmark-item.selected {
+  background: #16776db0;
+}
+.landmark-scroll .landmark-item:hover,
+.map-key button:hover,
+.map-scale:hover,
+.guide-bar button:hover {
+  background: #4ec1ad2e;
+}
+.empty-search {
+  text-align: center;
+  font-size: 12px;
+  color: #c2d0d2;
+  padding: 20px 0;
+}
+.end-route {
+  justify-content: space-between;
+  color: #93eed7;
+  background: #16776d50;
+  padding: 7px 8px;
+  margin: 3px 0 7px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.tour-choice {
+  border-bottom: 1px solid #b3c7d526;
+  border-radius: 6px;
+}
+.tour-choice.chosen {
+  background: #071e2854;
+  padding-bottom: 6px;
+}
+.route-button {
+  font-size: 12.5px;
+  line-height: 1.55;
+  text-align: left;
+  padding: 9px 7px;
+  width: 100%;
+}
+.route-button small {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #bacfd5;
+}
+.chosen .route-button,
+.route-button:hover,
+.tour-move button {
+  color: #89efda;
+}
+.route-profile {
+  padding: 0 6px 6px;
+}
+.route-profile div {
+  font-size: 10.5px;
+  gap: 4px;
+  justify-content: space-between;
+  color: #bad7de;
+}
+.tour-move {
+  justify-content: space-between;
+  white-space: nowrap;
+  margin: 12px 0 0;
+  padding: 8px 0;
+  font-size: 11px;
+  color: #aed0d1;
+  border-top: 1px solid #ffffff20;
+}
+.tour-move button {
+  font-size: 12px;
+}
+.tour-move button:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.map-scale {
+  height: 20px;
+  width: 22px;
+}
+.minimap-svg {
+  cursor: pointer;
+}
+.minimap-card.expanded {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  width: min(870px, 94vw);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 186px;
+  gap: 8px;
+  z-index: 12;
+  padding: 15px;
+  box-shadow: 0 0 0 100vmax #0c192969;
+}
+.expanded .minimap-header {
+  grid-column: 1/-1;
+}
+.expanded .minimap-svg {
+  width: 100%;
+  height: min(70vh, 520px);
+}
+.map-key {
+  height: min(70vh, 520px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.map-key button {
+  font-size: 12px;
+  padding: 8px 7px;
+  text-align: left;
+  border-radius: 6px;
+}
+@media (min-width: 961px) and (min-height: 611px) {
+  .hud-root .hud-top-left {
+    width: 238px;
+  }
+  .hud-root .landmark-list {
+    max-height: calc(100dvh - 308px);
+  }
+  .hud-root .minimap-card:not(.expanded) {
+    width: 238px;
+  }
+  .minimap-card:not(.expanded) .minimap-svg {
+    width: 100%;
+  }
+}
+@media (max-width: 675px) {
+  .hud-root .hud-top-left {
+    width: 161px;
+  }
+  .guide-bar button {
+    font-size: 11px;
+    gap: 2px;
+  }
+  .guide-bar button:last-child {
+    flex: 0 0 22px;
+  }
+  .guide-bar {
+    gap: 1px;
+  }
+  .guide-search {
+    padding: 6px 4px;
+  }
+  .route-profile div {
+    font-size: 10px;
+    flex-wrap: wrap;
+  }
+  .hud-root .landmark-list {
+    max-height: calc(100dvh - 195px);
+  }
+  .tour-choice .route-button {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,279 @@
+.pause {
+  --side: clamp(22px, 5vw, 100px);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: rgb(10 11 13 / 56%);
+  -webkit-backdrop-filter: blur(20px) saturate(.82);
+  backdrop-filter: blur(20px) saturate(.82);
+  isolation: isolate;
+  color: white;
+  font-size: 14px;
+}
+.pause > header, .pause > footer {
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(18px, 3vw, 70px);
+  gap: 18px;
+  background: #09090b40;
+  border-bottom: 1px solid #ffffff21;
+}
+.pause > header {
+  position: relative;
+  z-index: 3;
+  justify-content: space-between;
+  min-height: clamp(64px, 9vh, 90px);
+}
+.brand, .menu-actions, .pause button, .pause > footer > span, .pause nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand, .menu-actions { flex: 1; white-space: nowrap }
+.brand { font-weight: 650; font-size: 15px; letter-spacing: .06em; line-height: 1.4; gap: 12px }
+.menu-actions { justify-content: flex-end }
+.menu-actions button, .glass-action, .setting-actions button {
+  border-radius: 4px;
+  border: 1px solid #ffffff29;
+  background: #ffffff10;
+  height: 36px;
+  padding: 0 15px;
+  white-space: nowrap;
+  font-weight: 550;
+  font-size: 13px;
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.menu-actions button:first-child { padding: 0; width: 36px; justify-content: center }
+.menu-actions button svg:last-child:not(:only-child) { display: none }
+.menu-actions button:hover, .glass-action:hover, .setting-actions button:hover { background: #ffffff30 }
+.pause nav { align-self: stretch; gap: 6px }
+.pause nav button {
+  position: relative;
+  height: 100%;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 0 clamp(14px, 2vw, 36px);
+  color: #fff9;
+  transition: color .18s;
+}
+.pause nav button:hover, .pause nav [aria-current] { color: white }
+.pause nav [aria-current]:focus-visible { outline: none }
+.pause nav [aria-current]:focus-visible i { height: 3px }
+.pause nav i { position: absolute; inset: auto 12% 0; height: 2px; background: white }
+.pause nav [title] { padding: 0 9px }
+@keyframes appear { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+.pause:not([data-page=map]) main { animation: appear .32s cubic-bezier(.17,.75,.25,1) both }
+.pause kbd {
+  font: 600 11px/1.6 var(--font-mono-apple);
+  border-radius: 5px;
+  border: 1px solid #ffffff50;
+  padding: 0 6px;
+  background: #ffffff12;
+}
+.pause > main { min-height: 0; min-width: 0; overflow: hidden; padding: clamp(18px, 4vh, 60px) var(--side) }
+.pause > footer {
+  background: #09090b40;
+  border-top: 1px solid #ffffff1f;
+  font-size: 12px;
+  color: #ffffffe0;
+  min-height: 46px;
+  gap: 26px;
+}
+.pause > footer > span:first-child { margin-right: auto }
+.pause > footer i { width: 6px; height: 6px; background: #fff; border-radius: 50% }
+.pause > footer button:hover { color: #fff }
+.menu-toast { position: absolute; z-index: 4; top: 12%; justify-self: center; max-width: 85%; padding: 10px 18px; border-radius: 4px }
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 10%;
+  max-width: 1550px;
+  margin: auto;
+  height: 100%;
+  overflow-y: auto;
+  font-size: clamp(14px, 1.04vw, 18px);
+}
+.settings section { min-width: 0; padding: 10px 2px 22px }
+.section-title, .setting, .setting-actions, .binding, .settings dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings h1 { font-size: clamp(27px, 2.4vw, 44px); font-weight: 550; letter-spacing: -.015em }
+.settings h3 {
+  font-size: .88em;
+  font-weight: 650;
+  color: #fff9;
+  letter-spacing: .04em;
+  margin: clamp(18px, 3.2vh, 44px) 0 10px;
+}
+.settings svg { width: 1.15em; height: 1.15em; flex: none }
+.setting, .binding {
+  width: 100%;
+  justify-content: flex-start;
+  min-height: clamp(43px, 6.25vh, 72px);
+  border-bottom: 1px solid #ffffff26;
+  padding: 0 14px;
+  border-radius: 2px;
+  transition: background .14s;
+}
+.pause .setting { gap: 14px }
+.setting > :last-child:not(svg), .setting-actions button:last-child, .binding kbd { margin-left: auto }
+.setting span { display: inline-flex; align-items: center; gap: 8px; color: #fff9 }
+.setting:hover, .setting:focus-within { background: #ffffff16; border-radius: 4px }
+.setting[aria-pressed=true] { background: #ededee; color: #111; border-radius: 4px }
+.setting[aria-pressed=true] span { color: #111 }
+.settings p { margin: 1em 0; line-height: 1.8; color: #fffD; font-size: .95em }
+.settings aside { padding: clamp(40px, 9vh, 120px) 6% 20px 0; max-width: 540px }
+.settings aside h2 {
+  font-size: clamp(22px, 1.75vw, 36px);
+  font-weight: 650;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ffffff38;
+}
+.settings aside dl { display: flex; gap: 8%; margin-top: 24px }
+.settings dl > div { flex-direction: column; align-items: start; gap: 6px }
+.settings dt { font-size: .83em; color: #fffd }
+.settings dd { font-size: .95em; font-weight: 600; font-variant-numeric: tabular-nums }
+.binding { padding: 0; min-height: clamp(34px, 4.6vh, 55px); font-size: .93em }
+.binding kbd { font-size: .9em; background: #ffffff0a }
+.tier-strip { display: flex; background: #ffffff05; border-radius: 4px; padding: 4px; border: 1px solid #ffffff25; margin-bottom: 10px }
+.tier-strip button { flex: 1; justify-content: center; border-radius: 4px; height: clamp(36px, 5vh, 50px); font-weight: 550 }
+.tier-strip button:not([aria-pressed=true]):hover { background: #ffffff19 }
+.tier-strip button[aria-pressed=true] { background: #f7f7f7; color: #111; box-shadow: 0 4px 10px #0002 }
+.switch {
+  display: flex;
+  background: #ffffff35;
+  border-radius: 18px;
+  width: 42px;
+  padding: 3px;
+}
+.switch::after { content:""; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px #0003; transition: transform .2s }
+[aria-checked=true] .switch { background: #eee }
+[aria-checked=true] .switch::after { background: #222; transform: translateX(18px) }
+.settings fieldset:disabled, .settings button:disabled { opacity: .48 }
+.film-picker { display: flex; align-items: center }
+.film-picker strong { width: 6em; text-align: center; font-weight: 500; animation: appear .22s ease-out }
+.film-picker button { width: 38px; height: 38px; justify-content: center; color: #fffb }
+.film-picker button:hover { color: #fff; background: #ffffff10 }
+.film-picker button:active { transform: scale(.9) }
+.film-picker .time-option { width: 4.5em; height: 32px; border-radius: 4px }
+.film-picker .time-option[aria-pressed=true] { color: #111; background: #f7f7f7 }
+.settings .setting output { margin-left: 0; width: 4em; text-align: right; font-variant-numeric: tabular-nums }
+.setting input {
+  margin-left: auto;
+  appearance: none;
+  width: 46%;
+  height: 5px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #fff, #fff) left center no-repeat #ffffff32;
+  padding: 11px 0;
+  box-sizing: content-box;
+  background-clip: content-box;
+  background-origin: content-box;
+  touch-action: none;
+}
+.setting input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: white; box-shadow: 0 2px 9px #0004 }
+.setting-actions { margin-top: 22px; justify-content: flex-start; flex-wrap: wrap }
+.mobile-advice { display: none }
+.pause[data-live=true] { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .pause[data-live=false] { background: #131416ee }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pause[data-live=false] { background: #171719; -webkit-backdrop-filter: none; backdrop-filter: none }
+}
+.pause[data-live=true] aside { display: none }
+.pause[data-live=true] header, .pause[data-live=true] footer { background: #161617ce }
+.pause[data-live=true] section { background: #151516e6; border-radius: 4px; align-self: start }
+@media(min-width:741px) {
+  .graphics section { padding-inline: 18px }
+}
+.pause[data-page=controls] aside { padding-top: 10px }
+@media(max-width:1190px) {
+  .settings { gap: 7% }
+  .settings aside dl { gap: 6% }
+}
+@media(max-width:900px) {
+  .brand, .menu-actions span, .menu-actions button svg:first-child:not(:only-child) { display: none }
+  .menu-actions button:last-child { padding: 0 9px }
+  .menu-actions button svg:last-child:not(:only-child) { display: block }
+  .pause > footer { gap: 12px }
+  .settings { gap: 5% }
+  .settings aside dl { flex-direction: column; gap: 9px }
+  .settings dl > div { flex-direction: row }
+  .setting-actions button { padding: 0 10px; font-size: 12px }
+}
+@media(max-width:740px) {
+  .pause { --side: 16px }
+  .pause > header { min-height: 57px; padding-inline: 10px; gap: 4px }
+  .pause nav { flex: 1; padding: 0; gap: 1px }
+  .pause nav button { flex: 1; justify-content: center; padding: 0; white-space: nowrap; height: 100% }
+  .pause nav [title], .brand, .pause > footer > span:not(:first-child), .pause > footer > button:first-of-type { display: none }
+  .menu-actions { flex: none; gap: 4px }
+  .pause > footer { min-height: 37px; font-size: 11px; padding: 0 12px }
+  .pause > main { padding-block: 14px }
+  .settings { display: block }
+  .settings section, .settings aside { padding: 6px }
+  .settings aside { margin-top: 12px; padding-top: 16px }
+  .settings h1 { font-size: 21px }
+  .settings h3 { margin-top: 18px }
+  .settings .setting { padding: 0 2px; gap: 5px; min-height: 44px }
+  .settings .setting[aria-pressed=true] { padding: 0 10px }
+  .settings .setting input { width: 42% }
+  .graphics aside > :is(h2,p) { display: none }
+  .graphics aside dl { margin-top: 0 }
+  .setting-actions { gap: 6px }
+  .setting-actions button, .glass-action { font-size: 12px; padding: 0 9px; gap: 4px }
+  .mobile-advice { display: block; font-size: 12px }
+  .pause[data-live=true] section { background: #121213cc; padding-inline: 16px }
+  .pause[data-live=true] .graphics:has(.glass-action[aria-pressed=true]) { height: 58%; position: relative; top: 42% }
+  .pause[data-live=true] .graphics:has(.glass-action[aria-pressed=false]) section { background: transparent }
+  .pause[data-live=true] .graphics:has(.glass-action[aria-pressed=false]) section > :not(fieldset),
+  .pause[data-live=true] .graphics:has(.glass-action[aria-pressed=false]) fieldset > :not(:focus-within) { visibility: hidden }
+  .pause[data-live=true] .graphics:has(.glass-action[aria-pressed=false]) .setting:focus-within { background: #121213dc; border-radius: 4px }
+}
+@media(max-height:570px) {
+  .pause > header { min-height: 48px }
+  .pause > footer { display: none }
+  .pause > main { padding-block: 10px }
+  .settings aside { padding-top: 12px }
+}
+@media(prefers-reduced-motion: reduce) {
+  .pause *, .pause { transition: none !important; animation: none !important }
+}
+
+.pause[data-page=map] main { padding: 0 }
+.map-stage {
+  --drawer: clamp(268px, 22vw, 365px);
+  position: relative;
+  height: 100%;
+  background: #21434a;
+}
+.map-index {
+  position: absolute;
+  inset: 18px auto 18px 18px;
+  width: var(--drawer);
+  z-index: 2;
+  border-radius: 4px;
+}
+.map-canvas { position: absolute; inset: 0; padding: 42px 0 0 calc(var(--drawer) + 22px) }
+.map-viewport { overflow: visible; min-height: 0 }
+.map-buttons { left: calc(var(--drawer) + 46px) }
+.map-canvas svg:not(.lucide) { overflow: visible }
+.pause .map-toggle { display: none }
+.map-info { max-height: 70%; overflow: auto }
+@media(max-width:900px) {
+  .map-index { inset: 62px auto 12px 12px; width: min(340px, calc(100vw - 24px)); display: none }
+  .map-stage[data-open=true] .map-index { display: flex; z-index: 30 }
+  .map-canvas { padding: 0 }
+  .pause .map-toggle { display: flex; position: absolute; z-index: 25; top: 14px; left: 12px; padding: 7px 12px; font-size: 13px; border-radius: 4px }
+  .map-buttons { left: 98px; right: 12px; top: 14px }
+  .map-buttons button[title="全校鸟瞰"] { display: none }
+}
+@media(max-width:540px) {
+  .pause .map-buttons button { gap: 3px; padding-inline: 6px }
+  .map-buttons .lucide-layers, .map-buttons .lucide-box { display: none }
+  .map-buttons > div:last-child { margin-left: auto }
+  .map-buttons button:not([title]) span:not(:only-child) { font-size: 11px }
+}

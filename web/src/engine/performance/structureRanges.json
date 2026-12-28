@@ -1,0 +1,20 @@
+{
+  "avenue": {
+    "start": 0,
+    "count": 3597,
+    "full": 15048,
+    "points": 3519
+  },
+  "garden": {
+    "start": 3597,
+    "count": 3348,
+    "full": 15048,
+    "points": 3519
+  },
+  "lakeside": {
+    "start": 6945,
+    "count": 3519,
+    "full": 15048,
+    "points": 3519
+  }
+}

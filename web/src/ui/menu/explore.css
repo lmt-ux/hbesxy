@@ -1,0 +1,110 @@
+.directory {
+  height: 100%;
+  max-width: 1550px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 4vh, 52px);
+}
+.directory-head, .directory-head label, .zones, .directory-actions, .directory-actions a {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.directory-head > button {
+  font-size: clamp(20px, 2vw, 34px);
+  font-weight: 550;
+  color: #ffffff90;
+  transition: color .22s;
+}
+.directory-head label {
+  margin-left: auto;
+  width: clamp(230px, 24vw, 350px);
+  gap: 10px;
+  padding: 9px 3px;
+  color: #fffb;
+  border-bottom: 1px solid #fff5;
+}
+.directory-head input { outline: none; color: white; min-width: 0; flex: 1; font-size: 13px }
+.directory-head input::placeholder { color: #fffa }
+.directory-head label:focus-within { border-color: #fff }
+.directory-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.06fr);
+  gap: 9%;
+  animation: appear .3s ease-out;
+}
+.directory-index { min-height: 0; display: flex; flex-direction: column }
+.zones { flex: none; overflow-x: auto; gap: clamp(14px,2vw,36px); margin-bottom: 10px }
+.zones button { white-space: nowrap; padding: 10px 0; color: #fffa; font-size: 13px; border-bottom: 2px solid transparent }
+.zones [aria-pressed=true] { border-color: currentColor }
+.directory-head > button:is(:hover,[aria-pressed=true]), .zones button:is(:hover,[aria-pressed=true]) { color: white }
+.index-rows, .directory-detail { min-height: 0; overflow-y: auto; padding-right: 6px }
+.index-rows button, .directory-detail li button {
+  border-bottom: 1px solid #ffffff26;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: clamp(44px, 6.8vh, 78px);
+  padding: 8px 14px;
+  text-align: left;
+  font-size: clamp(14px, 1.07vw, 19px);
+  transition: color .15s, background .15s;
+}
+.index-rows button:hover, .directory-detail li button:hover { background: #ffffff16 }
+.index-rows [aria-pressed=true], .index-rows [aria-pressed=true]:hover { background: #fffffff0; color: #121214 }
+.index-rows small {
+  margin-left: auto;
+  text-align: right;
+  opacity: .72;
+  max-width: 43%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.index-rows svg { flex: none; opacity: .6 }
+.place-plan {
+  width: 100%;
+  height: clamp(140px, 30vh, 370px);
+  filter: grayscale(1);
+  opacity: .88;
+  margin-bottom: clamp(16px,3vh,34px);
+}
+.place-plan > g { transition: transform .52s cubic-bezier(.27,.78,.23,1) }
+.place-copy { animation: appear .26s ease-out }
+.directory-detail h2 { font-size: clamp(23px,2.2vw,38px); font-weight: 550; margin-bottom: 4px }
+.directory-detail small { color: #fffb; font-size: 13px }
+.directory p { margin: 1.3em 0; line-height: 1.85; color: #fffd; font-size: clamp(14px,1vw,17px) }
+.directory-actions { gap: 12px; margin: 8px 0 16px }
+.directory-actions button, .directory-actions a {
+  font-size: 13px;
+  border-radius: 4px;
+  gap: 9px;
+  height: 40px;
+  padding: 0 18px;
+  background: #ffffff12;
+  border: 1px solid #ffffff29;
+}
+.directory-actions button:first-child { background: white; color: #131314; font-weight: 550 }
+.directory-actions > :hover { opacity: .83 }
+.directory-detail li button { min-height: 42px; font-size: 14px }
+.directory-detail li small { width: 2em }
+.directory-detail li svg { margin-left: auto }
+@media(max-width:960px) {
+  .directory-layout { gap: 5% }
+  .zones { gap: 12px }
+  .zones button { font-size: 12px }
+  .index-rows button { padding-inline: 8px }
+}
+@media(max-width:740px) {
+  .directory { overflow-y: auto; gap: 12px }
+  .directory-head { flex-wrap: wrap; gap: 8px 20px }
+  .directory-head label { width: 100% }
+  .directory-layout { flex: none; display: flex; flex-direction: column; gap: 22px }
+  .index-rows { max-height: clamp(125px, 24vh, 240px) }
+  .zones { justify-content: space-between; margin-bottom: 4px }
+  .place-plan { height: 16vh; margin-bottom: 12px }
+  .directory p { margin: 12px 0 }
+  .directory-actions button, .directory-actions a { padding: 0 10px }
+}
