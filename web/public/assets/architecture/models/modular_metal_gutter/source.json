@@ -1,0 +1,87 @@
+{
+  "info": {
+    "donated": true,
+    "name": "Modular Metal Gutter",
+    "type": 2,
+    "authors": {
+      "Maxim Domnin": "All"
+    },
+    "info": null,
+    "date_published": 1697414400,
+    "staging": null,
+    "categories": [
+      "industrial",
+      "structures",
+      "buildings",
+      "collection: hidden_alley"
+    ],
+    "tags": [
+      "drain",
+      "roof",
+      "downspout",
+      "rainwater",
+      "drainage",
+      "gutter system",
+      "rain gutters",
+      "modular",
+      "utility",
+      "infrastructure"
+    ],
+    "max_resolution": [
+      4096,
+      4096
+    ],
+    "polycount": 16490,
+    "texel_density": 1089.5086515010194,
+    "dimensions": [
+      2268.4829235076904,
+      1514.7015303373337,
+      1842.6082134246826
+    ],
+    "files_hash": "01a58d11c6108814bd6526ac6951ee9ce2abc1f6",
+    "description": "Free 4K modular metal gutter model with weathered galvanized sections: gutters, downspout, elbow, outlets and brackets.",
+    "category_id": "ce88408f-43de-5d42-98e3-63c34dfd5ec2",
+    "category": "Industrial & Infrastructure/Pipes & Ducts/Gutters & Downspouts",
+    "collections": [
+      "hidden_alley"
+    ],
+    "attributes": {
+      "condition": [
+        "weathered"
+      ],
+      "material": [
+        "metal"
+      ]
+    },
+    "img_version": "a344648e",
+    "download_count": 8690,
+    "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/modular_metal_gutter.png?width=256&height=256&format=webp&v=a344648e"
+  },
+  "files": {
+    "include": {
+      "textures/modular_metal_gutter_arm_1k.jpg": {
+        "size": 651054,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_arm_1k.jpg",
+        "md5": "b93541cc697f67e1b7bc2ea3f006696f"
+      },
+      "textures/modular_metal_gutter_diff_1k.jpg": {
+        "size": 532828,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_diff_1k.jpg",
+        "md5": "94f55c016d2c4d26d8584ac59254583f"
+      },
+      "textures/modular_metal_gutter_nor_gl_1k.jpg": {
+        "size": 538980,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_nor_gl_1k.jpg",
+        "md5": "e1747c2ff94bf6d0f13b209d894f80a0"
+      },
+      "modular_metal_gutter.bin": {
+        "size": 469948,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_metal_gutter/modular_metal_gutter.bin",
+        "md5": "61175678f23d8247a3b2db3926654b03"
+      }
+    },
+    "size": 20545,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_metal_gutter/modular_metal_gutter_1k.gltf",
+    "md5": "fda9803bb7b7f2d639efa8633469439b"
+  }
+}
