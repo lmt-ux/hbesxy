@@ -49,8 +49,13 @@
 *.mp4
 *.mov
 *.log
-# Public source snapshot excludes binary runtime assets by default.
-/web/public/assets/
+# Only necessary vetted runtime assets are tracked. Do not add raw optional assets or private originals.
+/web/public/assets/pbr/*
+!/web/public/assets/pbr/pebble_ground/
+/web/public/assets/pbr/pebble_ground/*
+!/web/public/assets/pbr/pebble_ground/diffuse.jpg
+/web/public/assets/summer/lawn/
+/web/public/assets/campus/exhibit-atlas.jpg
 /web/public/models/
 
 /qa-private/

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { captureUltra } from '../engine/performance/quality'
 
 export type PbrMaterialId =
   | 'asphalt_02'
@@ -48,8 +49,7 @@ const sources = new Map<string, THREE.Texture>()
 const pending = new Map<string, THREE.Texture[]>()
 const failed = new Set<string>()
 
-const isUltraPreset =
-  typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'ultra'
+const isUltraPreset = captureUltra
 
 function tiled(url: string, x: number, y: number, color = false) {
   let source = sources.get(url)

@@ -83,7 +83,7 @@ export default function ArchitectureLibrary() {
         <ambientLight intensity={0.6} />
         <directionalLight position={[5, 9, 5]} intensity={2.1} castShadow />
         <Suspense fallback={null}>
-          <Environment files="/assets/hdri/campus_sky.hdr" environmentIntensity={0.6} />
+          <Environment files="/assets/light/day.hdr" environmentIntensity={0.6} />
           {asset && <Part asset={asset} part={part} />}
         </Suspense>
         <OrbitControls makeDefault />

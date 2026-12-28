@@ -1,3 +1,4 @@
+import { captureUltra } from '../../../engine/performance/quality'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import {
@@ -39,8 +40,7 @@ function getWaterNormals() {
 }
 
 function buildPlanarLakeWater(shape: Shape) {
-  const ultra =
-    typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'ultra'
+  const ultra = captureUltra
   const geometry = new ShapeGeometry(shape, 24)
   geometry.computeBoundingBox()
   const water = new Water(geometry, {

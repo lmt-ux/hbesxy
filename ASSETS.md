@@ -1,17 +1,18 @@
-# 运行资产与许可清单
-此源代码快照不直接发布大型二进制素材。必要资源放在 web/public/，用户须拥有公开分发权利；不能以原始校园照片或私人采集材料替代公开许可记录。
+# 运行素材与授权记录
 
-| 类别 | 位置 | 说明 |
-| --- | --- | --- |
-| 默认 PBR 贴图 | web/public/assets/pbr-1k/ | 正常画面使用，低分辨率版本；查看原素材出处与许可 |
-| 水底材质 | web/public/assets/pbr/pebble_ground/diffuse.jpg | 现有直接加载路径，默认运行需提供 |
-| 天空和光照 | web/public/assets/light/、web/public/assets/hdri/ | HDRI 部分来自 Poly Haven(CC0)，保留出处及许可；普通场景用前者 |
-| 植被和 LOD | web/public/assets/summer/ | EZ Tree MIT、Poly Haven/ambientCG CC0 的生成/派生材质和 GLB，分发时保留相应通知；高分辨率 lawn 非普通模式必须 |
-| 建筑细部 | web/public/assets/architecture/ | Poly Haven CC0 的构件，保留 source.json |
-| 水面与天空基础 | web/public/assets/water/、web/public/assets/sky/ | 核验来源后再公开 |
-| 校园照片类纹理 | web/public/assets/campus/ | 未经权利与隐私审核不发布；本机合法使用时可恢复对应纹理 |
-| 高精度原始 PBR | web/public/assets/pbr/ | 仅可选超高清捕获预设使用；体积大，不随源代码上传 |
+本私有项目仓库包含正常运行所需的已核验素材（约 120 MiB），不上传原始参考照片、展示板人物图文、生成服务原图、受限生成模型、访问密钥与大型构建产物。程序化日晷与校园图形仅在此上传副本中替代原输入，原项目本地文件不受影响。
 
-资源的下载与预处理工具见 web/tools/；外部资源下载时按来源许可操作。本仓库不包含原始图片、视频、访问凭据或未核验的第三方生成资产。
+## 来源与许可
 
-已移除外部生成的日晷模型依赖。植被结构 LOD 可用 `web/tools/lighting/silhouettes.mjs` 重新生成；源代码仅引用 avenue/garden/lakeside 三种树干的索引，原始项目的旧索引包中不再需要其后缀数据。
+- [Poly Haven CC0](https://polyhaven.com/license)：HDRI、植物、建筑细部和官方目录可确认标识的 PBR 材质。建筑细部保留各套件 source.json；HDRI 的原始 SHA-256 和来源见 web/public/assets/hdri/sources.json。必要阴天环境从获准源图降至 2K，保持线性 HDR；非必要 8K 原图未随仓库提交，来源仍记录。
+- [ambientCG CC0](https://docs.ambientcg.com/license/)：Grass005 草地贴图；蓝瓦程序化材质由项目工具生成。默认低分辨率 PBR 由 web/tools/optimize-pbr.mjs 根据合法原图制作。
+- [EZ Tree MIT](https://github.com/dgreenheck/ez-tree)：程序化树植被，许可证及 Poly Haven 植物的来源记录保留在 web/public/assets/summer/；未包含原始超高清草地素材。
+- Basis 解码器：Apache-2.0 通知见 web/public/assets/light/。天气光照与深度/植被索引由项目源代码生成；已移除旧外部日晷模型的索引尾部。
+- 校园载入背景、石碑文字和水波法线均由本仓库内 web/tools/generate-neutral-assets.py 新生成，不包含实拍人物、学校展板、官方校徽或未核查照片。
+
+## 来源不明确的材质替代
+
+为保留路径与正常渲染，使用可确认的同类 CC0 材质代替以下无独立来源记录的素材：bark_camphor / bark_sycamore → bark_platanus；brown_soil / red_earth → brown_mud；flower_mulch → forest_floor；grass_worn → sparse_grass；large_square_paving → precast_stone_paving；pebble_ground → rocky_gravel；red_slate_roof → grey_roof_tiles。水底直接贴图路径使用同一授权碎石材质。建筑构件预览共用获授权的 day.hdr。未把原这些文件直接上传。
+
+## 可选超高清素材
+正常流畅、均衡、高画质、极致等档位均用已提供的 1K/512 纹理，无需另行下载。隐藏原始 4K/8K 捕获模式默认关闭；仅在本地补齐全部拥有许可的 web/public/assets/pbr/ 与 web/public/assets/summer/lawn/ 后，可在 web/.env.local 设置 VITE_ENABLE_RAW_ULTRA=true，再使用 ?preset=ultra。完整原始素材和大型安装程序应通过独立授权渠道交付，勿提交到 Git。

@@ -19,7 +19,7 @@ import { opaqueOrder } from './performance/opaqueOrder'
 import { AerialDetail } from './performance/AerialDetail'
 import { ShaderPrewarmer } from './shaderPack/ShaderPrewarmer'
 import { LightingRig } from '../scenes/environment/LightingRig'
-import { densityFor } from './performance/quality'
+import { captureUltra, densityFor } from './performance/quality'
 import { useShaderPackStore } from './shaderPack/shaderPackStore'
 const DevToolsRig = lazy(() => import('./components/DevToolsRig').then((m) => ({ default: m.DevToolsRig })))
 const Perf = lazy(() => import('r3f-perf').then((m) => ({ default: m.Perf })))
@@ -59,7 +59,7 @@ export function CampusCanvas({ northPhoto = 0 }: { northPhoto?: number }) {
   const adaptive =
     !northPhoto &&
     enableLighting &&
-    options.get('preset') !== 'ultra' &&
+    !captureUltra &&
     options.get('adaptive') !== 'off' &&
     (!reviewView || options.get('adaptive') === 'on')
   const sceneNodes = (

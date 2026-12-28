@@ -1,3 +1,4 @@
+import { captureUltra } from '../../../engine/performance/quality'
 import { Kit } from '../../../engine/components/SiteKit'
 import { terrainService } from '../../../service/terrainService'
 import { onHighway } from '../EasternBoundary'
@@ -9,7 +10,7 @@ function seededRandom(seed: number) {
 
 /** Broadleaf groves scattered over the outer campus and the framing hillsides. */
 export function buildGroves() {
-  const ultra = typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'ultra'
+  const ultra = captureUltra
   const k = new Kit()
   const outerCount = ultra ? 3900 : 750
   const ridgeCount = ultra ? 4200 : 850

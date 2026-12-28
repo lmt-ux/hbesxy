@@ -9,7 +9,7 @@ export const profiles = {
 
 export type RenderTier = keyof typeof profiles
 export const tiers = Object.keys(profiles) as RenderTier[]
-export const captureUltra = typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'ultra'
+export const captureUltra = import.meta.env?.VITE_ENABLE_RAW_ULTRA === 'true' && typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'ultra'
 
 export function densityFor(tier: RenderTier, width: number, height: number, display: number) {
   if (captureUltra && tier === 'ultra') {
