@@ -1,0 +1,49 @@
+{
+  "summer_overcast": {
+    "file": "summer_overcast.hdr",
+    "polyhavenId": "kloofendal_overcast_puresky",
+    "source": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+    "resolution": "2k",
+    "license": "CC0-1.0",
+    "sha256": "c06fa0591d19a8b601692506062bad04f2b4199754122cd6576a174ff43e6a0e",
+    "bytes": 4440438,
+    "use": "overcast",
+    "included": true,
+    "originalSha256": "489b1552b02e8a15a39278476049ce82421f985064b4a888fa8d1fd49a5c7e77",
+    "originalBytes": 64660146,
+    "originalResolution": "8k"
+  },
+  "summer_day": {
+    "file": "summer_day.hdr",
+    "polyhavenId": "qwantani_noon_puresky",
+    "source": "https://polyhaven.com/a/qwantani_noon_puresky",
+    "resolution": "8k",
+    "license": "CC0-1.0",
+    "sha256": "fe8cf8a076bb5d2d2ed848b2832edcacfe855690c113fa334f9680a4f2838a30",
+    "bytes": 71808293,
+    "use": "day",
+    "included": false
+  },
+  "summer_sunset": {
+    "file": "summer_sunset.hdr",
+    "polyhavenId": "qwantani_sunset_puresky",
+    "source": "https://polyhaven.com/a/qwantani_sunset_puresky",
+    "resolution": "8k",
+    "license": "CC0-1.0",
+    "sha256": "4b3939973ff5fafcda49b1bd10665451f5d96fade3ccd774648e58903bc029fb",
+    "bytes": 66426842,
+    "use": "sunset",
+    "included": false
+  },
+  "summer_night": {
+    "file": "summer_night.hdr",
+    "polyhavenId": "qwantani_night_puresky",
+    "source": "https://polyhaven.com/a/qwantani_night_puresky",
+    "resolution": "8k",
+    "license": "CC0-1.0",
+    "sha256": "f83acb478901de7afce7e35cf5ed0f2ee6b8f45ae559c21edaabbadb61afae4f",
+    "bytes": 81310557,
+    "use": "night",
+    "included": false
+  }
+}
