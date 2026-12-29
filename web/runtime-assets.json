@@ -1,11 +1,12 @@
 {
-  "format": 1,
+  "format": 2,
   "source": "vetted runtime assets under web/public; raw capture media are not required",
   "files": [
     {
       "path": "assets/architecture/manifest.json",
-      "bytes": 7986,
-      "sha256": "99b76f52749738032ebdef2ec8e55eca6e36431bd529f8285bd7a7c65bd209e4"
+      "bytes": 7763,
+      "sha256": "602b941b7f1e56d26e868a1f3d3aec9fafb8b6243b89e4b0eae6d00f0cad660f",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/materials/beige_wall_001/ao.jpg",
@@ -34,13 +35,15 @@
     },
     {
       "path": "assets/architecture/materials/beige_wall_001/source.json",
-      "bytes": 2029,
-      "sha256": "ab6454ef422e34215b64047d758347094be71d482f733a725083e15c6f21392b"
+      "bytes": 1959,
+      "sha256": "b5696efff6a73d0d071e10ddcdf6fc58be384d75c98556eb4a27b22dab3decc3",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_airduct_rectangular_01/model.gltf",
-      "bytes": 39131,
-      "sha256": "d61e52de53483b2ebafbffe72eba737a74d9639bcae5869bf51e4c81bea44a7f"
+      "bytes": 37157,
+      "sha256": "61468e734df89c1a84f6aa5f2f60ea2d1486d927f640d1912bdc929be7673643",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_airduct_rectangular_01/modular_airduct_rectangular_01.bin",
@@ -49,8 +52,9 @@
     },
     {
       "path": "assets/architecture/models/modular_airduct_rectangular_01/source.json",
-      "bytes": 3892,
-      "sha256": "abf03507778f30252e25edeee59f120452c914ec7d19a9a520b6191f014d6c08"
+      "bytes": 3794,
+      "sha256": "56a146e280aeb5b6e5b20f0aeb1e4931536f125000f5fb859cd286db7c25e48c",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts01_arm_1k.jpg",
@@ -84,8 +88,9 @@
     },
     {
       "path": "assets/architecture/models/modular_metal_gutter/model.gltf",
-      "bytes": 21637,
-      "sha256": "c11d4e5c0c0140aa64ebc5cc6b0df51bbe1a8287340b734d889ed9a4b10c2eb8"
+      "bytes": 20545,
+      "sha256": "882a6a1a6c4c86f4c7394c8577697159939b532f7403db30d54ba908be4d8087",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_metal_gutter/modular_metal_gutter.bin",
@@ -94,8 +99,9 @@
     },
     {
       "path": "assets/architecture/models/modular_metal_gutter/source.json",
-      "bytes": 2812,
-      "sha256": "db67bda65d795d6fc54164a1bcf3fb2a12b93aa2751f730241f64ae0c004a64c"
+      "bytes": 2726,
+      "sha256": "776435d000da698b65d0833e3b5593ca56ad60234163f4dc4fde38dd59b03de2",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_metal_gutter/textures/modular_metal_gutter_arm_1k.jpg",
@@ -114,8 +120,9 @@
     },
     {
       "path": "assets/architecture/models/modular_urban_apartments_facade/model.gltf",
-      "bytes": 285592,
-      "sha256": "9d977c369aea40d4b6fd737a40f5b40588be1a47a1cbb3a0156d282fa4227aa4"
+      "bytes": 270799,
+      "sha256": "1a5a17dffd27fb9e1236dea7e51c4e0393a9d88ed0885a0621e67a37f80b27eb",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
@@ -124,8 +131,9 @@
     },
     {
       "path": "assets/architecture/models/modular_urban_apartments_facade/source.json",
-      "bytes": 5931,
-      "sha256": "fb554034c3c6c29aaa08f606f1b6e692e2d0ab8d8d4dade30ff57457c5d11fb6"
+      "bytes": 5797,
+      "sha256": "79faa9214fd033ddae61f273ec2ffef84a444936f5fa73d265dcf49c60f44137",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_arm_1k.jpg",
@@ -199,8 +207,9 @@
     },
     {
       "path": "assets/hdri/sources.json",
-      "bytes": 1671,
-      "sha256": "92913bb81e3deddf6290fadb5b97d3496ec1e6481e81c3d4a89cb2690a814590"
+      "bytes": 1622,
+      "sha256": "528675030c56a678c58de3e6c4e801c5bc1ce58035ef675d3d669795e64e3241",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/hdri/summer_overcast.hdr",
@@ -209,13 +218,15 @@
     },
     {
       "path": "assets/light/BASIS.md",
-      "bytes": 1494,
-      "sha256": "e9223776af0e36685d7ebf926df1f7e1844565ec29b64a0b4b10e671b0f3c228"
+      "bytes": 1448,
+      "sha256": "930b11bbbb742b2525491b0964f0462d63d8b21383c0623ec4c98c43d53723c6",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/light/basis_transcoder.js",
-      "bytes": 57548,
-      "sha256": "9042facffa0b63ec1c897919c5db43f000c3dee03d9698b6b2465bb06446d298"
+      "bytes": 57529,
+      "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/light/basis_transcoder.wasm",
@@ -264,8 +275,9 @@
     },
     {
       "path": "assets/light/LICENSE-Apache-2.0.txt",
-      "bytes": 11560,
-      "sha256": "47b2b7375318c574ef44d0def1e28d296e8bac5940d24d2694f5d99e7053b780"
+      "bytes": 11358,
+      "sha256": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/light/local.ktx2",
@@ -859,8 +871,9 @@
     },
     {
       "path": "assets/summer/ez-tree-LICENSE.txt",
-      "bytes": 1094,
-      "sha256": "dfcc723b09e99427663fb35ad5a86a39667255d3d6ea35a1efe0d8235d24cb40"
+      "bytes": 1073,
+      "sha256": "20e4afadfb10c67952b3d73cd2982d21d165ab4ae82b0dd9e4d6f2166ee349b6",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/summer/garden.glb",
@@ -944,8 +957,9 @@
     },
     {
       "path": "assets/summer/models/sources.json",
-      "bytes": 4001,
-      "sha256": "2ea0eed3b75576410d3f57cadf3c0c982d5668dc7c5d468e3fb0dabd605ccffe"
+      "bytes": 3878,
+      "sha256": "8e35947e544ccb49f579e86e7cafe99d7a04f94a02120e20ea0d099784a762e4",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/summer/periwinkle_plant.glb",
@@ -959,8 +973,9 @@
     },
     {
       "path": "assets/summer/README.md",
-      "bytes": 968,
-      "sha256": "7fc8f4ab6ffd39e0f491bc7cd4d4b3377b18f96a053b7ce4e8136320453684bc"
+      "bytes": 959,
+      "sha256": "7ba1c11f78c354a552d4d25ec89b3b67d0c487e50495aaec068affa02f79247a",
+      "normalization": "git-lf"
     },
     {
       "path": "assets/summer/rock_07.glb",

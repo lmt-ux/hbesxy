@@ -20,3 +20,5 @@
 ## 2026-12-29 运行素材校验
 
 本次同步沿用已核验素材与获准替代，不重新引入原始图片和受限模型。轻量版运行树已按安装包同版便携 ZIP 核对；软件所需文件的相对路径、大小和 SHA-256 见 `web/runtime-assets.json`，可在 `web` 下运行 `node tools/check-runtime-assets.mjs` 检查。
+
+清单以 Git 中的原始字节为准；仅对明确标为 `git-lf` 的文本兼容 Windows 检出的 CRLF 换行。纹理、二进制模型和解码器 WASM 仍按逐字节校验。
