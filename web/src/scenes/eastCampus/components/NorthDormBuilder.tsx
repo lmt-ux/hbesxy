@@ -1,5 +1,6 @@
 import { dormFourRise } from '../../../config/northCurve'
-import { residenceGrade } from '../../../config/residenceGrade'
+import { metresPerUnit as M } from '../../../config/planScale'
+import { dormOneStair, footway, residenceGrade } from '../../../config/residenceGrade'
 import { sceneDorms, type Footprint } from '../../../config/sitePlan'
 import { CampusSign } from '../../../engine/components/CampusSign'
 import type { Kit } from '../../../engine/components/SiteKit'
@@ -75,6 +76,15 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
   const glassColor = night ? '#ffd38c' : '#334d61'
 
   const upperWall = id === 14 ? '#e4d5ac' : WHITE_WALL
+  // The 47–95 s and 239–278 s walking-video faces have smooth pale
+  // blue-grey lower cladding, narrow joints, white sills and fine metal
+  // ventilation louvers. Treat only the faces confirmed in those frames.
+  // No massing, building datum or non-video building facade changes.
+  const photographedFace = (side: -1 | 1) =>
+    (side === 1 && ([3, 6, 7, 11, 14] as number[]).includes(id)) ||
+    (side === -1 && ([2, 5] as number[]).includes(id))
+  const panelTones = ['#9caab3','#9aa8b1','#a0adb5','#99a7b0','#a1aeb7']
+  const photoBelt = '#a8b2b9'
   // Core massing
   kit.boxes.push([x, 0.28, z, w + 0.36, 0.56, d + 0.36, BLUE_GREY_DARK])
   // 1F blue-grey perimeter base
@@ -143,12 +153,25 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
   ) => {
     const alongZ = normal === 'x'
     const midY = cyBottom + height / 2
-    if (alongZ) kit.boxes.push([cx + dir * 0.07, midY, cz, 0.14, height, lw, LOUVER_BACK])
-    else kit.boxes.push([cx, midY, cz + dir * 0.07, lw, height, 0.14, LOUVER_BACK])
-    for (let s = 0; s < slats; s++) {
-      const sy = cyBottom + ((s + 0.5) * height) / slats
-      if (alongZ) kit.boxes.push([cx + dir * 0.145, sy, cz, 0.06, 0.065, lw - 0.06, LOUVER_SLAT])
-      else kit.boxes.push([cx, sy, cz + dir * 0.145, lw - 0.06, 0.065, 0.06, LOUVER_SLAT])
+    const photo = normal === 'z' && photographedFace(dir)
+    const width = photo ? lw * .88 : lw
+    const back = photo ? '#575c5b' : LOUVER_BACK
+    const slat = photo ? '#80847f' : LOUVER_SLAT
+    const count = photo ? Math.max(slats, Math.ceil(height / .15)) : slats
+    if (alongZ) kit.boxes.push([cx + dir * 0.07, midY, cz, 0.14, height, width, back])
+    else kit.boxes.push([cx, midY, cz + dir * 0.07, width, height, 0.14, back])
+    for (let s = 0; s < count; s++) {
+      const sy = cyBottom + ((s + 0.5) * height) / count
+      if (alongZ) kit.boxes.push([cx + dir * 0.145, sy, cz, 0.06, 0.065, width - 0.06, slat])
+      else kit.boxes.push([cx, sy, cz + dir * 0.145, width - 0.06, photo ? .036 : .065, 0.06, slat])
+    }
+    if (photo) {
+      // Slim light metal perimeter frame; many smaller slats rather than a
+      // single deep black strip. No protrusions into the footpath.
+      for (const s of [-1,1])
+        kit.boxes.push([cx+s*(width/2+.02),midY,cz+dir*.145,.042,height,.048,'#a5a8a6'])
+      for (const sy of [cyBottom+.025,cyBottom+height-.025])
+        kit.boxes.push([cx,sy,cz+dir*.145,width+.07,.05,.048,'#a5a8a6'])
     }
   }
 
@@ -162,6 +185,21 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
   for (const side of [-1, 1] as const) {
     const isEntranceFace = side === meta.entranceSide
     const wz = z + side * (d / 2)
+    const photoFace = photographedFace(side)
+    if (photoFace) {
+      // Thin cladding overlays the existing core only on the observed face,
+      // behind the existing window frames. Seams reveal the darker substrate.
+      const nx=Math.ceil(w/1.55), panelW=w/nx
+      for(let i=0;i<nx;i++)for(let j=0;j<3;j++){
+        const lo=.54+j*.905,hi=Math.min(3.255,lo+.905)
+        kit.boxes.push([x-w/2+(i+.5)*panelW,(lo+hi)/2,wz+side*.065,
+          panelW-.013,hi-lo-.011,.035,panelTones[(i*7+j*3)%panelTones.length]])
+      }
+      kit.boxes.push([x,.36,wz+side*.19,w,.24,.042,'#9da7ad'])
+      kit.boxes.push([x,3.381,wz+side*.273,w,.21,.025,photoBelt])
+      // Upper roof band keeps its original structure, with a lighter fascia.
+      kit.boxes.push([x,band6Y+1.65,wz+side*.061,w,3.12,.028,'#95a3af'])
+    }
 
     if ((id === 4 || id === 1) && side === 1) {
       streetStart = kit.boxes.length
@@ -231,14 +269,26 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
       addLouverShaft(louverX, 0.55, 2.7, wz + side * 0.04, 0.72, 'z', side, 8)
       addLouverShaft(louverX, 3.52, band6Y - 3.58, wz + side * 0.02, 0.72, 'z', side, 26)
 
-      // 1F window inside blue-grey band
-      addWindow(winX, 1.82, wz + side * 0.04, 2.2, 1.72, 'z', side, 3)
+      // 1F window inside blue-grey band. Selected #14 south bays contain
+      // the dark pedestrian-door recesses actually seen at 269–278 s.
+      const photoDoor = id === 14 && side === 1 && (b === 4 || b === 13)
+      if(photoDoor){
+        kit.boxes.push([winX,1.20,wz+side*.095,1.49,2.37,.085,'#414c52'])
+        kit.boxes.push([winX,1.26,wz+side*.15,1.30,2.18,.034,'#606d73'])
+        for(const s of [-1,1])
+          kit.boxes.push([winX+s*.717,1.20,wz+side*.178,.063,2.37,.055,MULLION])
+        kit.boxes.push([winX,2.365,wz+side*.178,1.50,.065,.055,MULLION])
+        kit.boxes.push([winX+.42,1.15,wz+side*.186,.038,.21,.043,'#aeb3b2'])
+      }else{
+        addWindow(winX, 1.82, wz + side * 0.04, 2.2, 1.72, 'z', side, 3)
+        if(photoFace)kit.boxes.push([winX,.925,wz+side*.14,2.34,.065,.16,'#c8cdd0'])
+      }
 
       // 2F–5F warm khaki spandrel panels + blue-grey lintels + white multi-pane windows
       for (let f = 1; f < 5; f++) {
         const fy = f * floorH + 1.75
-        kit.boxes.push([winX, fy, wz + side * 0.02, 2.72, floorH - 0.06, 0.12, KHAKI])
-        kit.boxes.push([winX, fy + 1.1, wz + side * 0.05, 2.72, 0.92, 0.11, BLUE_GREY_LIGHT])
+        kit.boxes.push([winX, fy, wz + side * 0.02, 2.72, floorH - 0.06, 0.12, photoFace?'#c8b89d':KHAKI])
+        kit.boxes.push([winX, fy + (photoFace?1.36:1.1), wz + side * 0.05, 2.72, photoFace?.42:.92, 0.11, photoFace?'#aab3b8':BLUE_GREY_LIGHT])
         addWindow(winX, fy - 0.1, wz + side * 0.04, 2.18, 1.72, 'z', side, 3)
       }
 
@@ -252,7 +302,7 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
       const towerW = 4.65
       const proj = 1.15
       const tz = wz + side * (proj / 2)
-      kit.boxes.push([x, (totalH-rise)/2 + 0.05, tz, towerW, totalH + rise + 0.1, proj, BLUE_GREY_LIGHT])
+      kit.boxes.push([x, (totalH-rise)/2 + 0.05, tz, towerW, totalH + rise + 0.1, proj, photoFace?'#99a9b5':BLUE_GREY_LIGHT])
       // Tower cornice wrap matching 6F belt & top eaves
       kit.boxes.push([x, band6Y + 0.12, tz, towerW + 0.34, 0.34, proj + 0.28, BLUE_GREY_LIGHT])
       kit.boxes.push([x, 19.62, tz, towerW + 0.48, 0.34, proj + 0.38, BLUE_GREY_LIGHT])
@@ -371,8 +421,104 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
     }
   }
 
-  // East end wall (eastX = x + w / 2) on courtyard dorms: matching vertical end windows + 1F utility canopy
-  if (meta.westBalconies) {
+  // #1 east gable, photographed from the z=-114 court at 126–137 s.
+  // West-facing camera sees the open landing/balcony tower to its left
+  // (the southern half of the east end). The opposite half is a plain wall,
+  // not the generic repeated windows and continuous dark louver.
+  if (id === 1) {
+    const ex=x+w/2, bz=z+2.5, projection=1.65, balconyW=4.6
+    const grey='#a2afb8', greyDark='#8d9ca6', greyCap='#b1bac0'
+    const rail='#b3babd'
+    for(let f=1; f<5; f++){
+      const y=f*floorH+.35
+      // Open balcony facing the end: recess, thin slab, solid low parapet
+      // and side returns. Slabs follow the existing floor elevations.
+      kit.boxes.push([ex+.035,y+1.14,bz,.07,2.19,1.16,'#303d44'])
+      kit.boxes.push([ex+.10,y+1.13,bz,.045,2.05,1.02,'#626e72'])
+      kit.boxes.push([ex+projection/2,y,bz,projection,.23,balconyW,grey])
+      kit.boxes.push([ex+projection-.075,y+.53,bz,.15,.86,balconyW,grey])
+      for(const side of [-1,1]){
+        kit.boxes.push([ex+projection/2,y+.53,bz+side*(balconyW/2-.073),projection,.86,.15,grey])
+        kit.boxes.push([ex+projection/2,y+.99,bz+side*(balconyW/2-.073),projection,.052,.09,greyCap])
+      }
+      kit.boxes.push([ex+projection-.075,y+.99,bz,.11,.052,balconyW,greyCap])
+      // Fine construction seam and under-slab fascia seen in the video.
+      kit.boxes.push([ex+projection+.004,y+.44,bz,.012,.011,balconyW-.045,'#87979f'])
+      kit.boxes.push([ex+projection-.03,y-.14,bz,.09,.08,balconyW,greyDark])
+    }
+    addWindow(ex+.05,band6Y+1.62,z-d*.24,2.4,1.42,'x',1,3)
+    addWindow(ex+.05,band6Y+1.62,z+d*.24,2.4,1.42,'x',1,3)
+    // The east ground-floor wall is plain pale blue-grey panel cladding.
+    const panels=Math.ceil(d/1.44),pw=d/panels
+    for(let i=0;i<panels;i++)for(let j=0;j<3;j++){
+      const yy=.56+(j+.5)*.89
+      kit.boxes.push([ex+.065,yy,z-d/2+(i+.5)*pw,.035,.88,pw-.013,
+        ['#9cabb6','#a0aeb8','#a2b0b8'][(i*2+j)%3]])
+    }
+    kit.boxes.push([ex+.265,3.387,z,.025,.23,d,greyCap])
+    // Small blue-framed notice panel over the northern short stair.
+    kit.boxes.push([ex+.10,2.15,z-2.32,.058,.68,.47,'#536975'])
+    kit.boxes.push([ex+.132,2.15,z-2.32,.016,.58,.37,'#e1dfd5'])
+    for(let j=0;j<5;j++)kit.boxes.push([ex+.143,2.30-j*.061,z-2.32,.006,.016,.25,'#8d9692'])
+    // Southern low utility room in the 136–137s close view. Its foundation
+    // descends only to the existing local grade, never floats over the lawn.
+    const uz=z+5.55,ux=ex+1.0,utilityBottom=Math.min(0,residenceGrade(ex+1.76,uz)-base)-.085
+    const utilTop=3.10
+    kit.boxes.push([ux,(utilityBottom+utilTop)/2,uz,2.0,utilTop-utilityBottom,3.1,grey])
+    kit.boxes.push([ux,utilTop+.10,uz,2.12,.20,3.23,greyCap])
+    kit.boxes.push([ex+2.025,2.64,uz+.17,.07,.56,1.36,'#525d62'])
+    for(let i=0;i<9;i++)
+      kit.boxes.push([ex+2.074,2.39+i*.062,uz+.17,.044,.034,1.31,'#858d90'])
+    for(const y of [1.02,1.91])
+      kit.boxes.push([ex+2.014,y,uz,.016,.014,3.06,'#8d9da7'])
+    kit.boxes.push([ex+2.019,1.50,uz-.75,.017,2.84,.011,'#929fa9'])
+    // Central low cantilevered platform above an open dark recess.
+    // Existing upper pedestrian deck is base+.12; the raised landing is
+    // base+.88. Its undercroft and post ends meet the existing terrace.
+    const pX=ex+1.35,pZ=z+1.40,pW=2.70,pD=5.0,landing=dormOneStair.landing
+    kit.boxes.push([pX,landing-.135,pZ,pW,.27,pD,greyDark])
+    kit.boxes.push([pX,landing-.035,pZ,pW+.05,.07,pD+.05,greyCap])
+    kit.boxes.push([ex+pW-.075,landing+.43,pZ,.15,.86,pD,grey])
+    kit.boxes.push([ex+pW-.075,landing+.88,pZ,.11,.05,pD,greyCap])
+    kit.boxes.push([pX,landing+.42,pZ+pD/2-.07,pW,.84,.14,grey])
+    // Actual setback wall, not a raised black line over the road.
+    kit.boxes.push([ex+.39,.20,pZ,.12,.68,pD-.30,'#4c565a'])
+    for(const zz of [pZ-1.88,pZ+1.90]){
+      const px=ex+pW-.48,groundRel=Math.min(landing-.30,residenceGrade(px,zz)-base)
+      kit.boxes.push([px,(groundRel+landing-.27)/2,zz,.23,landing-.27-groundRel,.23,'#7e8a90'])
+      kit.boxes.push([px,groundRel+.05,zz,.35,.12,.35,'#a5aba9'])
+    }
+    // Northward short steps and silver railing seen at 134–137 s.
+    // They land on the existing level upper promenade (4.65 m), not
+    // the descending x449 roadway. Dimensions are photo estimates.
+    const { dx, dz, width: sw, run, count: n } = dormOneStair
+    const sx=ex+dx, startZ=z+dz, low=footway, high=landing
+    const step=run/n
+    for(let j=0;j<n;j++){
+      const sz=startZ-(j+.5)*step, y=high-(j+1)*(high-low)/n
+      const floor=Math.min(low-.012,residenceGrade(sx,sz)-base)
+      kit.boxes.push([sx,(floor+y)/2,sz,sw,Math.max(.025,y-floor),step+.007,greyDark])
+      kit.boxes.push([sx,y-.034,sz,sw+.045,.068,step+.024,'#c3c7c6'])
+    }
+    for(const side of [-1,1]){
+      const rx=sx+side*(sw/2-.04)
+      for(let j=0;j<=n*2;j++){
+        const t=j/(n*2),zz=startZ-run*t,baseY=high+(low-high)*t
+        kit.boxes.push([rx,baseY+.47,zz,j%4===0?.036:.024,.94,j%4===0?.039:.025,rail])
+      }
+      const angle=-Math.atan2((high-low)/M,run)
+      for(const h of [.14,.94])
+        kit.boxes.push([rx,(high+low)/2+h,startZ-run/2,.044,.044,Math.hypot(run,(high-low)/M),rail,0,angle])
+    }
+    // Rail for the open edge of the landing, terminating at the stairs.
+    const rz=startZ+.17,at=ex+.18,to=sx-sw/2
+    for(let i=0;i<=5;i++){
+      const xx=at+(to-at)*i/5
+      kit.boxes.push([xx,landing+.47,rz,.027,.94,.031,rail])
+    }
+    kit.boxes.push([(at+to)/2,landing+.94,rz,to-at,.045,.048,rail])
+  } else if (meta.westBalconies) {
+    // Other east ends retain their pre-existing footprint and facade.
     const eastX = x + w / 2
     for (let f = 1; f < 5; f++) {
       const fy = f * floorH + 1.75
@@ -384,12 +530,42 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
     addWindow(eastX + 0.05, band6Y + 1.62, z - d * 0.24, 2.4, 1.42, 'x', 1, 3)
     addWindow(eastX + 0.05, band6Y + 1.62, z + d * 0.24, 2.4, 1.42, 'x', 1, 3)
 
-    // Small flat grey utility door canopy on east end of Dorm #1 and #2 (reference image)
-    if (id === 1 || id === 2) {
-      const doorZ = z + (id === 1 ? -2.2 : 2.2)
+    // Small flat grey utility door canopy of #2.
+    if (id === 2) {
+      const doorZ = z + 2.2
       kit.boxes.push([eastX + 0.85, 2.85, doorZ, 1.7, 0.26, 3.2, BLUE_GREY_LIGHT])
       kit.boxes.push([eastX + 0.08, 1.35, doorZ, 0.14, 2.4, 1.35, '#dfddd4'])
     }
+  }
+
+  // At 65–72 seconds the #6 west gable shows a shallow barred ground-floor
+  // bay, not the blank blue lower wall that the generic generator supplied.
+  if(id===6){
+    const wx=x-w/2,bz=z-.8
+    kit.boxes.push([wx-.53,.43,bz,1.08,.86,4.12,'#9daab2'])
+    kit.boxes.push([wx-.53,2.75,bz,1.14,.16,4.18,'#9ba9b3'])
+    kit.boxes.push([wx-.09,1.77,bz,.16,1.66,3.71,'#4a545a'])
+    for(let i=0;i<=28;i++){
+      const zz=bz-1.98+i*3.96/28
+      kit.boxes.push([wx-1.08,1.77,zz,.036,1.78,.023,'#a3aaa8'])
+    }
+    for(const y of [1.36,2.12,2.62])kit.boxes.push([wx-1.09,y,bz,.038,.04,4.03,'#a4a9a7'])
+    for(const s of [-1,1])for(let i=0;i<7;i++)
+      kit.boxes.push([wx-.08-i*.16,1.77,bz+s*2.0,.03,1.77,.03,'#a3aaa8'])
+  }
+  // The narrow 264 s view sees the distinct shallow #14 EAST gable bay
+  // beside the gap to #7, not the existing western grille. Keep the
+  // projection ~1 m and clear the through-gap.
+  if(id===14){
+    const ex=x+w/2,bz=z-1.15
+    kit.boxes.push([ex+.47,.42,bz,.98,.84,3.03,'#9ba9b3'])
+    kit.boxes.push([ex+.47,2.57,bz,1.03,.13,3.12,'#a4b0b8'])
+    kit.boxes.push([ex+.10,1.67,bz,.12,1.73,2.78,'#536066'])
+    for(let i=0;i<=20;i++)
+      kit.boxes.push([ex+.97,1.68,bz-1.46+i*2.92/20,.035,1.73,.025,'#9b9c96'])
+    for(const y of [1.15,1.76,2.45])kit.boxes.push([ex+.985,y,bz,.037,.04,2.99,'#a0a29b'])
+    for(const s of [-1,1])for(let i=0;i<7;i++)
+      kit.boxes.push([ex+.05+i*.15,1.68,bz+s*1.48,.027,1.73,.029,'#9b9c96'])
   }
 
   // Lift the upper floors together, leaving the court-side doorway and

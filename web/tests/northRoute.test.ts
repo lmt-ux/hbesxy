@@ -23,6 +23,11 @@ function clear(x: number, z: number) {
   assert(!b, 'blocked ' + x + ',' + z + ' by ' + JSON.stringify(b))
 }
 const walk = (x: number, z: number) => terrainService.getWalkHeight(x, z)
+// Only actual measured stair transitions may be one riser; other route
+// samples keep their original smooth-ground bound.
+const nearNorthStep=(x:number,z:number)=>x>=northSteps.foot-.11&&x<=northSteps.foot+northSteps.length+.11&&Math.abs(z-northSteps.z)<=northSteps.width/2+1e-6
+const northStepRise=Math.max(...northFlights.filter(p=>p.steps>0).map(p=>(p.high-p.low)/p.steps))
+
 assert.equal(northPhotos.length, 12)
 for (const {
   eye: [x, y, z],
@@ -42,7 +47,9 @@ for (const path of [tour.path, lowerLoop, graniteLane]) {
         v = b + ((z - b) * j) / n,
         y = walk(u, v)
       clear(u, v)
-      assert(Math.abs(y - prev) < 0.06, 'jump ' + u + ',' + v)
+      const pu=a+((x-a)*(j-1))/n,pv=b+((z-b)*(j-1))/n
+      const limit=nearNorthStep(u,v)&&nearNorthStep(pu,pv)?northStepRise+1e-5:.06
+      assert(Math.abs(y-prev)<limit,'jump '+u+','+v)
       if (path === lowerLoop) assert(Math.abs(y - courtFloor) < 0.01)
       if (path === graniteLane) assert(Math.abs(y - 0.12) < 0.01)
       prev = y
@@ -51,7 +58,7 @@ for (const path of [tour.path, lowerLoop, graniteLane]) {
 }
 for (let j = 0; j <= 100; j++) {
   const u = (northSteps.length * j) / 100
-  assert(Math.abs(walk(northSteps.foot + u, northSteps.z) - stepProfile(northFlights, u)) < 1e-6)
+  assert(Math.abs(walk(northSteps.foot + u, northSteps.z) - stepProfile(northFlights, u, true)) < 1e-6)
 }
 for (const [x, z] of perimeter) assert(z < eastWalk.z || x < 136)
 for (const x of [225, 235, 244.91, 253.7]) {

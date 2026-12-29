@@ -38,7 +38,7 @@ for (const [z] of stairs.lanes) {
   for (let x = stairs.start; x < stairs.end; x += 0.025) {
     clear(x, z)
     const rise = walk(x + 0.025, z) - walk(x, z)
-    assert.ok(rise >= -1e-7 && rise < 0.012)
+    assert.ok(rise >= -1e-7 && rise <= stairs.riser+1e-6)
     assert.ok(Math.abs(stairHeight(x, true) + 0.12 - walk(x, z)) <= stairs.riser + 0.0001)
   }
 }
@@ -62,7 +62,7 @@ for (const {
 for (let i = 0; i <= 100; i++) {
   const u = ((terraceSteps.topX - terraceSteps.footX) * i) / 100
   clear(terraceSteps.footX + u, parcelStairZ)
-  close(walk(terraceSteps.footX + u, parcelStairZ), stepProfile(courtToLawn, u))
+  close(walk(terraceSteps.footX + u, parcelStairZ), stepProfile(courtToLawn, u, true))
 }
 for (let z = -32; z >= -150; z -= 0.25) {
   clear(91, z)

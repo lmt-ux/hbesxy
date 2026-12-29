@@ -8,7 +8,7 @@ import { dormPlaces } from '../src/config/residences'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { local, world, metresPerUnit as scale } from '../src/config/planScale'
-import { arcadeY, bridgeHeight, library, shore } from '../src/config/axisLevels'
+import { arcadeY, bridgeHeight, bridgeWalkHeight, library, shore } from '../src/config/axisLevels'
 import {
   dorms,
   dormLink,
@@ -23,6 +23,7 @@ import {
   Point,
 } from '../src/config/sitePlan'
 import { terrainService } from '../src/service/terrainService'
+import { descentTop,descentCurveEnd,descentCenterX,descentRoadY,gymSouthRoadY,gymSouthTeeX } from '../src/config/southCampusRoadPlan'
 import { WEST_GATE_LANDMARK, WEST_GATE_COLLIDERS } from '../src/scenes/westGate/westGate.config'
 import {
   SHUANGZHI_LANDMARKS,
@@ -163,7 +164,9 @@ route([
   [399, -127],
 ])
 route([
-  [383, 109],
+  [gymSouthTeeX,117],
+  [gymSouthTeeX,descentTop],
+  ...Array.from({length:20},(_,i)=>{const z=descentTop+(descentCurveEnd-descentTop)*(i+1)/20;return [descentCenterX(z),z] as Point}),
   [383, 211],
   [344, 221],
   [334, 225],
@@ -172,9 +175,11 @@ route([
   [355, 254],
 ])
 route([
-  [391, 22],
-  [391, 105],
-  [316, 105],
+  [391,22],
+  [391,105],
+  [391,117],
+  [322.4,117],
+  [316,117],
 ])
 for (const s of [-1, 1])
   route([
@@ -217,14 +222,25 @@ for (const x of [244, 268]) near(walk(x, -37), library.base)
 near(walk(221, 0), library.base)
 near(walk(233, 0), library.y)
 near(walk(286, 0), shore.level + 0.15)
-near(walk(311.5, 0), bridgeHeight(311.5))
+near(walk(311.5,0),bridgeWalkHeight(311.5,0))
 near(walk(328, 0), shore.level + 0.15)
 near(walk(343, 0), arcadeY)
 near(walk(348, 0) - walk(328, 0), lakeSteps.count * lakeSteps.riser - 0.01)
 assert.ok(hit(311.5, -16) && hit(311.5, 16))
 assert.equal(arcade.filter(([x]) => x === 348).length, 7)
-for (let z = slope.top; z < slope.bottom; z++) assert.ok(walk(slope.x, z) > walk(slope.x, z + 1))
-near(walk(slope.x, slope.top) - walk(slope.x, slope.bottom), slope.drop)
+// Video-aligned T now starts on the 2.0074m south road at x403, not
+// the old x383 cliff. Preserve the original lower basin datum and check
+// every metre of the actual curved route rather than the obsolete chord.
+near(walk(gymSouthTeeX,descentTop),gymSouthRoadY(gymSouthTeeX,descentTop))
+near(walk(gymSouthTeeX,descentTop),2.0074)
+near(walk(slope.x,slope.bottom),-11.41)
+near(walk(gymSouthTeeX,descentTop)-walk(slope.x,slope.bottom),13.4174)
+for(let z=descentTop;z<slope.bottom-.25;z+=.25){
+ const next=Math.min(z+.25,slope.bottom),x=descentCenterX(z),u=descentCenterX(next)
+ const a=walk(x,z),b=walk(u,next)
+ near(a,descentRoadY(z))
+ assert.ok(a>b&&((a-b)/(Math.hypot(next-z,u-x)*scale))<.185,'invalid curved descent '+z)
+}
 console.log(
   'PASS:',
   landmarks.length,

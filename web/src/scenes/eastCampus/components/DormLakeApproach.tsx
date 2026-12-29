@@ -13,6 +13,7 @@ import { clipPolygons2D as clip } from '../../../service/planarGeometry'
 
 const parking = new Parking()
 const k = parking.pieces
+export const dormLakeApproachKit=k
 const detail = new Streetscape(k)
 const trees: Plant[] = []
 const beds: BufferGeometry[] = []

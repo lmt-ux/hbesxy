@@ -52,7 +52,6 @@ function residences(night: boolean) {
       [260, -196],
       [281, -218],
       [639, -218],
-      [639, -105],
     ],
     8,
   )
@@ -66,7 +65,7 @@ function residences(night: boolean) {
     7.4,
   )
   // The fitted junction and bend continue in WestStadiumCorridor.
-  k.path([[477, 25], [477, 109]], 7.4)
+  k.path([[477, 25], [477, 100]], 7.4)
   k.path(
     [
       [344, -169],

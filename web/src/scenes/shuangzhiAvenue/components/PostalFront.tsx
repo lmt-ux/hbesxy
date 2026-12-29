@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { apron, escalator as e, kiosk, postSteps as p } from '../../../config/postLane'
+import { apron, eastDoor, escalator as e, kiosk, postSteps as p } from '../../../config/postLane'
 import { CANTEEN_PALETTE } from '../../../config/canteenOuter'
 import { CampusSign } from '../../../engine/components/CampusSign'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
@@ -197,8 +197,8 @@ export function buildPostalFront(night: boolean) {
     }
   }
   // 食堂东门 (reference image): 8 tall stone piers framing 7 full-height 2-story glazed entrance bays
-  const eastDoorZ0 = -162.8
-  const eastDoorBay = 1.38
+  const eastDoorZ0 = eastDoor.start
+  const eastDoorBay = eastDoor.bay
   for (let j = 0; j < 7; j++) {
     const z = eastDoorZ0 + (j + 0.5) * eastDoorBay
     k.boxes.push([335.09, 4.92, z, 0.18, 9.15, eastDoorBay - 0.08, metal])
@@ -224,7 +224,7 @@ export function buildPostalFront(night: boolean) {
   // 2 clean wide dark-grey granite entrance steps across 食堂东门
   for (let j = 0; j < 2; j++)
     k.pave(
-      [336.25 - j * 0.24, eastDoorZ0 + 3.5 * eastDoorBay, 2.15 - j * 0.48, 7 * eastDoorBay + 0.4],
+      [eastDoor.x - j * 0.24, eastDoorZ0 + 3.5 * eastDoorBay, eastDoor.width - j * 0.48, 7 * eastDoorBay + 0.4],
       j ? '#8c9094' : '#787c80',
       apron + 0.12 + j * 0.13,
       0.14,
@@ -254,6 +254,8 @@ export function buildPostalFront(night: boolean) {
   for (let j = 0; j <= 14; j++)
     k.boxes.push([339.06, upper + 0.52, runEnd + 0.17 * j, 0.04, 1.04, 0.04, silver])
   k.boxes.push([339.06, upper + 1.06, runEnd + 1.24, 0.06, 0.06, 2.6, silver])
+  k.solid([339.04,runEnd+1.24,.06,2.6],upper+.06,1.05)
+  k.solid([338.8,e.foot+2.08,.06,3.36],apron,.96)
   // Ground-level stainless steel safety guardrail beneath escalator slope (reference image far right)
   for (let i = 0; i <= 8; i++) {
     const gz = e.foot + 0.4 + i * 0.42
@@ -273,6 +275,9 @@ export function buildPostalFront(night: boolean) {
   }
   for (const dx of [-1.5, 0, 1.5]) {
     const x = e.x + dx
+    // Thin rake-following rail collision at each tread, leaving both runs open.
+    const segments=Math.ceil(e.rise/.16)
+    for(let j=0;j<segments;j++)k.solid([x,e.foot+e.run*(j+.5)/segments,.13,e.run/segments],apron+e.rise*j/segments,.99+e.rise/segments)
     k.boxes.push([x, apron + e.rise / 2 - 0.19, center, 0.235, 0.74, length, '#62686e', 0, tilt])
     k.boxes.push([x, apron + e.rise / 2 + 1.03, center, 0.129, 0.097, length, '#24272b', 0, tilt])
     for (const z of [e.foot, runEnd]) {
@@ -326,6 +331,8 @@ export function buildPostalFront(night: boolean) {
       k.boxes.push([335.56, 1.42, sz, 0.08, 2.15, 4.1, '#a9a79f'])
       k.boxes.push([335.61, 1.15, sz, 0.06, 0.92, 3.4, '#e2dfd4'])
     }
+    k.solid([337.21,sz,.91,1.9],.12,.74)
+    for(const a of [-.62,.62])k.solid([337.21+a,sz,.31,1.93],.12,.48)
     // Square patio umbrella + wooden picnic table-bench set (matching postObstacles at x = 337.21)
     k.boxes.push([337.21, 0.49, sz, 0.19, 0.74, 0.19, metal])
     k.boxes.push([337.21, 1.5, sz, 0.08, 2.3, 0.08, '#5a584f'])
@@ -356,6 +363,7 @@ export function buildPostalFront(night: boolean) {
       k.cylinders.push([335.79, 1.43 + 0.16 * j, z, 0.46, 0.147, 0.46, '#ce9e6b'])
   // Extra 2 patio umbrellas & tables outside 武汉正宗热干面 & 徽派烤面筋 north flank (reference image)
   for (const uz of [-153.6, -136.6]) {
+    k.solid([337.21, uz, 0.86, 1.5], 0.12, 0.8)
     k.boxes.push([337.21, 0.49, uz, 0.18, 0.74, 0.18, metal])
     k.boxes.push([337.21, 1.5, uz, 0.08, 2.3, 0.08, '#5a584f'])
     k.boxes.push([337.21, 0.78, uz, 0.86, 0.07, 1.5, '#8e6642'])

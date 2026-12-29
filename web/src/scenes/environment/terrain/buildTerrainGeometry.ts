@@ -121,6 +121,19 @@ export function buildTerrainGeometry() {
         tmp.lerp(dormGrass,strength*.90).lerp(dormDry,strength*THREE.MathUtils.clamp(patch,0,1)*.63)
       }
     }
+    // Video segment 00:19–47: both verges of the western dorm drive are
+    // naturally mown, partly straw-colored lawns. Shade the original terrain
+    // vertices only; never lay a second grass skin over the sloping shoulder.
+    // Fade before the #2/3 and #4/5 interior courts and beneath the road curb.
+    if(x>438&&x<463&&z>-186.6&&z<-90.8){
+      const sm=THREE.MathUtils.smoothstep
+      const weight=sm(x,438,441.8)*(1-sm(x,459.4,463))*
+        sm(z,-186.6,-183.0)*(1-sm(z,-94.1,-90.8))*
+        sm(Math.abs(x-449),2.60,3.0)
+      const patch=.54+.18*Math.sin(x*.83+z*.31)+.13*Math.sin(x*.28-z*.79)+.09*Math.cos(x*1.4+z*.66)
+      tmp.lerp(dormGrass,weight*.88).lerp(dormDry,weight*THREE.MathUtils.clamp(patch,0,1)*.67)
+    }
+
     // Patchy winter lawn west of the grandstand stairs (reference image / 211700)
     const standLawn = Math.min(x - 452, 483 - x, z + 40, 32 - z)
     if (standLawn > 0) {

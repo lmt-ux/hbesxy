@@ -140,6 +140,7 @@ k.boxes.push([365.86, 4.06, z, 0.07, 0.74, 8.8, '#2b343d'])
 k.lit.push([365.82, 4.08, z, 0.04, 0.58, 8.5, '#243a4c'])
 k.lit.push([365.8, 3.79, z, 0.025, 0.045, 8.5, '#ffe0a4'])
 const details = detail.geometry()
+export { k as indoorMarketGeometry }
 export function IndoorMarket() {
   return (
     <group name="双创一层商街">

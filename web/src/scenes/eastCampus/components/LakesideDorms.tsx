@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from 'three'
 import { dorms, dormLink } from '../../../config/sitePlan'
+import { dormCoveredBikeSolid, dormRodSolids } from '../../../config/dormCollisionPlan'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { CourtyardCars, scooterHoods } from './CourtyardVehicles'
 import { DormEntryConcrete, dormCourtConcrete } from './DormEntryParking'
@@ -170,6 +171,7 @@ function linkFront(k: Kit) {
 // A continuous through lane with a dark permeable parking strip to the north.
 // Maintain open sight lines from the stadium road to the link's entrance.
 const court = new Kit()
+export const lakesideDormCourtKit=court
 const bikes = new Parking()
 const cars: Vehicle[] = []
 const trees: Plant[] = []
@@ -207,14 +209,12 @@ for (let j = 0; j < 22; j++) {
 for (let j = 0; j < 6; j++) {
   const x = 374.6 + j * 2.09
   for (const dx of [-0.79, 0.79]) {
-    for (const side of [-1, 1])
-      details.stem(
-        [x + dx, 0.12, -61.02 + side * 0.48],
-        [x + dx, 1.53, -61.02 - side * 0.38],
-        0.019,
-        0.019,
-        '#c3c9cb',
-      )
+    for (const side of [-1, 1]) {
+      const a: [number,number,number]=[x + dx, 0.12, -61.02 + side * 0.48]
+      const b: [number,number,number]=[x + dx, 1.53, -61.02 - side * 0.38]
+      details.stem(a,b,0.019,0.019,'#c3c9cb')
+      court.solids.push(...dormRodSolids({x:a[0],y:a[1],z:a[2]},{x:b[0],y:b[1],z:b[2]},.019))
+    }
   }
   for (const s of [-1, 1])
     details.stem(
@@ -254,6 +254,7 @@ function coveredBikes() {
       continue
     }
     bikes.wheels.push([x, 0.341, z - 0.55, 0.22, 0.106, 0.188, '#222528', yaw])
+    const first=positions.length/3
     const color = new Color(['#b9baba', '#dcdcd8', '#9da9b0', '#c7bfac'][i % 4])
     rings.forEach(([h, w, d, off], j) => {
       for (let a = 0; a < count; a++) {
@@ -272,6 +273,7 @@ function coveredBikes() {
         if (j) indices.push(b - count, b, next, b - count, next, next - count)
       }
     })
+    court.solids.push(dormCoveredBikeSolid(x,z,.12,yaw,positions,first))
   }
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(positions, 3))

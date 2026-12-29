@@ -1,3 +1,4 @@
+import type { Solid } from '../../service/walkCollision'
 import type { XYZ } from '../../config/planScale'
 import type { Footprint, Point } from '../../config/sitePlan'
 import type { Route } from '../../service/landscapeGeometry'
@@ -27,6 +28,12 @@ export const SITE_STONE = '#d8d6c9'
  */
 export class Kit {
   constructor(readonly height = terrainService.getHeight) {}
+  readonly rails: [XYZ, XYZ, number][] = []
+  readonly solids: Solid[] = []
+  // Use campus plan coordinates (including any parent group offset) and world Y.
+  solid(area: Footprint, base: number, height = 0.95) {
+    this.solids.push({ area, base, height })
+  }
   boxes: Part[] = []
   steel: Part[] = []
   /** 高反射金属细部（檐沟、滴水压条、落水管、屋面金属压顶） */

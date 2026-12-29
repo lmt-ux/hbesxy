@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import type { Group } from 'three'
+import { registerKitSolids } from '../../service/modelCollision'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { routeNetwork } from '../../service/landscapeGeometry'
 import { CampusSurface } from './CampusSurface'
 import { TreeStand } from './TreeStand'
@@ -8,10 +10,16 @@ import { KitBatch } from '../siteKit/KitBatch'
 export { Kit }
 
 export function SiteKit({ kit }: { kit: Kit }) {
+  const group = useRef<Group>(null)
+  useLayoutEffect(() => {
+    if (!group.current) return
+    group.current.updateWorldMatrix(true, false)
+    return registerKitSolids(kit,group.current.matrixWorld)
+  }, [kit])
   const routes = useMemo(() => routeNetwork(kit.routes, kit.height), [kit])
 
   return (
-    <>
+    <group ref={group}>
       {routes.map(({ color, geometry }, i) => (
         <mesh key={i} geometry={geometry} receiveShadow>
           <CampusSurface
@@ -35,6 +43,6 @@ export function SiteKit({ kit }: { kit: Kit }) {
       {!!kit.turf.length && <KitBatch items={kit.turf} kind="turf" />}
       {!!kit.foliage.length && <KitBatch items={kit.foliage} kind="leaf" />}
       {!!kit.disks.length && <KitBatch items={kit.disks} kind="disk" />}
-    </>
+    </group>
   )
 }

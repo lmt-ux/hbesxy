@@ -74,6 +74,8 @@ export class Parking {
   }
   bollard(x: number, y: number, z: number) {
     this.round.push([x, y + 0.294, z, local(0.234), 0.234, local(0.234), '#a9a9a7'])
+    // Genuine sphere diameter and base; not the decoration or tire batches.
+    this.pieces.solids.push({area:[x,z,local(.468),local(.468)],base:y+.06,height:.468,shape:'circle'})
     this.pieces.disk(x, z, 0.172, y + 0.074, '#807d78')
     this.pieces.disk(x, z, 0.142, y + 0.119, '#99968f')
   }

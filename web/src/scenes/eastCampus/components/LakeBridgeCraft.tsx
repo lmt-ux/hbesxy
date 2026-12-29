@@ -260,7 +260,7 @@ function createHuatuSignTexture(): CanvasTexture {
  * timber pavilions, weeping willows, red-ribbon wishing tree, Huatu storefront,
  * warm golden tree uplighting, and poetic lakeside atmosphere.
  */
-function buildCraftLayout() {
+export function buildCraftLayout() {
   const k = new Kit()
   const glow = new Kit()
   const detail = new Streetscape(k)
@@ -303,6 +303,7 @@ function buildCraftLayout() {
       [324.1, -48.3, -1.48],
     ] as [number, number, number][]) {
       const cy = shoreGrade(cx, cz) + 0.06
+      k.solid([cx, cz, 0.8, 0.86, yaw], cy, 1.1)
       const cc = Math.cos(yaw),
         cs = Math.sin(yaw)
       const putC = (u: number, yOff: number, v: number, w: number, h: number, d: number, col: string, pitch = 0) => {
@@ -397,6 +398,7 @@ function buildCraftLayout() {
       [324.6, 18.7, -1.45, '#272c30'],
     ] as [number, number, number, string][]) {
       const cy = shoreGrade(cx, cz) + 0.06
+      k.solid([cx, cz, 0.8, 0.86, yaw], cy, 1.1)
       const cc = Math.cos(yaw),
         cs = Math.sin(yaw)
       const putC = (u: number, yOff: number, v: number, w: number, h: number, d: number, pitch = 0) => {
@@ -416,6 +418,7 @@ function buildCraftLayout() {
       [324.4, -40.3, -2.42, '#c83b28'],
     ] as [number, number, number, string][]) {
       const cy = shoreGrade(cx, cz) + 0.06
+      k.solid([cx, cz, 0.8, 0.86, yaw], cy, 1.1)
       const cc = Math.cos(yaw),
         cs = Math.sin(yaw)
       const putC = (u: number, yOff: number, v: number, w: number, h: number, d: number, pitch = 0) => {
@@ -473,10 +476,12 @@ function buildCraftLayout() {
     for (const [lx, lz, w] of [
       [334.6, 5.2, 5.8],
       [338.2, -4.5, 4.4],
-      [341.8, -3.2, 5.6],
-      [340.2, 1.2, 3.4],
+      // Preserve the axial stair aisle between the two cantilevered seats.
+      [341.8, -3.5, 5.0],
+      [340.2, 1.95, 1.9],
     ] as [number, number, number][]) {
       const ly = landingY + (arcadeY - landingY) * (lx - shore.east) / (shore.crest - shore.east)
+      k.solid([lx, lz, 0.56, w], ly - 0.22, 0.62)
       k.boxes.push([lx, ly + 0.16, lz, 0.56, 0.24, w, '#b5b4ad'])
       glow.lit.push([lx - 0.26, ly + 0.02, lz, 0.08, 0.07, w - 0.15, '#ffda78'])
       heads.push([lx - 0.4, ly + 0.35, lz])
@@ -580,6 +585,7 @@ function buildCraftLayout() {
       ] as [number, number, number][]) {
         const bc = Math.cos(byaw),
           bs = Math.sin(byaw)
+        k.solid([bx, bz, 0.5, 1.82, byaw], vy, 1.02)
         const putB = (u: number, yOff: number, v: number, w: number, h: number, d: number, pitch = 0) => {
           k.boxes.push([bx + u * bc + v * bs, vy + yOff, bz - u * bs + v * bc, w, h, d, '#2a2d30', byaw, pitch])
         }
@@ -648,6 +654,7 @@ function buildCraftLayout() {
     const v: number[] = [],
       uv: number[] = [],
       idx: number[] = []
+    let prevFace:{x:number,z:number,foot:number,top:number}|undefined
     for (let i = 0; i <= segs; i++) {
       const t = i / segs
       const pt = curve.getPointAt(t)
@@ -658,6 +665,12 @@ function buildCraftLayout() {
       const foot = Math.min(gY, shoreGrade(pt.x + nx * halfT, pt.z + nz * halfT),
         shoreGrade(pt.x - nx * halfT, pt.z - nz * halfT)) - 0.32
       const top = capY ?? gY + 0.92 * (1 - 0.32 * t)
+      if(prevFace){
+        const low=Math.min(prevFace.foot,foot),high=Math.max(prevFace.top,top)+(capY!==undefined?.052:0)
+        k.solid([(prevFace.x+pt.x)/2,(prevFace.z+pt.z)/2,Math.hypot(pt.x-prevFace.x,pt.z-prevFace.z)+.018,
+          capY!==undefined?.39:.32,Math.atan2(prevFace.z-pt.z,pt.x-prevFace.x)],low,high-low)
+      }
+      prevFace={x:pt.x,z:pt.z,foot,top}
       if (capY !== undefined && i > 0) {
         const prev = curve.getPointAt((i - 1) / segs)
         const dx = pt.x - prev.x, dz = pt.z - prev.z

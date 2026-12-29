@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Vector3, Vector2, CatmullRomCurve3, type MeshStandardMaterial } from 'three'
 import type { Point } from '../../../config/sitePlan'
 import { terrainService } from '../../../service/terrainService'
+import { dormCoveredBikeSolid } from '../../../config/dormCollisionPlan'
 import { surface } from '../../../service/landscapeGeometry'
 import { getPbrTextureSet } from '../../../service/pbrTextureService'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
@@ -46,6 +47,7 @@ export function DormEntryConcrete(){
    customProgramCacheKey={concreteKey}/>
 }
 const kit=new Kit(ground),metal=new Streetscape(kit),bikes=new Parking()
+export const dormEntryKit=kit
 const trees:Plant[]=[]
 const cars:Vehicle[]=[]
 const bays: Point[]=[[417.59,-64.96],[432.39,-64.96],[432.39,-60.0],[417.59,-60.0]]
@@ -103,6 +105,7 @@ for(const {x,z,y,yaw,seed} of covered){
       if(j)pi.push(p-n,p,next,p-n,next,next-n)
     }
   }
+  kit.solids.push(dormCoveredBikeSolid(x,z,y,yaw,pv,first))
   bikes.wheels.push([x,y+.21,z-.59,.19,.106,.18,'#383b3b',yaw])
 }
 const covers=new BufferGeometry()

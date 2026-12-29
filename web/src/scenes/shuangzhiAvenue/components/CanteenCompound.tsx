@@ -7,8 +7,10 @@ import { Granite } from './Granite'
 import { createCanteenTextures } from './CanteenTextures'
 import { PhotiniaPlanter } from './PhotiniaPlanter'
 import { CanteenMainBuilding } from './CanteenMainBuilding'
+import { canteenPortalPaving, canteenPortalY } from '../../../config/buildingCollisionPlan'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import {
+  westEscalator,
   CANTEEN_LEVELS,
   CANTEEN_PALETTE,
   ROUNDABOUT_ARC,
@@ -309,9 +311,7 @@ function buildCanteenSiteKit(night: boolean) {
     glazedBatch.push([278.88, 7.25, wz, 0.08, 3.05, 1.08, night ? '#dfe8ec' : glass])
   }
   {
-    const escX = 277.7
-    const zFoot = -127.0
-    const zTop = -134.8
+    const { x: escX, foot: zFoot, top: zTop, count: escSteps, width } = westEscalator
     const yFoot = CANTEEN_LEVELS.plazaY
     const yTop = CANTEEN_LEVELS.floor2Y
     const dz = zFoot - zTop
@@ -321,14 +321,21 @@ function buildCanteenSiteKit(night: boolean) {
     const midZ = (zFoot + zTop) / 2
     const midY = (yFoot + yTop) / 2
     k.boxes.push([escX, midY - 0.36, midZ, 1.95, 0.82, len + 0.35, '#868d94', 0, pitch])
-    k.boxes.push([escX, yTop - 0.32, -135.2, 2.05, 0.72, 1.45, '#8c939a'])
+    k.boxes.push([escX, yTop - 0.36, zTop - 0.56, 2.05, 0.72, 1.12, '#8c939a'])
     k.boxes.push([escX, yFoot + 0.14, -126.5, 2.05, 0.28, 1.25, '#7e858c'])
-    const escSteps = 22
     for (let s = 0; s < escSteps; s++) {
       const t = (s + 0.5) / escSteps
-      k.slab([escX, zFoot - dz * t, 1.38, dz / escSteps + 0.04], '#42464a', yFoot + dy * t, 0.24)
+      k.slab([escX, zFoot - dz * t, width, dz / escSteps + 0.04], '#42464a', yFoot + dy * t, 0.24)
     }
     for (const sx of [-0.88, 0.88]) {
+      // Continuous escalator side rail; separate from the walk surface.
+      const n=Math.ceil(dy/.16)
+      for(let i=0;i<n;i++){
+        const t=(i+.5)/n
+        k.solid([escX+sx,zFoot-dz*t,.12,dz/n],yFoot+dy*i/n,1.10+dy/n)
+      }
+      k.solid([escX+sx,-135.15,.11,1.2],yTop,.98)
+      k.solid([escX+sx,-126.45,.11,1.15],yFoot,.98)
       k.boxes.push([escX + sx, midY + 0.18, midZ, 0.12, 0.42, len + 0.2, '#adb3b8', 0, pitch])
       k.boxes.push([escX + sx, midY + 1.02, midZ, 0.11, 0.09, len + 0.3, '#22262a', 0, pitch])
       k.boxes.push([escX + sx, yTop + 0.98, -135.15, 0.11, 0.09, 1.2, '#22262a'])
@@ -479,7 +486,7 @@ export function CanteenCompound({ night }: { night: boolean; enableLighting?: bo
         </group>
       ))}
       <Granite area={[307, -124.55, 56, 2.9]} y={CANTEEN_LEVELS.apronY + 0.004} straight tile={[0.9, 0.55]} color={CANTEEN_PALETTE.plazaLight} />
-      <Granite area={[307, -127.9, 17.6, 4.2]} y={CANTEEN_LEVELS.apronY + 0.006} straight tile={[0.9, 0.55]} color={CANTEEN_PALETTE.plazaLight} />
+      <Granite area={canteenPortalPaving} y={canteenPortalY} straight tile={[0.9, 0.55]} color={CANTEEN_PALETTE.plazaLight} />
 
       {/* Framed Campus Notice Boards flanking South Main Entrance inner limestone reveals */}
       {[-1, 1].map((side) => (

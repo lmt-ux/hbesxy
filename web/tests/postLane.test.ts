@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { postPhotos } from '../src/config/northPhotos'
 import { apron, postSteps as p, escalator, parked } from '../src/config/postLane'
 import { tours } from '../src/config/tours'
+import { northSteps,northFlights } from '../src/config/northRoute'
 import { terrainService } from '../src/service/terrainService'
 import { SHUANGZHI_COLLIDERS } from '../src/scenes/shuangzhiAvenue/shuangzhiAvenue.config'
 import { EAST_CAMPUS_COLLIDERS } from '../src/scenes/eastCampus/eastCampus.config'
@@ -12,6 +13,11 @@ const colliders = [...SHUANGZHI_COLLIDERS, ...EAST_CAMPUS_COLLIDERS]
 const free = (x: number, z: number) =>
   !colliders.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)
 const walk = (x: number, z: number) => terrainService.getWalkHeight(x, z)
+// Only actual measured stair transitions may be one riser; other route
+// samples keep their original smooth-ground bound.
+const nearNorthStep=(x:number,z:number)=>x>=northSteps.foot-.11&&x<=northSteps.foot+northSteps.length+.11&&Math.abs(z-northSteps.z)<=northSteps.width/2+1e-6
+const northStepRise=Math.max(...northFlights.filter(p=>p.steps>0).map(p=>(p.high-p.low)/p.steps))
+
 assert.equal(postPhotos.length, 21)
 for (let z = -186.5; z < -182.5; z += 0.1) assert(free(292.85, z), '邮局正门前应保持畅通')
 for (const [
@@ -34,7 +40,9 @@ for (const [i, [x, y, z]] of route.samples.entries()) {
       const u = a + ((x - a) * j) / 5,
         v = c + ((z - c) * j) / 5,
         h = walk(u, v)
-      assert(free(u, v) && Math.abs(h - prev) < 0.065, 'blocked or uneven at ' + [u, v])
+      const pu=a+((x-a)*(j-1))/5,pv=c+((z-c)*(j-1))/5
+      const limit=nearNorthStep(u,v)&&nearNorthStep(pu,pv)?northStepRise+1e-5:.065
+      assert(free(u,v)&&Math.abs(h-prev)<limit,'blocked or uneven at '+[u,v])
       prev = h
     }
     assert(Math.abs(prev - y) < 0.001)

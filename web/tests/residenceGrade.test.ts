@@ -91,9 +91,29 @@ for (const [n, [x, z, w, d]] of Object.entries(dorms)) {
   const [u, y, v] = dormPlaces.find((p) => p.id === 'residence-' + n)!.viewPoint
   assert(y > walk(u, v) + 1.5 && y < walk(u, v) + 2.1)
 }
-// x=449 climbs smoothly from z=-80.2 (0 m) to z=-126 (4.53 m)
+// The 129–134s courtyard revision extends the real continuous climb
+// to the retained z=-130 upper parking datum, without a vertical break.
 assert(Math.abs(residenceGrade(449, -80.2) - 0) < 0.001)
-assert(Math.abs(residenceGrade(449, -126) - levels.upper) < 0.001)
+assert(Math.abs(residenceGrade(449, -130) - levels.upper) < 0.001)
+assert(Math.abs(walk(449,-114)-2.10)<.001)
+assert(Math.abs(walk(449,-116.5)-2.22)<.001)
+assert(Math.abs(walk(449,-130)-4.65)<.001)
+for(let z=-130;z<-90.85;z+=.05){
+ assert(Math.abs(walk(449,z+.05)-walk(449,z))/(.05*1.2)<.165,'new steep break at '+z)
+ if(z>=-118.0 && z<=-111.5)for(const x of [446.15,447.5,449,450.5,451.85])
+  assert(Math.abs(walk(x,z)-walk(449,z))<.003,'T intersection cross tilt')
+}
+for(let x=451.9;x<465;x+=.05){
+ assert(Math.abs(walk(x+.05,-114)-walk(x,-114))/(.05*1.2)<.052,'courtyard main road slope')
+ if(x>=453.05)assert(Math.abs(walk(x+.05,-117.35)-walk(x,-117.35))/(.05*1.2)<.074,'curb sidewalk slope')
+}
+// Added physical low stair leads from original retained elevated promenade.
+nearEastStair()
+function nearEastStair(){
+ assert(Math.abs(walk(436.34,-116.2)-4.65)<.001)
+ assert(Math.abs(walk(436.34,-114.1)-5.41)<.001)
+ path([[436.34,-116.2],[436.34,-114.1],[436.34,-111.4]])
+}
 path([
   [449, -80.2],
   [449, -126],
@@ -166,14 +186,15 @@ for (const x of [449, 545]) {
     [x, -84.5],
     [x, -188],
   ])
-  for (let z = -128; z >= -188; z--) assert(walk(x, z) >= walk(x, z - 1))
+  for (let z = x===449?-130:-128; z >= -188; z--) assert(walk(x, z) >= walk(x, z - 1))
 }
 // East side of the north sports road: the visible roadway, low wall,
  // lawn mesh, fence, sports foundation and walking height share one section.
-assert(Math.abs(eastDormWallSection(556).top-northWallTop)<1e-6)
-for(let x=556;x<=621;x+=.25){
+assert(Math.abs(eastDormWallSection(550).top-northWallTop)<1e-6)
+const videoSmooth=(a:number,b:number,x:number)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+for(let x=550;x<=638;x+=.25){
   const {dorm,court}=corridorEdges(x),s=eastDormWallSection(x)
-  assert(Math.abs(court-dorm-6.1)<1e-8)
+  assert(Math.abs(court-dorm-(6.1-1.75*videoSmooth(548,558,x)*(1-videoSmooth(627,639,x))))<1e-8)
   assert(trackNorthAt(x)-court>=.84999, 'road intrudes on existing track at '+x)
   for(const z of [dorm+.45,(dorm+court)/2,court-.45]){
     assert(Math.abs(walk(x,z)-corridorY(x,z))<1e-6)
@@ -181,8 +202,8 @@ for(let x=556;x<=621;x+=.25){
     assert(!obstacles.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ),
       'false east road crossing collision at '+x+','+z)
   }
-  if(x>=584&&x<=612){
-    assert(Math.abs((s.top-s.road)-.53)<.001)
+  if(x>=578&&x<=638){
+    assert(Math.abs((s.top-s.road)-.55)<.001)
     const mid=(s.wallBack+s.crestZ)/2
     assert(eastDormBankY(x,mid)>s.top && eastDormBankY(x,mid)<s.crestY)
     assert(Math.abs(terrainService.getHeight(x,mid)-eastDormBankY(x,mid))<.06,

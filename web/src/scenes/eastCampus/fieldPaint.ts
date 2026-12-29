@@ -1,6 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { northFenceZ } from '../../config/northCurve'
 import { local } from '../../config/planScale'
+import { southCourtOutline,southCourtWest,southCourtEast,southCourtEnd,southBadmintonNorth } from '../../config/southCourtPlan'
 import {
   track,
   lane,
@@ -20,9 +21,10 @@ import {
 export const paintArea = [461, -81.25, 140, 204.25] as const
 // Keep a denser paint grid for the close-up courts without scaling the entire stadium atlas.
 export const northPaintArea = [461, -82, 61, 42] as const
-export function fieldPaint(north = false) {
+export const southPaintArea=[southCourtWest,southBadmintonNorth,southCourtEast-southCourtWest,southCourtEnd-southBadmintonNorth] as const
+export function fieldPaint(north = false,south = false) {
   const canvas = document.createElement('canvas'), px = north ? 48 : 16
-  const [left, top, width, height] = north ? northPaintArea : paintArea
+  const [left, top, width, height] = north ? northPaintArea : south ? southPaintArea : paintArea
   canvas.width = width * px
   canvas.height = height * px
   const c = canvas.getContext('2d')!
@@ -125,6 +127,13 @@ export function fieldPaint(north = false) {
     for (let i = 0; i < 118; i++) rect(462.1 + i * 0.12, -52.6, 0.05, 0.16, '#182e29')
     return finish()
   }
+  if(south){
+    c.beginPath()
+    for(const [x,z] of southCourtOutline)c.lineTo(x,z)
+    c.closePath();c.clip()
+    basketball()
+  }
+  if(!south){
   c.save()
   c.translate(track[0], track[1])
   function oval(r: number) {
@@ -182,8 +191,9 @@ export function fieldPaint(north = false) {
   rect(-8, 48.53, 28, 0.44, '#e2dfcf')
   rect(7, -50, 9.2, 4.14, '#d8bf99')
   c.restore()
-  basketball()
+  }
   for (const [i, points] of [tennis, badminton, volley].entries()) {
+    if(south?i!==1:i===1)continue
     const [w, d, single, service] = [
       [10.97, 23.77, 8.23, 6.4],
       [6.1, 13.4, 5.18, 1.98],
@@ -191,6 +201,7 @@ export function fieldPaint(north = false) {
     ][i]
     for (const [x, z] of points) {
       c.save()
+      if(south&&i===1){c.beginPath();c.rect(southCourtWest,southBadmintonNorth,southCourtEast-southCourtWest,58.6-southBadmintonNorth);c.clip()}
       c.translate(x, z)
       if (x === 482) c.rotate(Math.PI / 2)
       c.scale(local(1), local(1))
@@ -215,6 +226,7 @@ export function fieldPaint(north = false) {
       c.restore()
     }
   }
+  if(south)return finish()
   // North promenade markings follow the portable nets directly in Stadium.
   c.strokeStyle = 'rgba(245,244,238,0.82)'
   c.lineWidth = 0.075

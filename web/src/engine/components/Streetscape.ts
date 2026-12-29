@@ -9,6 +9,11 @@ export class Streetscape {
   private indices: number[] = []
   constructor(private k: Kit) {}
   stem(a: XYZ, b: XYZ, r: number, end: number, tint: string, n = 6) {
+    const run = Math.hypot(b[0] - a[0], b[2] - a[2])
+    const rise=Math.abs(b[1]-a[1]), radius=Math.max(r,end)
+    if ((run>=.38&&rise<=run&&radius<=.12)||
+        (rise>=.42&&rise>run&&radius>=.035&&radius<=.30))
+      this.k.rails.push([a, b, Math.max(r, end)])
     const axis = new Vector3().subVectors(new Vector3(...b), new Vector3(...a)).normalize()
     const u = axis
       .clone()

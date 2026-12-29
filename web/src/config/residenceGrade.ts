@@ -1,7 +1,8 @@
 import { shopLine, shopBikes } from './shopLawn'
+import { dormPublicStairTop } from './dormCollisionPlan'
 import { bikeCourt, bikeFront } from './axisLevels'
 import { northRoadEdge, corridorEdges, corridorY, westCorridorWalk, chongdeSouthGrade } from './northCurve'
-import { bounds, type Footprint } from './sitePlan'
+import { bounds, sceneDorms, type Footprint } from './sitePlan'
 import { dormBranch,dormBranchY,dormEastWalkY,dormJunctionZ,eastDormTerrainY,onDormEastWalk } from './eastDormPlan'
 
 // Relative metres. 1/2 stand above the shop ceiling; 14/7/11 face
@@ -63,6 +64,8 @@ export const corner: ResidenceStair = {
   steps: 14,
 }
 export const residenceStairs = [outdoor, corner]
+// Block 1 east gable. Local offsets from the end of the upper dormitory.
+export const dormOneStair = { dx: 1.34, dz: -1.1, width: 1.42, run: 2.1, count: 6, landing: 0.88 }
 export function stairRatio(s: ResidenceStair, d: number) {
   return 0.5 * (unit(d / s.run) + unit((d - s.run - s.landing) / s.run))
 }
@@ -103,13 +106,22 @@ export const terraceX = [
   635,
   643,
   653,
-]
+  // Dense survey-estimate breakpoints for the short west dorm roadway correction.
+  438, 439.5, 440.5, 441, 441.5, 442.5, 443, 443.5, 445, 445.5, 446.15, 447.35, 448.5, 449, 450.4, 451.85, 452.6, 453.05, 453.1, 454.6, 457, 459.25, 460, 463.5, 465, 539.9, 542.15,
+  ...Array.from({length:28},(_,i)=>(43535+i*40)/100),
+  435.35,436.15,436.7,437.25,438.75,446.068,446.4,
+].sort((a,b)=>a-b)
 export const terraceZ = [
   -186.5, -185.5, -185, -184.8, -174, -173.5, -168, -166, -164, -161, -158, -156.5, -155, -154, -151, -148,
   -145, -139, -138.5, -132.15, -131.95, -130, -126, -123.05, -122.85, -121.5, -116.5, -114, -111.5, -109.25,
   -105.16, -105, -104.89, -104.5, -104, -103.13, -98.68, -98.65, -98.57, -91.5, -91, -87.6, -87.4, -87, -86.8, -85, -84.5,
   -82.08, -82, -81.5, -81.2, -80.2, -79.8, -77.2,
-]
+  ...Array.from({length:35},(_,i)=>-165+i*.97),
+  -163.5,-162,-161,-148,-146,-134,-132,-130,-128.8,-126.2,-126,-124,-121.55,-121,-120,-118.2,-118,-117.35,-116.5,-116.0,-115.9,-115.2,-115,-114,-112,-111.5,-109.24,-109,-106,-105,-103,-100,-97,-95,-93.5,-92.8,-91.36,-91.3,-91.25,-90.8,
+  ...Array.from({length:40},(_,i)=>-130+i),
+  ...Array.from({length:44},(_,i)=>-158.3681666667+i*.5),
+  -158.3681666667,-156.4,-155.14,-154.5,-153.86,-152.7,-152.06,-150.8,-136.75,
+].sort((a,b)=>a-b)
 function eastTerraceHeight(z: number) {
   const { chongdeSouth, eastSouthDorm, eastCourtLane, eastMidDorm, eastNorthDorm } = eastLevels
   if (z >= -80.2 || z <= -185.5) return 0
@@ -126,6 +138,30 @@ function eastTerraceHeight(z: number) {
   if (nz <= 173.5) return eastNorthDorm
   return mix(eastNorthDorm, 0, ramp(nz, 173.5, 185.5))
 }
+// Integrate a continuously varying longitudinal slope with short linear
+// acceleration/deceleration shoulders. The endpoints and tangents are exact,
+// avoiding an abrupt vertical break at the two photographed junctions.
+function easedGrade(s:number,a:number,b:number,y0:number,y1:number,d0:number,d1:number,edge:number) {
+  const d=Math.min(b-a,Math.max(0,s-a)),length=b-a
+  const mid=(y1-y0-edge*(d0+d1)/2)/(length-edge)
+  if(d<edge)return y0+d0*d+(mid-d0)*d*d/(2*edge)
+  if(d>length-edge){const r=length-d;return y1-d1*r-(mid-d1)*r*r/(2*edge)}
+  return y0+edge*(d0+mid)/2+mid*(d-edge)
+}
+// Correct the excessive last rise of the #4/#5 courtyard (129–134s)
+// without lowering the established #1/#2 parking platform. Model datums
+// are fitted estimates: road walkY at z=-114 is 2.10; z=-130 stays 4.65.
+const westSouthJunctionY=2.10
+const westSouthEntryY=levels.upper*ramp(90.8,80.2,126)+footway
+function correctedWestAxis(nz:number){
+ const oldSlope=levels.upper/(126-80.2)
+ if(nz<=114)return easedGrade(nz,90.8,114,westSouthEntryY,westSouthJunctionY,oldSlope,.06,2)
+ // Keep the T-junction's northern arrival nearly level rather than
+ // applying the uphill profile to one side of its driveway.
+ if(nz<=116.5)return easedGrade(nz,114,116.5,westSouthJunctionY,2.22,.06,.08,.60)
+ return easedGrade(nz,116.5,130,2.22,levels.upper+footway,.08,0,1.2)
+}
+
 // 1, 2 stand on the upper datum above the commercial street; 3 sits on the middle terrace.
 // 4/8 sit level with wide Chongde South Road (0.60–0.70 m), ~2 m below the stadium.
 // 5/9 sit at 1.65 m, 6/10 at 0.85 m, and 14/7/11 at Chongde North Road (0 m).
@@ -159,11 +195,89 @@ export function residenceGrade(x: number, z: number) {
     )
   }
 
+  // In video 19–25 the lane is edged by an open sloped lawn, not the
+  // former continuous vertical wall. Preserve both stair and short corner
+  // walls by blending only outside x440, with smooth tapered ends.
+  if(x>440 && x<446.15 && z>-126 && z<-91.25){
+    const sm=(t:number)=>t*t*(3-2*t)
+    const edgeWeight=sm(ramp(z,-126,-121))*(1-sm(ramp(z,-91.36,-91.25)))
+    const slopeWeight=sm(ramp(x,440,446.15))
+    const shoulder=mix(upper*cornerEdge,upper*roadRamp449,slopeWeight)
+    westHeight=mix(westHeight,shoulder,edgeWeight)
+  }
+
   const eastCol = ramp(x, 453, 465)
   let height = mix(westHeight, eastTerraceHeight(z), eastCol)
+  // Video 00:34–01:25: the western dorm drive descends gradually by the
+  // #5/#6 junction rather than the old abrupt 35% grade. Keep building
+  // pads, the commercial deck and the #2/#3 courtyard datum untouched.
+  // Levels are estimated from the footage + previous plan, not measured.
+  if(x>438 && x<465 && z>-165 && z<-132) {
+    const nz=-z,d=Math.max(0,Math.min(16,nz-132))
+    // Integrated two-metre eased shoulders; constant grade through most
+    // of the 16-unit slope so it is neither a step nor a steep sine bump.
+    const travel=d<2?d*d/4:d>14?14-(16-d)**2/4:d-1
+    const northEnd=mix(upper,middle,.83+.17*.5)
+    const target=nz<=161?mix(upper,2.8285,travel/14):
+      mix(2.8285,northEnd,ramp(nz,162,165)**3)
+    const oldAxis=mix(upper,middle,nWest)
+    const gentle=(v:number)=>v*v*(3-2*v)
+    const side=gentle(ramp(x,438,445.5))*(1-ramp(x,453.1,465))
+    height+=(target-oldAxis)*side
+  }
+  // The older model lifted the entire west tip of the 4/5 lane to 3.46 m,
+  // so the right sidewalk appeared to fold upward. Keep the route around
+  // two metres here, then distribute the genuine uphill climb over the
+  // full approach to the original elevated parking deck at z=-130.
+  const sm=(t:number)=>t*t*(3-2*t)
+  if(x>440 && x<465 && z>-130 && z<-90.8){
+    const nz=-z,oldAxis=levels.upper*roadRamp449
+    const target=correctedWestAxis(nz)-footway
+    // Use the actual west parking mouth. Its upper paved deck and
+    // x436–440 stairs remain at 4.65 m; blend only the driveway width.
+    const parkingNear=sm(ramp(nz,122,126.2))
+    const westFade=sm(ramp(x,mix(440,446.15,parkingNear),mix(445.5,449,parkingNear)))
+    height+=(target-oldAxis)*westFade*(1-ramp(x,453,465))
+  }
+  // A single cross section drives the westbound driveway AND its raised
+  // north sidewalk/parking apron. Match the small crossfall, keep both
+  // adjacent dorm foundations and their doors at the original height.
+  if(x>451.85 && x<542.15 && z>-121.55 && z<-105) {
+    const lane=mix(westSouthJunctionY-footway,eastLevels.eastCourtLane,ramp(x,451.85,465))
+    // The first few metres fan gently into the z-gradient of the x449
+    // axis. Its full width is untouched by the courtyard side slope.
+    const t=Math.max(0,Math.min(8.15,x-451.85))
+    const eased=t<.75?t*t/1.5:t>7.4?7.4-(8.15-t)**2/1.5:t-.375
+    const axisBlend=1-eased/7.4
+    const axisDeviation=correctedWestAxis(-z)-westSouthJunctionY
+    // The slab footway outside the carriageway continues its adjacent
+    // edge's cross section, rather than adopting the higher northbound
+    // lane beyond the mouth. Blend this only in the grass corner.
+    const edgeZ=Math.max(-116.5,Math.min(-111.5,z))
+    const outside=correctedWestAxis(-z)-correctedWestAxis(-edgeZ)
+    const section=lane+(axisDeviation-outside*sm(ramp(x,451.85,453.05)))*axisBlend-.014*Math.abs(z+114)*(1-axisBlend)
+    const eastFade=1-sm(ramp(x,539.9,542.15))
+    const zMix=sm(ramp(z,-121.55,-118.2))*(1-sm(ramp(z,-109.24,-105)))
+    height=mix(height,section,zMix*eastFade)
+  }
   if (x >= 462 && x <= 624 && z <= northRoadEdge(x) + 0.2 && z >= -86.95) {
     const along = ramp(z, -86.95, -86.35) * ramp(northRoadEdge(x) + 0.2 - z, 0, 0.4)
     height = mix(height, chongdeSouthGrade(x), along)
+  }
+  // 42.5–45.5s / orthophoto: the small side path actually crosses this
+  // grass strip toward Dorm #2's EAST-side footway, not the -161 road.
+  // The profile is confined to the surveyed-plan narrow path envelope.
+  // Do not lower the #2 footing x<=435 or the upper parking deck.
+  const footNorth=-158.3681666667,footSouth=-136.75
+  const footGround=(v:number)=>mix(2.8285,4.53,ramp(v,footNorth,footSouth))
+  if(z>=footNorth&&z<=footSouth&&x>435.35&&x<438.75){
+    const w=sm(ramp(x,435.35,436.15))*(1-sm(ramp(x,437.25,438.75)))
+    height=mix(height,footGround(z),w)
+  }
+  if(x>435.35&&x<446.40&&z>-156.4&&z<-150.8){
+    const t=ramp(x,436.7,446.068),cz=mix(-154.5,-152.7,t)
+    const w=sm(ramp(x,435.35,436.15))*(1-sm(ramp(x,446.068,446.4)))*(1-sm(ramp(Math.abs(z-cz),.64,1.6)))
+    height=mix(height,mix(footGround(z),2.8285,t),w)
   }
   const natural=height*(1-ramp(x,625,635))
   // The loop shoulder already fades out to the east, but its old coarse
@@ -228,11 +342,30 @@ export const lawnMap = {x: mapX, z: lawnBack(mapX)-.67,
   yaw: -Math.atan(lawnBack(mapX+.5)-lawnBack(mapX-.5))}
 export const belowDeck = (eyeY: number) => eyeY < levels.upper
 export function residenceWalk(x: number, z: number, eyeY = Infinity): number | undefined {
+  // The actual north lip of the raised parking deck is z=-136.75.
+  // Do not apply the previous coarse -137 deck cutoff to the narrow
+  // newly surveyed #2 side walk before it has reached that lip.
+  if(x>=436.22&&x<=437.18&&z>=-158.3681666667&&z<-136.75)
+    return residenceGrade(x,z)+footway
+
+  // East end of Dorm #1: upper passage remains at mall.deck while the
+  // photo-fitted short flight leads to its cantilevered landing.
+  if (eyeY >= 5.8) {
+    const one = dormOneStair
+    const [cx, cz, width] = sceneDorms[1]
+    const endX = cx + width / 2, startZ = cz + one.dz
+    if (x >= endX && x <= endX + 2.7 && z >= startZ && z <= startZ + 5)
+      return levels.upper + one.landing
+    if (Math.abs(x - endX - one.dx) <= one.width / 2 && z >= startZ - one.run && z < startZ) {
+      const i = Math.min(one.count, 1 + Math.floor((startZ - z) * one.count / one.run))
+      return levels.upper + mix(one.landing, footway, i / one.count)
+    }
+  }
   for (const s of residenceStairs) {
     const east = s.axis === 'east',
       d = east ? x - s.x : s.z - z
     if (d >= 0 && d <= s.run * 2 + s.landing && Math.abs(east ? z - s.z : x - s.x) <= s.width / 2)
-      return mix(s.from, s.to, stairRatio(s, d))
+      return dormPublicStairTop(s, d)
   }
   if (x >= 359 && x <= mall.end && Math.abs(z - mall.z) <= mall.half && (x < 375 || belowDeck(eyeY)))
     return mall.floor
@@ -259,6 +392,8 @@ export function residenceWalk(x: number, z: number, eyeY = Infinity): number | u
   if(onDormEastWalk(x,z)) return dormEastWalkY(x,z,eastDormTerrainY(x,z,residenceGrade(x,z)))
   // Hand off the north stadium staircase footprint to sportsWalk seamlessly
   if (Math.abs(x - 529) <= 5.5 && z >= -81.2) return undefined
+  // The north footway beside the westbound #4/#5 courtyard is elevated over its drive.
+  if(x>=453.05 && x<=539.9 && z>=-118.2 && z<=-116.5) return residenceGrade(x,z)+.225
   if (x >= 375 && x <= 643 && z >= -211 && z <= -80.2) return residenceGrade(x, z) + footway
 }
 export const residenceWalls: Footprint[] = [
@@ -266,10 +401,32 @@ export const residenceWalls: Footprint[] = [
   [374.92, -155.6, 0.27, 5.2],
   [372.28, -163.89, 5.44, 0.18],
   [372.28, -158.11, 5.44, 0.18],
-  [405, -185.11, 60, 0.34],
+  [405,-185.31,60,.72],
+  // Photo-aligned sorting stations and electrical cabinets outside the carriageway.
+  [427.4,-186.45,6.02,.83],
+  [442.8,-185.66,5.12,.83],
+  [535.1,-190.18,5.72,.83],
+  [501.1,-202.3,1.44,1.84],
+  [502.7,-202.3,1.33,1.84],
+  [465,-143.91,4.84,.79],
+  [459.7,-173,2.99,1.22],
+  [465.47,-165.8,1.14,4.18],
+  [427.47,-201.15,1.03,3.12],
+  ...[499.12,504.40,509.68,514.96,520.24,525.52,530.80].map((x):Footprint=>[x,-154.95,.35,.36]),
+  ...[425.18,428.12,395.18,398.12].flatMap(x=>[-.575,.575].map((v):Footprint=>[x,-154.56+v,.091,.091])),
+
   [(shopLine.west + shopLine.east)/2, shopLine.face-.26, shopLine.east-shopLine.west, .94],
   [433.9, -104.42, .3, .56],
   [435.13, -103.94, 2.16, 1.54],
+  // East end of #1: ground-level equipment room, real platform edge
+  // rails / columns and stair side rails. Keep x438 promenade open.
+  [436,-107.45,2.12,3.23],
+  [437.625,-111.6,.15,5.0],
+  [436.35,-109.17,2.70,.14],
+  [437.22,-113.48,.35,.35],
+  [437.22,-109.70,.35,.35],
+  [435.67,-115.15,.044,2.10],
+  [437.01,-115.15,.044,2.10],
   [434.63, -102.1, 1.5, .65],
   [lawnMap.x+1.01,lawnMap.z,.11,.11],
   [417.65,lawnBack(417.65)-.48,.16,.16],
@@ -278,7 +435,6 @@ export const residenceWalls: Footprint[] = [
   ...shopBikes.map(({x,z,yaw}):Footprint => [x,z,.63,1.5,yaw]),
   [439.84, -94.9, 0.5, 7.5],
   [442.23, -91.25, 4.98, 0.5],
-  [444.4, -108.63, 0.5, 34.75],
   [439.92, -102.45, 0.24, 12.85],
   [436.08, -103.96, 0.24, 10.54],
   [366.36, -131.48, 1, 1.76],

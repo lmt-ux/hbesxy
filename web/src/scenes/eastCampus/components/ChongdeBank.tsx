@@ -5,7 +5,7 @@ import { bankY, courtBank, northWallTop } from '../../../config/northCurve'
 // soil pocket. Share one indexed mesh for the whole stretch next to the gate.
 const { start, end, toe, crest } = courtBank
 const pos:number[]=[], rgb:number[]=[], indices:number[]=[]
-const stone = new Color('#a3957e'), dirt = new Color('#554733'), moss = new Color('#68703c')
+const stone = new Color('#a79b85'), dirt = new Color('#776e50'), moss = new Color('#74864b')
 function point(x:number,y:number,z:number,color:Color,t:number) {
   rgb.push(color.r*t,color.g*t,color.b*t)
   return pos.push(x,y,z)/3-1
@@ -31,7 +31,7 @@ for(let j=0;j<rows;j++){
     const edge=ring(0,0,stone,shade)
     const lip=ring(.15,0,stone,shade*1.06)
     const inner=ring(.16,.014,stone,shade*.62)
-    const soil=ring(.19,.082,Math.sin(i*4.33+j*2.76)>.86?moss:dirt,shade*.69)
+    const soil=ring(.22,.050,Math.sin(i*4.33+j*2.76)+Math.cos(i*.34+j*.51)>.13?moss:dirt,shade*.86)
     for(let k=0;k<4;k++){
       const m=(k+1)%4
       quad(edge[k],edge[m],lip[m],lip[k])

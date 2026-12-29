@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
+import { registerSolids, type Solid } from '../../../service/walkCollision'
 import { gateSteps, lakeStepTreads } from '../../../config/lakePlan'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { shore, shoreGrade, stepHeight, landingY, arcadeY, terraceLift } from '../../../config/axisLevels'
@@ -37,7 +38,9 @@ for (const { start, end, step } of lakeStepTreads) {
     [22, -5.6, 4.4],
     [22, 5.2, 4.2],
   ]) {
-    if (stepTarget === step) k.slab([start + 0.24, z, 0.34, len], '#5d5950', y + 0.082, 0.1)
+    if (stepTarget !== step) continue
+    k.slab([start + 0.24, z, 0.34, len], '#5d5950', y + 0.082, 0.1)
+    k.solid([start + 0.24, z, 0.34, len], y - 0.02, 0.32)
   }
 }
 
@@ -142,6 +145,7 @@ for (const [lx, lz] of [
 
 // Black cast-iron slatted benches (staggered clear of the boulders).
 function addParkBench(x: number, z: number, y: number, yaw = 0) {
+  k.solid([x, z, 0.56, 1.82, yaw], y, 1)
   const c = Math.cos(yaw),
     s = Math.sin(yaw)
   const put = (u: number, dy: number, v: number, w: number, h: number, d: number, col: string) =>
@@ -214,46 +218,31 @@ function makeBoulder(rx: number, ry: number, rz: number, seed: number) {
   return stone
 }
 
-function Boulders() {
-  const items = useMemo(
-    () => [
-      {
-        pos: [330.8, shoreGrade(330.8, -13.2) + 0.24, -13.2] as const,
-        geo: makeBoulder(1.24, 0.78, 1.02, 1.3),
-        col: '#7c5f43',
-      },
-      {
-        pos: [329.8, shoreGrade(329.8, -12.5) + 0.12, -12.5] as const,
-        geo: makeBoulder(0.78, 0.44, 0.64, 4.1),
-        col: '#896b4d',
-      },
-      {
-        pos: [332.2, shoreGrade(332.2, 15.0) + 0.40, 15.0] as const,
-        geo: makeBoulder(0.64, 1.14, 0.6, 2.7),
-        col: '#7e6346',
-      },
-      {
-        pos: [329.1, shoreGrade(329.1, 14.0) + 0.36, 14.0] as const,
-        geo: makeBoulder(0.84, 0.52, 0.68, 6.2),
-        col: '#735a40',
-      },
-      {
-        pos: [299.3, shoreGrade(299.3, -5.2) + 0.4, -5.2] as const,
-        geo: makeBoulder(0.74, 0.48, 0.66, 3.8),
-        col: '#6d5c4c',
-      },
-    ],
-    [],
-  )
-  return (
-    <>
-      {items.map((b, i) => (
-        <mesh key={i} geometry={b.geo} position={b.pos} receiveShadow castShadow>
-          <meshStandardMaterial color={b.col} roughness={0.96} />
-        </mesh>
-      ))}
-    </>
-  )
+// Original five Enshi fieldstones. Derive physical bounds from the same
+// organic mesh used for rendering, not a guessed circle or full lawn.
+const boulderSpecs=[
+  {x:330.8,z:-13.2,lift:.24,rx:1.24,ry:.78,rz:1.02,seed:1.3,col:'#7c5f43'},
+  {x:329.8,z:-12.5,lift:.12,rx:.78,ry:.44,rz:.64,seed:4.1,col:'#896b4d'},
+  {x:332.2,z:15.0,lift:.40,rx:.64,ry:1.14,rz:.60,seed:2.7,col:'#7e6346'},
+  {x:329.1,z:14.0,lift:.36,rx:.84,ry:.52,rz:.68,seed:6.2,col:'#735a40'},
+  {x:299.3,z:-5.2,lift:.40,rx:.74,ry:.48,rz:.66,seed:3.8,col:'#6d5c4c'},
+]
+function makeStone(s:(typeof boulderSpecs)[number]){
+  const geo=makeBoulder(s.rx,s.ry,s.rz,s.seed),y=shoreGrade(s.x,s.z)+s.lift
+  return {pos:[s.x,y,s.z] as const,geo,col:s.col}
+}
+export const ruqinBoulderSolids:Solid[]=boulderSpecs.map(s=>{
+  const {geo,pos}=makeStone(s);geo.computeBoundingBox()
+  const box=geo.boundingBox!,cen=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3())
+  geo.dispose()
+  return{area:[pos[0]+cen.x,pos[2]+cen.z,size.x,size.z],base:pos[1]+box.min.y,height:size.y}
+})
+function Boulders(){
+ const items=useMemo(()=>boulderSpecs.map(makeStone),[])
+ useLayoutEffect(()=>registerSolids(ruqinBoulderSolids),[])
+ return <>{items.map((b,i)=><mesh key={i} geometry={b.geo} position={b.pos} receiveShadow castShadow>
+   <meshStandardMaterial color={b.col} roughness={.96}/>
+ </mesh>)}</>
 }
 
 export function RuqinLakeAndPlaza({ selectArcade }: { selectArcade: () => void }) {

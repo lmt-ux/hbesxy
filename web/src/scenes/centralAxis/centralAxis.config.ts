@@ -76,10 +76,21 @@ const northEdge = cz - depth / 2,
   westEdge = cx - width / 2
 const northJamb = stairZ - corridorWidth / 2,
   southJamb = stairZ + corridorWidth / 2
+// Both inner faces have a recessed ground-floor entrance. Preserve the
+// full backs of the wings and the jambs flanking the three granite steps.
+const portalZ = -67.65, portalHalf = 2.15, recess = 4.6
+function courtyardWing(x: number, end: number, dir: number) {
+  const z0 = portalZ - portalHalf, z1 = portalZ + portalHalf
+  return [
+    ...bounds([x, (northEdge + z0) / 2, width, z0 - northEdge]),
+    ...bounds([x + dir * recess / 2, portalZ, width - recess, portalHalf * 2]),
+    ...bounds([x, (z1 + end) / 2, width, end - z1]),
+  ]
+}
 const zhijingWalls = [
-  ...bounds(westWing),
+  ...courtyardWing(westWing[0], southEdge, -1),
   ...bounds(link),
-  ...bounds([cx, (northEdge + northJamb) / 2, width, northJamb - northEdge]),
+  ...courtyardWing(cx, northJamb, 1),
   ...bounds([cx, (southEdge + southJamb) / 2, width, southEdge - southJamb]),
   ...bounds([(corridorBack + westEdge) / 2, stairZ, corridorBack - westEdge, corridorWidth]),
   ...bounds([(175 + corner.wallEndX) / 2, zhijingEastRoad.bermEnd + 0.12, corner.wallEndX - 175, 0.24]),

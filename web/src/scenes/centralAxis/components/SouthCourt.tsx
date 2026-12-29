@@ -124,12 +124,14 @@ function parasol(l: Detail) {
     p = l.poles,
     k = l.pieces
   k.disk(x, z, 1.88, 0.202, '#928776')
+  k.solid([x, z, 1.56, 1.56], shore.level + 0.202)
   p.stem([x, 0.19, z], [x, 2.47, z], 0.062, 0.047, steel)
   p.stem([x, 2.47, z], [x, 2.93, z], 1.84, 0.091, '#e8d6b1', 20)
   p.stem([x, 0.89, z], [x, 0.966, z], 0.78, 0.78, '#8b543a', 18)
   for (let i = 0; i < 4; i++) {
     const angle = (i * Math.PI) / 2,
       { box } = l.facade(x, z, angle)
+    k.solid([x + Math.sin(angle) * 1.38, z + Math.cos(angle) * 1.38, 1.39, 0.37, angle], shore.level + 0.202, 0.45)
     for (let j = 0; j < 3; j++) box(0, 0.574, 1.27 + j * 0.114, 1.39, 0.065, 0.103, '#854029')
     for (const a of [-1, 1]) box(a * 0.48, 0.405, 1.36, 0.098, 0.436, 0.11, steel)
     for (let j = 0; j < 8; j++) {

@@ -681,7 +681,27 @@ function buildStaticLayout() {
     put(ru, ry, 0, 0.055, 0.045, foldedPavilion.depth + 0.09, '#53585e')
   }
 
+  for (const { u, v, count, depth, height } of steelTubeSculpture.tiers) {
+    const [x, z] = benchPoint(u, v)
+    k.solid([x, z, count * steelTubeSculpture.pitch, depth, steelTubeSculpture.yaw], shoreGrade(x, z), height + 0.02)
+  }
+  // The modeled folded shell has two physical side walls; leave both open ends free.
+  for(const sign of [-1,1]){
+    const [x,y,z]=toW(sign*(foldedPavilion.width/2-foldedPavilion.shellThick/2),0,0)
+    k.solid([x,z,foldedPavilion.shellThick,foldedPavilion.depth,yaw],y,foldedPavilion.sideHeight)
+    // Vertical brick-vault piers, independently of the clear arched opening.
+    const [ax,ay,az]=toW(archU+sign*(1.19+.945)/2,0,0)
+    k.solid([ax,az,1.19-.945,2.74,yaw],ay,1.32)
+  }
   // 2. Interior furniture of the M-shaped pavilion (reference image & 213705)
+  for (const [u, v, w, d] of [
+    [archU, 0, .88, 1.38], [archU-.74,0,.36,1.32], [archU+.74,0,.36,1.32],
+    [-2.38, -0.25, 2.68, 1.08], [-2.18, 0.92, 2.22, 0.55],
+    [-3.68, 0.92, 0.62, 0.52], [-0.84, 0.55, 0.72, 0.72],
+  ]) {
+    const [x, y, z] = toW(u, 0, v)
+    k.solid([x, z, w, d, yaw], y)
+  }
   put(archU, 0.38, 0, 0.56, 0.74, 0.92, '#7b7c79') // stone pedestal
   put(archU, 0.77, 0, 0.88, 0.07, 1.38, '#73533d') // warm wood tabletop
   for (const bSide of [-1, 1]) {

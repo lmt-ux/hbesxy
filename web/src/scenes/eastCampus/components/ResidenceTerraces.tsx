@@ -1,8 +1,9 @@
 import { addSouthShops, ShopLawn } from './ShopLawn'
-import { bayLevel } from '../apartmentBay'
 import { addRubbleWall } from './rubble'
 import type { XYZ } from '../../../config/planScale'
 import { TrackApartmentRoad } from './TrackApartmentRoad'
+import { WestDormApproach } from './WestDormApproach'
+import { NorthDormWestLane } from './NorthDormWestLane'
 import { avenueBikes, avenueHydrant, avenueLamps, corridorEdges, courtBank, courtBedY, northWallZ, westLawnY } from '../../../config/northCurve'
 import { CorridorConcrete } from './ChongdeCorridor'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
@@ -10,7 +11,8 @@ import { dormBranch,dormBranchY,dormEastWalkY,dormJunctionPoints } from '../../.
 import type { Point } from '../../../config/sitePlan'
 import { strip,surface } from '../../../service/landscapeGeometry'
 import { DormCourtLandscape } from './DormCourtLandscape'
-import { ApartmentRetainingFace } from './ApartmentRetainingFace'
+import { DormSouthCourtWalk } from './DormSouthCourtWalk'
+import { WestDormInnerStreet } from './WestDormInnerStreet'
 import {
   levels,
   footway,
@@ -31,7 +33,6 @@ const parking = new Parking(),
   streets = new Streetscape(k)
 export const residenceKit = k
 const silver = '#a9adae',
-  cap = '#b2afa5',
   pavement = '#bdbdb5',
   rails = '#858a88',
   concreteDeck = '#b7b9b4',
@@ -182,66 +183,17 @@ k.pave([438, -115.12, 3.62, 11.74], pavement, deck, 0.14)
 
 addSouthShops(parking, streets)
 
-// Irregular rubble-stone retaining wall (毛石挡土墙) with drainage pipe & weeping crest vines (reference image / 144605)
-function rubbleWall(
-  x: number,
-  z: number,
-  length: number,
-  top: number,
-  alongZ = false,
-  drainPipe = false,
-  exposed = false,
-) {
-  const w = alongZ ? 0.38 : length,
-    d = alongZ ? length : 0.38
-  k.slab([x, z, w, d], '#3d3932', top, top + 0.12)
-  k.slab([x, z, w + 0.14, d + 0.14], cap, top + 0.075, 0.115)
-  const tones = ['#5c5246', '#6d6255', '#4c473d', '#58534c', '#746c60', '#484239']
-  const rows = Math.max(2, Math.round(top / 0.36)),
-    n = Math.ceil(length / 0.62)
-  if (!exposed)
-    for (let i = 0; i < rows; i++)
-      for (let j = 0; j < n; j++) {
-        const jitter = ((i * 37 + j * 19) % 11) * 0.015 - 0.075
-        const u = ((j + 0.5 + (i % 2) * 0.28) / n - 0.5) * length
-        const a = (length / n) * (0.86 + ((i + j) % 3) * 0.06)
-        const h = (top / rows) * (0.84 + ((i * 5 + j) % 3) * 0.07)
-        const tone = tones[(j * 7 + i * 5 + i * j) % tones.length]
-        k.boxes.push([
-          alongZ ? x + (i % 2 ? 0.02 : -0.02) : x + u,
-          ((i + 0.5) * top) / rows + jitter * 0.35,
-          alongZ ? z + u : z + (i % 2 ? 0.02 : -0.02),
-          alongZ ? 0.44 : a,
-          h,
-          alongZ ? a : 0.44,
-          tone,
-        ])
-      }
-  if (drainPipe) {
-    // Black drainage pipe running along the lower base of the retaining wall
-    const pxA = alongZ ? x + 0.28 : x - length / 2 + 0.3
-    const pzA = alongZ ? z - length / 2 + 0.3 : z + 0.28
-    const pxB = alongZ ? x + 0.28 : x + length / 2 - 0.3
-    const pzB = alongZ ? z + length / 2 - 0.3 : z + 0.28
-    streets.stem([pxA, 0.55, pzA], [pxB, 0.55, pzB], 0.085, 0.085, '#26292c', 8)
-  }
-}
 // Light rubble retaining walls wrapping the corner stair terrace and the avenue edge
 addRubbleWall(k, { x1: 439.84, z1: -91.25, x2: 439.84, z2: -98.55, base: 0, top: 4.59, face: 1 }, 11)
 addRubbleWall(k, { x1: 444.62, z1: -91.25, x2: 439.62, z2: -91.25, base: 0, top: 4.59, face: 1 }, 17)
-addRubbleWall(k, { x1: 444.4, z1: -126, x2: 444.4, z2: -91.25, base: 0, top: 4.59, face: 1 }, 23)
-// Park at the paved bay level between the wall face and the through lane.
-for (let i = 0; i < 8; i++) {
-  const z = -93.8 - i * 2.9
-  parking.scooter(445.42, bayLevel(z) + 0.013, z, -1.19 + 0.08 * Math.sin(i), i + 37)
-}
+// The video shows an open lawn shoulder here, not the old full-height wall and parking trench.
 // Terrace lawn planting along the new corner walls
-trees.push([441.4, 4.53, -94.6, 5.4, 3.4, 3])
-trees.push([442.9, 4.53, -97.4, 4.8, 3.1, 8])
+trees.push([441.4, height(441.4,-94.6), -94.6, 5.4, 3.4, 3])
+trees.push([442.9, height(442.9,-97.4), -97.4, 4.8, 3.1, 8])
 for (let i = 0; i < 5; i++)
   k.foliage.push([
     440.55 + i * 0.8,
-    4.72,
+    height(440.55+i*.8,-92.15)+.19,
     -92.15,
     0.68,
     0.4,
@@ -249,8 +201,7 @@ for (let i = 0; i < 5; i++)
     i % 2 ? '#456132' : '#365228',
   ])
 for (let i = 0; i < 6; i++)
-  k.foliage.push([440.5, 4.7, -92.8 - i * 1.0, 0.44, 0.4, 0.62, i % 2 ? '#3d5a2e' : '#4b6c34'])
-rubbleWall(405, -185.32, 60, levels.middle + footway)
+  k.foliage.push([440.5, height(440.5,-92.8-i)+.17, -92.8 - i * 1.0, 0.44, 0.4, 0.62, i % 2 ? '#3d5a2e' : '#4b6c34'])
 // Natural irregular fieldstone retaining walls flanking Dorm 3 terrace & outdoor staircase (Video A 00:01–00:03)
 addRubbleWall(
   k,
@@ -356,16 +307,11 @@ for (const [x, z, y, side] of [
 }
 k.slab([449, -191.72, 2.57, 0.143], '#225577', 1.987, 0.585)
 for (const x of [448.13, 449.87]) k.slab([x, -191.72, 0.065, 0.067], silver, 1.56, 1.6)
-for (let j = 0; j <= 40; j++) {
-  const x = 375 + 1.5 * j
-  k.boxes.push([x, levels.middle + 0.63, -185.24, 0.067, 1.094, 0.067, rails])
-}
-for (const h of [0.47, 1.11]) k.boxes.push([405, levels.middle + h, -185.24, 60, 0.062, 0.067, silver])
-
 // Sample every change of longitudinal grade cleanly from z=-186.6 flush into Chongde North Road down to z=-81.2.
 const longStreet = (x: number, width: number) => {
   const end = x === 449 ? -90.8 : corridorEdges(x).dorm + .015
-  const zs = [-186.6, ...terraceZ.filter((z) => z > -186.6 && z < end), end]
+  const start = x === 545 ? -185.6 : -186.6
+  const zs = [start, ...terraceZ.filter((z) => z > start && z < end), end]
   // x545 retains its exact straight geometry in the smooth concrete mesh below.
   if(x!==545) for (let i = 1; i < zs.length; i++)
     k.path(
@@ -383,7 +329,8 @@ const longStreet = (x: number, width: number) => {
       const a = zs[j - 1],
         b = zs[j]
       if ([-186.6, -161, -148, -130, -114, -86.8, -83.6, -81.2].some((z) => Math.abs((a + b) / 2 - z) < 3) ||
-        (x===545 && dir===1 && b>=-165)) continue
+        (x===545 && dir===1 && b>=-165) ||
+        (x===545 && b>-150.5 && a<-111.5)) continue
       k.path(
         [
           [px, a],
@@ -396,65 +343,29 @@ const longStreet = (x: number, width: number) => {
     }
   }
 }
-longStreet(449, 5.7)
 longStreet(545, 5.7)
 // Replace only this existing straight driveway's material, not its extent,
 // level, width or pedestrian walkway. Keep the same mineral-concrete finish
 // as the joined Chongde road instead of SiteKit's coloured granite tiles.
 const branch=dormBranch
-const straightOutline:Point[]=[[branch.west,-186.6],[branch.east,-186.6],
+const straightOutline:Point[]=[[branch.west,-185.6],[branch.east,-185.6],
  ...dormJunctionPoints(branch.west,branch.east).reverse()]
 const eastStraightConcrete=surface([[straightOutline]],(x,z)=>dormBranchY(x,z,k.height(x,z),.004),.46)
-const sidewalkOutline:Point[]=[
- [branch.east,-165],[branch.walkEast,-165],[branch.walkEast,branch.apronFrom],
+const sidewalkNorth:Point[]=[[branch.east,-165],[branch.walkEast,-165],[branch.walkEast,-150.5],[branch.east,-150.5]]
+const sidewalkSouth:Point[]=[
+ [branch.east,-111.5],[branch.walkEast,-111.5],[branch.walkEast,branch.apronFrom],
  [branch.apronEast,branch.apronFrom],...dormJunctionPoints(branch.east,branch.apronEast).reverse()
 ]
-const eastContinuousWalk=surface([[sidewalkOutline]],(x,z)=>dormEastWalkY(x,z,k.height(x,z)),.39)
+// Video 102–110: the lawn reaches the small kerb. Do not bridge it with a generic broad footway.
+const eastContinuousWalk=surface([[sidewalkNorth],[sidewalkSouth]],(x,z)=>dormEastWalkY(x,z,k.height(x,z)),.39)
 export const eastDormSeamMeshes={road:eastStraightConcrete,walk:eastContinuousWalk}
 const eastScooterConcrete=surface(
- [[-174,-153],[-143,-120],[-108,-93.7]].map(([from,to])=>strip([[539.325,from],[539.325,to]],[[541.875,from],[541.875,to]])),
+ [[-174,-153],[-108,-93.7]].map(([from,to])=>strip([[539.325,from],[539.325,to]],[[541.875,from],[541.875,to]])),
  (x,z)=>k.height(x,z)+.105,.52)
-// Sidewalk strips along courtyard driveways (reference image / 144802)
-for (const x of [449]) {
-  const sx = x + 3.7
-  const zs = [-165, -155, -148, -139, -130, -118, -114, -104, -95, x === 545 ? -90.7 : -90.8]
-  for (let i = 1; i < zs.length; i++)
-    k.path(
-      [
-        [sx, zs[i - 1]],
-        [sx, zs[i]],
-      ],
-      1.65,
-      '#a9aca8',
-      footway + 0.02,
-    )
-}
+// The west 4/5 court is reconstructed as a concrete drive with a one-sided scooter apron in DormSouthCourtWalk.
 k.path(
   [
-    [344, -189],
-    [449, -189],
-    [459, -188],
-    [639, -188],
-  ],
-  4.8,
-  '#707378',
-  0.111,
-)
-// Sloped entry connecting x=449 high driveway down into the flat z=-114 east courtyard lane (1.18 m)
-k.path(
-  [
-    [449, -114],
-    [453, -114],
-    [465, -114],
-  ],
-  5.0,
-  '#c0c2bd',
-  footway,
-)
-// Clean continuous concrete courtyard lane at z=-114 (dead flat across 465..625 at 1.18 m)
-k.path(
-  [
-    [465, -114],
+    [547.85, -114],
     [625, -114],
   ],
   5,
@@ -463,7 +374,6 @@ k.path(
 )
 // 4/5 and 8/9 courtyards are paved almost building-to-building (reference image / 211321).
 for (const [x, z, w, d] of [
-  [498, -113.15, 63.2, 17.6],
   [592, -113.15, 63.2, 17.6],
 ] as const) {
   k.path(
@@ -477,23 +387,11 @@ for (const [x, z, w, d] of [
   )
 }
 // Herringbone parking apron on the north side of each courtyard, beside the car row.
-for (const x of [498, 592]) {
+for (const x of [592]) {
   k.path([[x - 19, -118.55], [x + 27, -118.55]], 4.6, '#6a5348', footway + 0.012)
 }
-// Sloped courtyard lane at z=-148 (single-width segments, zero scalloped disk seams)
-k.path(
-  [
-    [449, -148],
-    [453, -148],
-    [465, -148],
-    [625, -148],
-    [635, -148],
-    [639, -148],
-  ],
-  5.0,
-  '#737e83',
-  0.115,
-)
+// The western z=-148 court is in WestDormInnerStreet. Keep only the east extension.
+k.path([[547.85,-148],[625,-148]],5.0,'#737e83',0.115)
 streets.hydrant(574, height(574, -88.2) + footway, -88.2)
 // A single swan-neck arm over the carriageway, seated on the lawn.
 for (const {x,z} of avenueLamps) {
@@ -516,17 +414,6 @@ for(let x=467.2;x<courtBank.start;x+=.6) {
 }
 for(const b of avenueBikes)parking.scooter(b.x,b.y,b.z,b.yaw,b.seed,b.color)
 streets.hydrant(avenueHydrant.x, westLawnY(avenueHydrant.x,avenueHydrant.z), avenueHydrant.z)
-// The photo-reconstructed grass drying area lives in DormCourtLandscape.
-k.path(
-  [
-    [375, -161],
-    [449, -161],
-  ],
-  5,
-  pavement,
-  0.123,
-)
-
 // 1栋–2栋 Elevated brushed-concrete parking deck (reference image / 144441 / 144443 / 144507)
 k.slab([410.56, -128.98, 71.12, 15.54], concreteDeck, deck, 0.39)
 // Subtle concrete expansion joint lines
@@ -569,24 +456,17 @@ for (let i = 0; i < 11; i++) {
 
 // Blue "P 停车场 ←" sign on yellow-black striped pole at (443.5, deck, -122.2) (reference image)
 const pSignX = 443.5,
-  pSignZ = -122.2
-for (let s = 0; s < 10; s++)
-  k.boxes.push([pSignX, deck + 0.14 + s * 0.24, pSignZ, 0.08, 0.24, 0.08, s % 2 ? '#d8b42c' : '#24272a'])
-k.boxes.push([pSignX, deck + 2.8, pSignZ, 1.38, 0.92, 0.08, '#174e91'])
-k.boxes.push([pSignX, deck + 2.8, pSignZ + 0.045, 1.28, 0.82, 0.02, '#1d5da8'])
+  pSignZ = -122.2,
+  pSignY = Math.max(height(pSignX-.47,pSignZ),height(pSignX+.47,pSignZ))
+for(const x of [pSignX-.47,pSignX+.47]){
+  const y=height(x,pSignZ),len=pSignY+2.44-y,n=Math.ceil(len/.24),h=len/n
+  k.slab([x,pSignZ,.17,.17],'#8f928a',y+.045,.07)
+  for(let j=0;j<n;j++)k.cylinders.push([x,y+(j+.5)*h,pSignZ,.075,h,.075,j%2?'#d8b42c':'#24272a'])
+}
+k.boxes.push([pSignX,pSignY+2.8,pSignZ,1.38,.92,.08,'#174e91'])
+k.boxes.push([pSignX,pSignY+2.8,pSignZ+.045,1.28,.82,.02,'#1d5da8'])
 
-// "东北烤冷面" stainless snack trailer at SW corner of 5栋 (reference image)
-const klX = 462.5,
-  klZ = -120.2,
-  klY = height(klX, klZ)
-k.slab([klX, klZ, 3.6, 1.9], '#cfd3d6', klY + 1.05, 0.95)
-k.boxes.push([klX, klY + 1.75, klZ, 3.56, 0.95, 1.85, '#b6bcc0'])
-k.boxes.push([klX, klY + 1.65, klZ + 0.95, 2.8, 0.72, 0.08, '#23282e'])
-k.boxes.push([klX, klY + 2.28, klZ + 0.2, 3.75, 0.14, 2.25, '#254234'])
-k.boxes.push([klX, klY + 1.15, klZ + 1.02, 3.1, 0.08, 0.34, '#d8d9d4'])
-k.boxes.push([klX - 0.8, klY + 0.9, klZ + 0.96, 1.1, 0.65, 0.05, '#224c8c'])
-for (const wx of [-0.95, 0.95])
-  parking.wheels.push([klX + wx, klY + 0.28, klZ + 0.96, 0.28, 0.16, 0.28, '#242628', Math.PI / 2])
+// The photo-fitted rounded #5 west trailer is now in DormSouthCourtWalk.
 
 // White rounded retro food caravan trailer + dark grey slatted garbage sorting station at SW corner of 9栋 (reference image / 144802)
 const cvX = 556.5,
@@ -626,50 +506,16 @@ for (const tx of [460, 554]) {
 
 // The photographed monopole now lives on TrackApartmentRoad at the wall corner.
 
-// Courtyard stainless-steel clothes-drying racks (晾衣架) (reference image / 144751 / 144758)
-function dryingRackArea(cx: number, cz: number, count: number, horiz = true) {
-  const cy = height(cx, cz)
-  k.slab(
-    [cx, cz, horiz ? count * 2.1 + 1.2 : 5.2, horiz ? 4.4 : count * 2.1 + 1.2],
-    '#9d9d94',
-    cy + 0.05,
-    0.08,
-  )
-  for (let i = 0; i < count; i++) {
-    const px = horiz ? cx - ((count - 1) * 2.1) / 2 + i * 2.1 : cx
-    const pz = horiz ? cz : cz - ((count - 1) * 2.1) / 2 + i * 2.1
-    const y = height(px, pz)
-    for (const s of [-1.45, 1.45]) {
-      const lx = horiz ? px : px + s,
-        lz = horiz ? pz + s : pz
-      streets.stem([lx, y, lz], [lx, y + 1.55, lz], 0.032, 0.03, silver, 6)
-    }
-    const a: XYZ = horiz ? [px, y + 1.52, pz - 1.45] : [px - 1.45, y + 1.52, pz]
-    const b: XYZ = horiz ? [px, y + 1.52, pz + 1.45] : [px + 1.45, y + 1.52, pz]
-    streets.stem(a, b, 0.028, 0.028, '#cfd3d6', 6)
-    // Occasional portable X-frame drying bar
-    if (i % 2 === 1) {
-      const ox = px + (horiz ? 0.65 : 0.9),
-        oz = pz + (horiz ? 0.95 : 0.65)
-      const oy = height(ox, oz)
-      streets.stem([ox - 0.5, oy, oz - 0.4], [ox, oy + 1.25, oz], 0.018, 0.018, '#b9bec2', 5)
-      streets.stem([ox + 0.5, oy, oz - 0.4], [ox, oy + 1.25, oz], 0.018, 0.018, '#b9bec2', 5)
-      streets.stem([ox - 0.5, oy, oz + 0.4], [ox, oy + 1.25, oz], 0.018, 0.018, '#b9bec2', 5)
-      streets.stem([ox + 0.5, oy, oz + 0.4], [ox, oy + 1.25, oz], 0.018, 0.018, '#b9bec2', 5)
-      streets.stem([ox - 0.85, oy + 1.25, oz], [ox + 0.85, oy + 1.25, oz], 0.02, 0.02, '#d1d5d8', 5)
-    }
-  }
-}
-dryingRackArea(536.5, -135, 5, false)
-// The former paving slab and four rack proxies are replaced by DormCourtLandscape.
+// Photo-fitted stainless drying racks on grass are batched in DormCourtLandscape.
 
 const courtyardTrees = [474, 488, 512, 526, 568, 582, 606, 618]
 // Courtyard benches, Y-head dark LED lamps, white CCTV poles, scooter rows & red delivery trike along z=-114
-for (const laneX of [498, 592]) {
+for (const laneX of [592]) {
   const ly = height(laneX - 26, -109.5) + footway
   // Wooden benches along 5栋 / 9栋 sidewalk edge
   for (const bx of [laneX - 21, laneX + 19]) {
     const seatY = height(bx, -119.2) + footway + (bx > laneX ? 0.012 : 0)
+    k.solid([bx, -119.2, 1.65, 0.48], seatY)
     k.boxes.push([bx, seatY + 0.44, -119.2, 1.65, 0.08, 0.45, '#8c5d3c'])
     k.boxes.push([bx, seatY + 0.68, -119.4, 1.65, 0.36, 0.06, '#8c5d3c'])
     for (const dx of [-0.68, 0.68]) k.boxes.push([bx + dx, seatY + 0.22, -119.2, 0.08, 0.44, 0.42, darkSteel])
@@ -699,13 +545,12 @@ for (const laneX of [498, 592]) {
 parking.deliveryTrike(576, height(576, -115.6) + footway, -115.6, true, '#b3322c')
 
 // White-painted-trunk broadleaf trees & Y-head dark LED lamps along x=449 & x=545 avenues
-for (const x of [449, 545]) {
+for (const x of [545]) {
   for (const side of [-1, 1])
     for (let j = 0; j < 13; j++) {
       const z = -178 + j * 7.34,
-        px = x + side * (side === 1 ? 5.65 : x === 545 ? 7.9 : 4.55),
+        px = x + side * (side === 1 ? 5.65 : 7.9),
         y = height(px, z)
-      if (x === 449 && side === -1 && z > -126.5 && z < -89) continue
       if (x === 545 && z > -111) continue
       if ([-161, -148, -130, -114, -84.5].some((a) => Math.abs(a - z) < 3.4)) continue
       trees.push([px, y, z, 5.28 + 0.56 * Math.sin(j), 3.92, x + j])
@@ -723,8 +568,16 @@ for (const x of [449, 545]) {
 for (const cx of courtyardTrees) {
   for (const cz of [-119.5, -106.5]) {
     const y = height(cx, cz)
-    trees.push([cx, y, cz, 4.9 + 0.4 * Math.sin(cx), 3.4, cx * 0.1])
+    trees.push(cx<545
+      ?[cx,y,cz,6.3+.7*Math.sin(cx*.4),4.55+.48*Math.cos(cx*.45+cz),cx*.1]
+      :[cx,y,cz,4.9+.4*Math.sin(cx),3.4,cx*.1])
   }
+}
+// The footage has an intermittent fuller evergreen canopy over the right
+// slab walk. Plant trunks in the grass, leaving the door and bench path free.
+for(const [x,z,h,w,seed] of [[483,-119.65,6.9,4.65,1.8],[507,-119.65,7.1,4.85,3.7],
+  [519.8,-119.7,6.4,4.2,5.1],[533,-119.7,6.0,4.0,2.2],[503.4,-106.5,6.8,4.7,4.1]]){
+  trees.push([x,height(x,z),z,h,w,seed])
 }
 for (const z of [-158, -150, -142, -134, -126, -118, -110]) {
   const x = 441.21
@@ -736,26 +589,26 @@ export function ResidenceTerraces({ night }: { night: boolean }) {
   return (
     <group name="chongde-terraces">
       <TrackApartmentRoad />
+      <WestDormApproach />
+      <NorthDormWestLane />
       <mesh name="Dorm court straight concrete" geometry={eastStraightConcrete} receiveShadow><CorridorConcrete /></mesh>
       <mesh name="Dorm continuous kiosk and sidewalk" geometry={eastContinuousWalk} receiveShadow>
         <CampusSurface id="precast_stone_paving" color="#aaa9a1" repeat={[.70,.70]} double />
       </mesh>
       <mesh geometry={eastScooterConcrete} receiveShadow><CorridorConcrete /></mesh>
       <DormCourtLandscape />
-      <ApartmentRetainingFace />
+      <DormSouthCourtWalk />
+      <WestDormInnerStreet />
       <StreetParking layout={parking} />
       <CampusSign position={[364.4, 2.18, -164.01]} fontSize={0.118} color="#23344b">
         湖北恩施学院 继续教育学院
       </CampusSign>
       <ShopLawn />
       {/* Blue P parking sign on 1–2栋 upper deck */}
-      <CampusSign position={[pSignX, deck + 2.86, pSignZ + 0.08]} fontSize={0.28} color="#ffffff">
+      <CampusSign position={[pSignX, pSignY + 2.86, pSignZ + 0.08]} fontSize={0.28} color="#ffffff">
         {'P 停车场\n←'}
       </CampusSign>
       {/* Snack trailer & tower signage */}
-      <CampusSign position={[klX, klY + 2.52, klZ + 0.8]} fontSize={0.34} color="#24292e">
-        东北烤冷面
-      </CampusSign>
       <CampusSign
         position={[gbX - 0.72, gbY + 1.88, gbZ]}
         rotation={[0, -Math.PI / 2, 0]}

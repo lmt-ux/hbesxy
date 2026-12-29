@@ -4,7 +4,8 @@ import { Detail, DetailMesh } from '../../../engine/components/CampusDetail'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { ParkedCars, type Vehicle } from '../../../engine/components/ParkedCar'
 import { CampusSign } from '../../../engine/components/CampusSign'
-import { hillRampLift, parkingGrade, upperDriveGrade } from '../../../config/westGrade'
+import { hillRampLift, parkingGrade, upperDriveGrade, westGrade } from '../../../config/westGrade'
+import { schoolStair, schoolPitch, schoolTop, schoolLast, schoolLandingY } from '../../../config/westCampusCollisionPlan'
 
 const asphalt = '#4f5358'
 const asphaltLight = '#5e6268'
@@ -118,7 +119,10 @@ function buildDrivingProps(night: boolean) {
   for (let x = 32; x <= 84; x += 2.6) {
     const y = parkingGrade(x) + 0.12
     l.poles.stem([x, y, 86.9], [x, y + 0.72, 86.9], 0.045, 0.045, '#d9dcd8')
-    if (x < 84) k.boxes.push([x + 1.3, y + 0.56, 86.82, 2.65, 0.24, 0.06, '#e2e5e0'])
+    if (x < 84) {
+      k.boxes.push([x + 1.3, y + 0.56, 86.82, 2.65, 0.24, 0.06, '#e2e5e0'])
+      k.solid([x + 1.3,86.82,2.65,.06],Math.min(y,parkingGrade(x+2.6)+.12),.74)
+    }
   }
 
   // East white-and-blue tubular metal barrier gate (reference image foreground left)
@@ -209,12 +213,17 @@ function buildDrivingProps(night: boolean) {
 
   // === RED-CLAY EMBANKMENT, STAIRS, TRANSFORMER, KNOLL & 110KV SUBSTATION ===
   // Straight concrete stair climbing red-clay slope (reference image)
-  for (let i = 0; i < 16; i++) {
-    const t = i / 15
-    const sz = 113.4 + t * 8.6
-    const sy = upperDriveGrade(51) + 0.1 + t * 4.15
-    k.boxes.push([51.0, sy, sz, 1.35, 0.22, 0.58, '#c2c4be'])
+  for (let i = 0; i < schoolStair.count; i++) {
+    const sz=schoolStair.firstZ+i*schoolPitch, top=schoolTop(i)
+    // Extend the existing riser down into the soil without altering the visible tread top.
+    const bottom=Math.min(top-.22,westGrade(schoolStair.x,sz-schoolStair.depth/2)-.06)
+    k.boxes.push([schoolStair.x,(top+bottom)/2,sz,schoolStair.width,top-bottom,schoolStair.depth,'#c2c4be'])
   }
+  // The last tread formerly hovered ~0.48m above the bank: support its narrow head landing.
+  const z0=schoolLast,z1=schoolStair.landingEnd
+  const y0=schoolLandingY(schoolStair.x,z0),y1=schoolLandingY(schoolStair.x,z1)
+  const pitch=-Math.atan2(y1-y0,z1-z0),depth=Math.hypot(z1-z0,y1-y0)
+  k.boxes.push([schoolStair.x,(y0+y1)/2-.23*Math.cos(pitch),(z0+z1)/2-.23*Math.sin(pitch),schoolStair.width,.46,depth,'#c2c4be',0,pitch])
   // Dark-green box transformer (箱式变电站) atop embankment
   k.boxes.push([54.5, 4.9, 122.2, 4.4, 2.5, 2.8, '#28523d'])
   k.boxes.push([54.5, 6.25, 122.2, 4.65, 0.22, 3.05, '#3b4a43'])
@@ -229,10 +238,12 @@ function buildDrivingProps(night: boolean) {
     k.boxes.push([fx, 5.45, 123, 0.08, 1.5, 0.08, '#31373d'])
   }
   k.boxes.push([80, 6.18, 123, 32, 0.07, 0.07, '#31373d'])
+  k.solid([80,123,32,.28],3.975,2.24)
   k.boxes.push([80, 5.2, 123, 32, 0.06, 0.06, '#31373d'])
   for (const fx of [64, 96]) {
     k.boxes.push([fx, 4.4, 134.5, 0.28, 0.85, 23, '#969894'])
     k.boxes.push([fx, 6.18, 134.5, 0.07, 0.07, 23, '#31373d'])
+    k.solid([fx,134.5,.28,23],3.975,2.24)
   }
   // White steel busbar gantry frames inside substation
   for (let gx = 68; gx <= 92; gx += 6) {

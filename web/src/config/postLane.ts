@@ -8,6 +8,10 @@ export const postSteps = { x: 293.625, width: 9.95, start: -183.66, tread: 0.28,
 export const kiosk: Footprint = [325, -183.72, 8.8, 3.24]
 export const escalator = { x: 337.25, width: 3.16, foot: -172.7, run: 7.75, rise: 4.52, count: 26 }
 export const apron = 0.14
+export const eastDoor = { start: -162.8, bay: 1.38, width: 2.15, x: 336.25 }
+const escEnd = escalator.foot + escalator.run
+const portalPosts = [335.56, 338.95].flatMap(x =>
+  [0.25, 2.25].map((dz): Footprint => [x, escEnd + dz, 0.52, 0.56]))
 export const treeRows = [-177, -167, -156, -146, -136, -122, -112]
 export const plazaTrees: Point[] = treeRows.flatMap((z) => [346.75, 353.25].map((x): Point => [x, z]))
 export const lot = { first: 278, pitch: 2.29, count: 26, rows: [-194.85, -205.65] }
@@ -59,8 +63,9 @@ export const postObstacles: Footprint[] = [
   [339.82, -170.34, 2.38, 1.13],
   [336.96, -179.2, 3.07, 0.12],
   kiosk,
-  [336.8, -163.7, 3.6, 2.56],
-  [escalator.x, escalator.foot + escalator.run / 2, escalator.width, escalator.run],
+  ...portalPosts,
+  ...[-1.5, 0, 1.5].map((dx): Footprint =>
+    [escalator.x + dx, escalator.foot + escalator.run / 2, 0.235, escalator.run]),
   [271.64, -174.23, 14.07, 9.62],
   [274.14, -181.48, 9.07, 4.94],
   [269.44, -192.95, 7.28, 1.94],
@@ -73,16 +78,37 @@ export const postObstacles: Footprint[] = [
   [338, -233, 31, 11],
   [322, -227.84, 12.7, 9.2],
   ...[324, 337, 351].map((x): Footprint => [x, -253, 11.65, 16]),
-  ...[-141.6, -146.4, -151.2].map((z): Footprint => [337.21, z, 1.61, 2.04]),
+  // The five picnic-table sets have individual seat/table solids in PostalFront.
   ...Array.from({ length: 5 }, (_, i): Footprint => [275.22, -159 + i * 5.29, 1.68, 2.6]),
   [325, -185.86, 7.84, 0.92],
-  ...scooterRows,
+  ...scooterRows.filter(([x,z])=>x!==336.37||z!==-175.94),
+  // The old whole row blocked the escalator approach. Reuse the four actual
+  // stops and each vehicle's measured geometry footprint (metres / 1.2).
+  ...[0,1,2,4].map((i):Footprint=>{
+    const seed=i+2,yaw=Math.PI/2+Math.sin(seed*13.7)*.105
+    const z=-175.94+(i-2.5)*.86+.43
+    const rain=seed%4===2, open=!rain&&seed%3===0
+    const lo=open?-.7895:-.956387,hi=.825858,offset=(lo+hi)/2/1.2
+    return [336.37+offset*Math.sin(yaw),z+offset*Math.cos(yaw),(rain?.803566:.723742)/1.2,(hi-lo)/1.2,yaw]
+  }),
   ...delivery.map(([x, z]): Footprint => [x, z, 2.36, 1.1]),
   ...plazaTrees.map(([x, z]): Footprint => [x, z, 1.65, 1.65]),
   ...balls.map(([x, z]): Footprint => [x, z, 0.38, 0.38]),
   ...parked.map(({ x, z, yaw }): Footprint => [x, z, 1.58, 3.8, yaw]),
 ]
-export function postWalk(x: number, z: number) {
+export function postWalk(x: number, z: number, eye = 0) {
+  const e = escalator
+  // Both runs have their own handrails. A pedestrian can pass underneath
+  // the far landing without being lifted onto the second floor.
+  if (Math.abs(x - e.x) <= e.width / 2 && z >= e.foot && z < escEnd) {
+    const i = Math.min(e.count, 1 + Math.floor((z - e.foot) * e.count / e.run))
+    return apron + e.rise * i / e.count
+  }
+  if (eye > apron + e.rise && Math.abs(x - e.x) <= 1.925 && z >= escEnd && z <= escEnd + 2.575)
+    return apron + e.rise
+  if (Math.abs(z - (eastDoor.start + 3.5 * eastDoor.bay)) <= 3.5 * eastDoor.bay + 0.2 &&
+      Math.abs(x - eastDoor.x) <= eastDoor.width / 2)
+    return x <= eastDoor.x + eastDoor.width / 2 - 0.48 ? apron + 0.25 : apron + 0.12
   const p = postSteps
   if (x >= 279 && x <= 335 && z >= -186.1 && z <= -182) {
     if (Math.abs(x - p.x) <= p.width / 2 && z >= p.start)

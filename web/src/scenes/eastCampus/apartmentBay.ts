@@ -1,12 +1,11 @@
 import { terrainService } from '../../service/terrainService'
 
-// Model footprint for the narrow parking bay between the retaining face and the lane.
+// Original survey station grid is retained so unrelated terrain sampling and
+// older reference helpers remain stable. The 00:18–25 and 00:22 reference
+// show a continuous lawn here, not the previously inferred scooter-bay cut.
 export const apartmentBay = { wallX: 444.72, laneX: 446.15, from: -124, to: -91.4 }
 export const bayLevel = (z: number) => terrainService.getHeight(apartmentBay.laneX, z) + 0.12
-export function apartmentBayCut(x: number, z: number, y: number) {
-  const { wallX, laneX, from, to } = apartmentBay
-  // The terrain vertex buffer stores Float32 coordinates at these breakpoints.
-  const tolerance = 0.001
-  if (x < wallX - tolerance || x > laneX + tolerance || z < from - tolerance || z > to + tolerance) return y
-  return Math.min(y, bayLevel(z) - 0.09)
-}
+// The old western retaining-face apron has been retired. Keep this scoped
+// compatibility hook neutral so the photo-fitted grass slope is not recut.
+export function apartmentBayCut(_x: number, _z: number, y: number) { return y }
+

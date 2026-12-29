@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Group, Vector3 } from 'three'
 import { useShaderPackStore } from '../shaderPack/shaderPackStore'
 import { useSceneContext } from '../../context/SceneContext'
 import { registerCameraLod } from '../performance/CameraLodManager'
 import { NaturalStand, Silhouette } from './RealisticTree'
+import { treeTrunkSolids,registerVisualEntities } from '../../service/physicalEntityCollision'
 
 export type Plant = [x: number, y: number, z: number, height: number, spread: number, angle: number]
 export type Species = 'Aspen Small' | 'Ash Small' | 'Lakeside'
@@ -31,6 +32,12 @@ function Cell({ plants, species, range, limewash, silhouetteOnly }: Props) {
   }, [plants])
 
   const v = useMemo(() => new Vector3(), [])
+
+  useLayoutEffect(()=>{
+    if(silhouetteOnly||!root.current)return
+    root.current.updateWorldMatrix(true,false)
+    return registerVisualEntities(treeTrunkSolids(plants,id,root.current.matrixWorld))
+  },[plants,id,silhouetteOnly])
 
   useEffect(() => {
     if (silhouetteOnly) return

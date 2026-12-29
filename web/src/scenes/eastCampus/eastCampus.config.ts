@@ -3,6 +3,10 @@ import { sportsBarriers, floor } from '../../config/sportsPlan'
 import { residenceWalls, residenceGrade } from '../../config/residenceGrade'
 import { bridgeHeight, arcadeY, terraceLift } from '../../config/axisLevels'
 import { waterfrontColliders } from './waterfrontPlan'
+import { gymFrontageObstacles } from '../../config/gymSouthFrontagePlan'
+import { gymSouthWallObstacles, descentCenterX } from '../../config/southCampusRoadPlan'
+import { medicalSouthWestObstacles } from '../../config/medicalSouthWestPlan'
+import { returnColliders } from './dormNorthReturnPlan'
 import { plazaSeatObstacles, plazaWalkTree } from './plazaVergePlan'
 import { stadiumVergeObstacles } from './stadiumPlazaApproachPlan'
 import {
@@ -13,7 +17,6 @@ import {
   dormLink,
   dormEntrance,
   gym,
-  gymDoor,
   labBlocks,
   slope,
   track,
@@ -123,20 +126,23 @@ export const eastPlaces = {
     name: '体育馆后下坡',
     subtitle: '通往 18 栋',
     description: '沿林荫路直行至坡底，前方是 18 栋，右侧是停车坪。坡度依据现有照片估算。',
-    position: [slope.x, -slope.drop / 2, (slope.top + slope.bottom) / 2],
-    viewPoint: [slope.x, 2, slope.top - 5],
+    position: [descentCenterX((slope.top + slope.bottom) / 2), -slope.drop / 2, (slope.top + slope.bottom) / 2],
+    viewPoint: [slope.entryX, 3.5, slope.top - 5],
   },
 } satisfies Record<string, SelectedLandmark>
 export const EAST_CAMPUS_LANDMARKS = Object.values(eastPlaces)
 export const EAST_CAMPUS_COLLIDERS = [
   ...Object.values(sceneDorms),
+  ...returnColliders,
   dormLink,
   dormEntrance,
   ...commercialPods,
   ...residenceWalls,
+  ...gymFrontageObstacles,
+  ...gymSouthWallObstacles,
+  ...medicalSouthWestObstacles,
   ...labBlocks,
   gym,
-  gymDoor,
   ...sportsBarriers,
   ...westCorridorObstacles,
   ...block18,
@@ -150,7 +156,5 @@ export const EAST_CAMPUS_COLLIDERS = [
     bounds([319, 71.77, 0.38, 0.38]),
     bounds([319, 74.23, 0.38, 0.38]),
     bounds([294.37, 52.8, 1.78, 0.66]),
-    bounds([352, 63.13, 13.52, 0.78]),
-    bounds([352, 81.88, 13.52, 0.78]),
     bounds([378.12, 65.4, 10.82, 0.26]),
   )

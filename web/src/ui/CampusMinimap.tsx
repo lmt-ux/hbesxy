@@ -94,7 +94,7 @@ export function CampusMinimap() {
           <polyline points={graniteLane.map((p) => p.join(',')).join(' ')} />
           <path d="M121 -162H137 M122.8 -152V-117 M249.6 -172V-120" />
           <path d={`M227 ${eastWalk.z} H256 M228 ${eastWalk.z} V-164 H224 V-129`} />
-          <path d="M20.25 -100 H400 L450 -53 L477 -20 V109 H316 M477 109V135 H545 M260 -100 V-196 L281 -218 H640 V-70 M91 -100 V-25 M91 25V98 H185 V25 M191 -30V-100 M204 -105V-174 M391 19V109 M344 -169V-218 M449 -189V-84H639 M545 -188V-84 M344 -189H449L459 -188H639 M348 -161H449 M348 -127.5H366 M375 -127.5H449 M438 -98V-128 M449 -148H639 M449 -114H639" />
+          <path d="M20.25 -100 H400 L450 -53 L477 -20 V117 H316 M477 117 H545.5 M260 -100 V-196 L281 -218 H640 V-70 M91 -100 V-25 M91 25V98 H185 V25 M191 -30V-100 M204 -105V-174 M391 19V113.8 M344 -169V-218 M449 -189V-84H639 M545 -188V-84 M344 -189H449L459 -188H639 M348 -161H449 M348 -127.5H366 M375 -127.5H449 M438 -98V-128 M449 -148H639 M449 -114H639" />
           <rect
             x={chargingRow[0] - chargingRow[2] / 2}
             y={chargingRow[1] - chargingRow[3] / 2}
@@ -111,7 +111,7 @@ export function CampusMinimap() {
             fill="#c68168"
             stroke="none"
           />
-          <path d={`M${slope.x} 109 V210 L335 225 L343 247 L400 230 Z`} />
+          <path d={`M${slope.entryX} 117 V${slope.top} C403 135.13 383 150.07 383 165 V210 L335 225 L343 247 L400 230 Z`} />
           <path d="M-57 -180V140 M-43 -90V140 M-12 0H10 M13 35V90H91" strokeWidth="8" />
           {[riverside, approach, arc((gate.inner + gate.outer) / 2)].map((line, i) => (
             <polyline key={i} points={line.map((p) => p.join(',')).join(' ')} />

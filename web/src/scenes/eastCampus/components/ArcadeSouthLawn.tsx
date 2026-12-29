@@ -101,6 +101,7 @@ function roundPlate(w:number,d:number,r:number,holes:[number,number,number][],to
 const frame='#313633'
 function seat(x:number,z:number,yaw:number,tint:string,slatted:boolean,arm=false) {
   const y=shoreGrade(x,z)+.112,c=Math.cos(yaw),s=Math.sin(yaw)
+  k.solid([x,z,.49,.52,yaw],y,.84)
   const p=(u:number,h:number,v:number):XYZ=>[x+u*c+v*s,y+h,z-u*s+v*c]
   const rod=(a:XYZ,b:XYZ,r:number,t=slatted?tint:frame)=>metalwork.stem(p(...a),p(...b),r,r,t,8)
   const width=.425
@@ -152,6 +153,7 @@ const locations=[
  {x:385.57,z:33.30,a:-.20,clothX:384.06,clothZ:33.92,top:'#969d9c',slat:['#657d67','#657d67']},
 ] as const
 function umbrella(x:number,z:number,phase:number){
+  k.solid([x,z,.24,.24],shoreGrade(x,z)+.112,2.6)
   const y=shoreGrade(x,z)+.112,pole='#77746c', cloth=['#e3dfd2','#d0c8b8','#eee9df','#cac3b5']
   // The video shows separate stand-alone parasols on the grass-side of the table.
   metalwork.stem([x,y+.018,z],[x,y+.057,z],.172,.17,'#686f67',20)
@@ -183,6 +185,7 @@ function umbrella(x:number,z:number,phase:number){
 }
 for(const loc of locations){
   const {x,z,a,top,slat}=loc,y=shoreGrade(x,z)+.112
+  k.solid([x,z,.87,.87],y,.74)
   const pole='#525d58'
   metalwork.stem([x,y+.008,z],[x,y+.04,z],.226,.219,pole,28)
   metalwork.stem([x,y+.039,z],[x,y+.706,z],.052,.045,pole,12)
@@ -198,6 +201,7 @@ for(const loc of locations){
 
 function bench(x:number,z:number,a:number) {
   const y=lawnTop(x,z),c=Math.cos(a),s=Math.sin(a)
+  k.solid([x,z,1.84,.53,a],y)
   const p=(u:number,h:number,v:number):XYZ=>[x+u*c+v*s,y+h,z-u*s+v*c]
   for(const u of [-.73,.73]){
     for(const v of [-.19,.19])metalwork.stem(p(u,0,v),p(u,.425,v),.022,.02,frame)
@@ -208,7 +212,6 @@ function bench(x:number,z:number,a:number) {
   for(const h of [.553,.653,.753])
     k.boxes.push([...p(0,h,.213+(h-.55)*.15),1.84,.069,.032,'#565a53',a])
 }
-bench(355.2,32.54,-.37);bench(359.4,30.85,-.38);bench(376.8,24.72,-.48)
 // Far end of the reference walk: a wide, uninterrupted grey apron from the
 // west grass edge to the gym forecourt. No invented asphalt lane or planted divider.
 const rp:number[]=[],ru:number[]=[],ri:number[]=[]

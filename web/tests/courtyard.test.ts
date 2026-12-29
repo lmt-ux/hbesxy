@@ -15,7 +15,7 @@ import {
   courtCenter,
   rearRoadZ,
 } from '../src/config/courtyard'
-import { charger, chargingRow, eastWalk, streetBeds } from '../src/config/marketPlan'
+import { charger, chargingRow, eastWalk, streetBeds, marketGroundBounds, marketUpperBounds, sharedMarketBounds, stair, stairRun, terrace, aisleY } from '../src/config/marketPlan'
 import { CANTEEN_LEVELS } from '../src/config/canteenOuter'
 import { courtToAvenue } from '../src/config/westGrade'
 import {
@@ -51,11 +51,44 @@ const walkway: Footprint = [
   eastWalk.width,
 ]
 const forbidden = [lane, southern, eastern, officeSteps, apron, walkway]
-// The container shops sit above the scooter lane. The hedge breaks are ramps.
-for (const z of [-149, -132.5, -123, -113.5]) {
+// The north opening has four risers, a landing and one step up to the path.
+for (let i = 0; i < 4; i++)
+  close(terrainService.getWalkHeight(205.94 + (i + 0.5) * 0.27, -149), 0.14 + (i + 1) * 0.096)
+close(terrainService.getWalkHeight(207.56, -149), 0.524)
+close(terrainService.getWalkHeight(208.1, -149), 0.62)
+for (const z of [-132.5, -123, -113.5]) {
   for (let i = 0; i <= 8; i++)
     close(terrainService.getWalkHeight(205.94 + 0.22 * i, z), 0.14 + (0.48 * i) / 8)
 }
+// Trace both directions through the opening. The slab over the cross
+// passage must never snap a pedestrian below it up to the terrace.
+const marketClear = (x: number, z: number, upper: boolean) =>
+  !sharedMarketBounds.concat(upper ? marketUpperBounds : marketGroundBounds)
+    .some(b => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)
+let height = aisleY
+for (const direction of [1, -1]) {
+  for (let i = -1; i <= stair.count; i++) {
+    const step = direction === 1 ? i : stair.count - i - 1
+    const x = stair.foot - (step + 0.5) * stairRun
+    assert(marketClear(x, stair.z, height + 1.75 >= 4.53))
+    const next = terrainService.getWalkHeight(x, stair.z, height + 1.75)
+    assert(Math.abs(next - height) < 0.19)
+    height = next
+  }
+  close(height, direction === 1 ? terrace.y : aisleY)
+}
+for (let x = 210; x < 240; x += 0.05) {
+  assert(marketClear(x, -128, false))
+  close(terrainService.getWalkHeight(x, -128, 1.98), aisleY)
+}
+for (let z = -130.5; z < -115; z += 0.05) {
+  assert(marketClear(211, z, true))
+  close(terrainService.getWalkHeight(211, z, 5.89), terrace.y)
+}
+assert(!marketClear(215, -121, true))
+assert(!marketClear(227, -128, true))
+assert(!marketClear(209, -128, true))
+assert(!marketClear(218, stair.z - stair.width / 2, false))
 close(terrainService.getWalkHeight(208.4, -142), 0.62)
 close(terrainService.getWalkHeight(204.98, -142), 0.14)
 close(terrainService.getWalkHeight(307, -117), CANTEEN_LEVELS.plazaY)
@@ -100,7 +133,7 @@ for (const [parts, along] of [
     )
     assert(tread)
     close(tread[1] + tread[4] / 2, stepProfile(parts, u, true), 0.0001)
-    close(terrainService.getWalkHeight(x, z), stepProfile(parts, u))
+    close(terrainService.getWalkHeight(x, z), stepProfile(parts, u, true))
     assert(terrainService.getHeight(x, z) < tread[1] + tread[4] / 2)
   }
 }

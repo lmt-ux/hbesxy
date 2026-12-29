@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { createNoise2D } from 'simplex-noise'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
+import { registerSolids, type Solid } from '../../../service/walkCollision'
 
 function seeded(seed: number) {
   let s = seed
@@ -208,6 +209,16 @@ function createCurbJointTexture() {
   return tex
 }
 
+export function photiniaWallSolids(centerX:number,centerZ:number,outerW:number,outerD:number):Solid[]{
+  const wall=.42,base=.24
+  return [
+    {area:[centerX,centerZ-outerD/2+wall/2,outerW+.1,wall+.12],base,height:.595},
+    {area:[centerX,centerZ+outerD/2-wall/2,outerW+.08,wall+.08],base,height:.4075},
+    ...[-1,1].map((s):Solid=>({area:[centerX+s*(outerW/2-wall/2),centerZ,wall+.12,outerD+.1],base,height:.595})),
+    ...[-1,1].flatMap(sx=>[-1,1].map((sz):Solid=>({area:[centerX+sx*(outerW/2-.18),centerZ+sz*(outerD/2-.18),.18,.18],base:base+.04,height:.935}))),
+  ]
+}
+
 export function PhotiniaPlanter({
   centerX = 329.2,
   centerZ = -108.0,
@@ -285,6 +296,7 @@ export function PhotiniaPlanter({
     tuftRef.current.computeBoundingSphere()
   }, [assets, count, innerW, innerD, seed])
 
+  useLayoutEffect(()=>registerSolids(photiniaWallSolids(centerX,centerZ,outerW,outerD)),[centerX,centerZ,outerW,outerD])
   const wallThick = 0.42
   return (
     <group>

@@ -9,6 +9,7 @@ import { PitchedRoof } from '../../../engine/components/PitchedRoof'
 import { ArcadeSouthLawn } from './ArcadeSouthLawn'
 import { Gymnasium } from './Gymnasium'
 import { GymSouthCorridor } from './GymSouthCorridor'
+import { MedicalSouthWestYard } from './MedicalSouthWestYard'
 
 // Keep the approach trees outside the arcade-facing reference lawn.
 const labLawnTrees: Plant[] = []
@@ -42,12 +43,12 @@ function laboratories() {
   )
   const gWest = shoreGrade(316, 92)
   k.pave([317.21, 74.89, 3.62, 0.98], '#bcb9ae', shoreGrade(317.21, 74.89) + 0.123)
-  k.pave([316, 92, 2.9, 34], '#9e9b83', gWest + 0.121)
-  for (let j = 0; j < 108; j++) {
+  k.pave([316, 86.65, 2.9, 23.3], '#9e9b83', gWest + 0.121)
+  for (let j = 0; 75.44 + j * .31 <= 98.28; j++) {
     const gz = 75.44 + j * 0.31
     k.slab([316, gz, 2.8, 0.092], '#858b67', shoreGrade(316, gz) + 0.126, 0.011)
   }
-  for (const s of [-1, 1]) k.slab([316 + s * 1.37, 92, 0.095, 33.96], '#d3d0c2', gWest + 0.14, 0.036)
+  for (const s of [-1, 1]) k.slab([316 + s * 1.37, 86.65, 0.095, 23.26], '#d3d0c2', gWest + 0.14, 0.036)
   // ArcadeSouthLawn renders the reference's continuous grey gym/lab apron
   // north of z=101. Keep the existing far south junction unchanged.
   k.path(
@@ -57,23 +58,8 @@ function laboratories() {
     ],
     7,
   )
-  k.path(
-    [
-      [316, 109],
-      [383, 109],
-      [477, 109],
-      [477, 135],
-      [545, 135],
-    ],
-    8,
-  )
-  k.path(
-    [
-      [383, 109],
-      [391, 101],
-    ],
-    7,
-  )
+  // The surveyed z117 road is rendered by the three adjoining video sections.
+  k.path([[391, 106], [391, 113.8]], 5.4)
   return k
 }
 export function AcademicAndGymCluster({
@@ -88,6 +74,7 @@ export function AcademicAndGymCluster({
     <>
       <Gymnasium night={night} />
       <GymSouthCorridor />
+      <MedicalSouthWestYard />
       <group
         onClick={(e) => {
           e.stopPropagation()

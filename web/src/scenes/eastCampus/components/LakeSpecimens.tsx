@@ -1,7 +1,9 @@
+import { useLayoutEffect } from 'react'
+import { registerSolids, type Solid } from '../../../service/walkCollision'
 import * as T from 'three'
 import { islet, islandSurfaceOffset, section } from '../../../config/lakePlan'
 import { lakeGust,bloomWind,type Shader } from './lakeGust'
-import { shoreGrade } from '../../../config/axisLevels'
+import { shoreGrade, shore } from '../../../config/axisLevels'
 
 // The two open branch silhouettes and their reflected negative space are landmarks.
 // Work in metres relative to each root; generate one coloured mesh per tree, not
@@ -14,6 +16,7 @@ const kpt=(p:T.Vector3,r:number):Knot=>[p.x,p.y,p.z,r]
 class Specimen {
   positions:number[]=[];colors:number[]=[];indices:number[]=[];rind:number[]=[];flex:number[]=[]
   buds:{pt:T.Vector3; key:number}[]=[]
+  solids:Solid[]=[]
   constructor(readonly seed:number,readonly sign:number){}
   limb(nodes:Knot[],painted=false){
     const pts=nodes.map(([x,y,z])=>new T.Vector3(x*this.sign,y,z))
@@ -22,6 +25,7 @@ class Specimen {
     const count=(nodes.length-1)*(painted?12:base>.05?6:3),first=this.positions.length/3
     const frames=c.computeFrenetFrames(count,false)
     const col=new T.Color(), distances=[0]
+    let prev:{pt:T.Vector3,r:number}|undefined
     for(let i=1;i<pts.length;i++) distances.push(distances[i-1]+pts[i].distanceTo(pts[i-1]))
     const total=distances[distances.length-1], lseed=rand(base*391+nodes[0][0])*10
     for(let j=0;j<=count;j++){
@@ -37,6 +41,15 @@ class Specimen {
       const phase=run*1.58+lseed, curl=Math.sin(t*Math.PI)*thick
       centre.addScaledVector(frames.normals[j],r*curl*.32*Math.sin(phase))
       centre.addScaledVector(frames.binormals[j],r*curl*.32*Math.cos(phase*1.44))
+      // Use the actual thick painted trunk curve only. Fine flexible twigs
+      // and petals are not solid obstacles. Segment height is real, permitting
+      // passage below higher branches while preventing trunk/root penetration.
+      if(painted&&prev){
+        const p=prev.pt,tp=centre,rr=Math.max(prev.r,r),len=Math.hypot(tp.x-p.x,tp.z-p.z)
+        const bottom=Math.min(p.y-prev.r,tp.y-r),top=Math.max(p.y+prev.r,tp.y+r)
+        this.solids.push({area:[(p.x+tp.x)/2,(p.z+tp.z)/2,len+2*rr,2*rr,Math.atan2(p.z-tp.z,tp.x-p.x)],base:bottom,height:top-bottom})
+      }
+      if(painted)prev={pt:centre.clone(),r}
       for(let k=0;k<nr;k++){
         const a=k/nr*Math.PI*2
         const grain=.54*Math.sin(3*a-phase)+.31*Math.sin(5*a+phase*.63)+.21*Math.cos(2*a+phase*.36)
@@ -92,7 +105,7 @@ class Specimen {
     g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
     g.setAttribute('rind',new T.Float32BufferAttribute(this.rind,4))
     g.setAttribute('lakeFlex',new T.Float32BufferAttribute(this.flex,1))
-    g.setIndex(this.indices);g.computeVertexNormals();g.computeBoundingSphere();return {wood:g,buds:this.buds}
+    g.setIndex(this.indices);g.computeVertexNormals();g.computeBoundingSphere();return {wood:g,buds:this.buds,solids:this.solids}
   }
 }
 function trees() {
@@ -184,7 +197,15 @@ const [islandTree,eastTree]=trees()
 const islandFlowers=plumFlowers(islandTree.buds),eastFlowers=plumFlowers(eastTree.buds)
 const eastZ=-22.8,eastX=section(eastZ,2)+1.40
 const islandX=islet.x+1.48,islandZ=islet.z+1.62
+const translateSolids=(parts:Solid[],x:number,y:number,z:number):Solid[]=>parts.map(({area,base,height})=>({
+  area:[area[0]+x,area[1]+z,area[2],area[3],area[4]],base:base+y,height,
+}))
+export const lakeSpecimenSolids=[
+  ...translateSolids(islandTree.solids,islandX,shore.water+islandSurfaceOffset(islandX,islandZ),islandZ),
+  ...translateSolids(eastTree.solids,eastX,shoreGrade(eastX,eastZ),eastZ),
+]
 export function LakeSpecimens({islandY}:{islandY:(x:number,z:number)=>number}){
+  useLayoutEffect(()=>registerSolids(lakeSpecimenSolids),[])
   return <>{[[islandX,islandY(islandX,islandZ),islandZ],[eastX,shoreGrade(eastX,eastZ),eastZ]].map((p,i)=>
     <group key={i} position={p as [number,number,number]}>
       <mesh name={'Ruqin specimen: '+(i?'east bank':'island')} geometry={i?eastTree.wood:islandTree.wood} castShadow receiveShadow>
@@ -195,3 +216,4 @@ export function LakeSpecimens({islandY}:{islandY:(x:number,z:number)=>number}){
       </mesh>}
     </group>)}</>
 }
+

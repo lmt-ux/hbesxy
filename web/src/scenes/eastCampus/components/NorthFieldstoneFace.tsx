@@ -1,8 +1,8 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, DataTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
-import { courtBank, chongdeSouthGrade, northWallTop, northWallZ } from '../../../config/northCurve'
+import { courtBank, chongdeSouthGrade, northWallTop, northWallZ, eastWallJoinX } from '../../../config/northCurve'
 
 type P=[number,number]
-const mat=['#746f61','#8a8270','#837c6f','#756f60','#918b7a','#706e62','#898576','#827d69'].map(v=>new Color(v))
+const mat=['#948d80','#a79d8d','#79766d','#82796d','#a9a08e','#6e6b61','#978778','#8b8680','#b5aba0','#898275'].map(v=>new Color(v))
 const positions:number[]=[], colors:number[]=[]
 function vertex(x:number,y:number,face:number,c:Color,k:number){
  positions.push(x,y,northWallZ(x)-face)
@@ -22,10 +22,10 @@ function clip(poly:P[],ax:number,ay:number,cut:number){
  }
  return out
 }
-const mortar=new Color('#797467')
+const mortar=new Color('#625e56')
 function masonry(a:number,b:number){
- const X=.74,Y=.54,N=Math.ceil((b-a)/X),M=Math.ceil(3.45/Y)
- const sites:P[][]=Array.from({length:N+2},(_,j)=>Array.from({length:M+2},(_,k)=>[a+(j-.5+.72*(noise()-.5))*X,(k-.5+.8*(noise()-.5))*Y]))
+ const X=.35,Y=.30,N=Math.ceil((b-a)/X),M=Math.ceil(3.45/Y)
+ const sites:P[][]=Array.from({length:N+2},(_,j)=>Array.from({length:M+2},(_,k)=>[a+(j-.5+.98*(noise()-.5))*X,(k-.5+.96*(noise()-.5))*Y]))
  for(let h=0;h<N;h++){
   const x=a+(b-a)*h/N,x2=a+(b-a)*(h+1)/N
   for(const f of [-.25,.246]){
@@ -44,17 +44,18 @@ function masonry(a:number,b:number){
   poly=clip(poly,0,1,northWallTop-.3);poly=clip(poly,0,-1,-(base(cx)-.3))
   if(poly.length<3)continue
   const gx=poly.reduce((s,p)=>s+p[0],0)/poly.length,gy=poly.reduce((s,p)=>s+p[1],0)/poly.length
-  const hue=mat[Math.floor(noise()*mat.length)],f=.28+.05*noise(),shade=.92+.09*noise(),ax=(noise()-.5)*.10,ay=(noise()-.5)*.12
+  const hue=mat[Math.floor(noise()*mat.length)],f=.264+.032*noise(),shade=.84+.22*noise(),ax=(noise()-.5)*.11,ay=(noise()-.5)*.14
   const put=(p:P,u:number,off:number,t:number)=>{const x=gx+(p[0]-gx)*u,y=gy+(p[1]-gy)*u;vertex(x,y+.30,f+off+(x-gx)*ax+(y-gy)*ay,hue,t*shade)}
+  const rim=.91-.08*noise(),inner=.71+.09*noise()
   for(let i=0;i<poly.length;i++){
     const p=poly[i],q=poly[(i+1)%poly.length]
-    put([gx,gy],1,.03,1.02);put(p,.81,.015,.97);put(q,.81,.015,1)
-    put(p,.81,.015,.92);put(q,.81,.015,.95);put(q,.969,-.012,.72)
-    put(p,.81,.015,.92);put(q,.969,-.012,.72);put(p,.969,-.012,.76)
+    put([gx,gy],1,.012,1.06);put(p,inner,.008,.96);put(q,inner,.008,1)
+    put(p,inner,.008,.94);put(q,inner,.008,.98);put(q,rim,-.012,.76)
+    put(p,inner,.008,.95);put(q,rim,-.012,.76);put(p,rim,-.012,.81)
   }
  }
 }
-masonry(467.2,courtBank.start);masonry(534.5,556)
+masonry(467.2,courtBank.start);masonry(534.5,eastWallJoinX)
 const wall=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(positions,3)).setAttribute('color',new Float32BufferAttribute(colors,3))
 const uv:number[]=[]
 for(let i=0;i<positions.length;i+=3)uv.push(positions[i]*.61,positions[i+1]*.71)
@@ -73,5 +74,5 @@ const mineral=new DataTexture(pixels,size,size,RGBAFormat)
 mineral.wrapS=mineral.wrapT=RepeatWrapping;mineral.magFilter=LinearFilter;mineral.minFilter=LinearMipmapLinearFilter
 mineral.generateMipmaps=true;mineral.colorSpace=SRGBColorSpace;mineral.needsUpdate=true
 export function NorthFieldstoneFace(){return <mesh name="chongde-random-fieldstone" geometry={wall} castShadow receiveShadow>
- <meshStandardMaterial vertexColors map={mineral} bumpMap={mineral} bumpScale={.045} roughness={.96} side={DoubleSide}/>
+ <meshStandardMaterial vertexColors map={mineral} bumpMap={mineral} bumpScale={.018} roughness={.96} side={DoubleSide}/>
 </mesh>}

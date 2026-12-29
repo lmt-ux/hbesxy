@@ -28,15 +28,15 @@ function wallAt(x:number) {
 }
 let from=eastDormWallStart
 for(let i=0;from<eastDormWallEnd-1e-4;i++){
- const to=Math.min(eastDormWallEnd,from+2.08+.51*noise(i)), panelTone=shade('#c0bfba').lerp(shade('#a9a9a4'),noise(i+45)*.5)
- const a=wallAt(from+.009),b=wallAt(to-.009),tint=.93+.08*noise(i)
+ const to=Math.min(eastDormWallEnd,from+2.08+.51*noise(i)), panelTone=shade('#b3b3ad').lerp(shade('#8e918b'),noise(i+45)*.20)
+ const a=wallAt(from+.004),b=wallAt(to-.004),tint=.94+.06*noise(i)
  // A dark recess behind each hairline construction joint, closed at the
  // base so the foot of the wall neither floats nor admits light.
  const A=wallAt(from),B=wallAt(to)
  quad(wall,[A[0],B[0],B[1],A[1]].map(([x,y,z])=>[x,y,z+.014]) as [V,V,V,V],shade('#81827f'),.89)
  for(let j=0;j<5;j++){
    const target=j===0||j===4?wall:cap
-   const color=j===0||j===4?panelTone:shade('#cccbc3')
+   const color=j===0||j===4?panelTone:shade('#c8c9c1')
    quad(target,[a[j],b[j],b[j+1],a[j+1]],color,tint)
  }
  if(i===0)quad(wall,[A[0],A[1],A[4],A[5]],panelTone,tint)
@@ -44,12 +44,20 @@ for(let i=0;from<eastDormWallEnd-1e-4;i++){
  // Cast-in-place panel face irregular pale silt line at its toe, very subtle.
  const splash=(v:V,p:V,f:number)=>[v[0]+.0,v[1]+(p[1]-v[1])*f,v[2]-.004] as V
  quad(wall,[splash(a[0],a[1],.025),splash(b[0],b[1],.025),splash(b[0],b[1],.18+.05*noise(i)),splash(a[0],a[1],.19)],shade('#acaea4'),.90)
+ // Thin irregular moisture runnels underneath the coping; avoid regular thick black joints.
+ for(let j=0;j<3;j++){
+   const u=from+(to-from)*(.13+.27*j+.07*noise(i*17+j)),w=.024+.028*noise(i*11+j)
+   const P=wallAt(Math.max(from+.006,u-w)),Q=wallAt(Math.min(to-.006,u+w))
+   const fade=.12+.35*noise(i*13+j+9)
+   const p=(v:V,q:V,t:number)=>[v[0],v[1]+(q[1]-v[1])*t,v[2]-.005] as V
+   quad(wall,[p(P[1],P[0],.008),p(Q[1],Q[0],.005),p(Q[1],Q[0],fade*.71),p(P[1],P[0],fade)],shade('#a2a69c'),.96)
+ }
  from=to
 }
 // Explicit finely sampled shoulder; matches the analytic terrain and touches
 // both the wall's rear and the sports surface. Color is muted native turf.
 const xN=132,zN=22
-const colors=[shade('#a1a970'),shade('#b4b383'),shade('#939e67')]
+const colors=[shade('#a6a26c'),shade('#c0b687'),shade('#909b68')]
 for(let i=0;i<=xN;i++){
  const x=eastDormWallStart+(eastDormWallEnd-eastDormWallStart)*i/xN,s=eastDormWallSection(x)
  for(let j=0;j<=zN;j++){

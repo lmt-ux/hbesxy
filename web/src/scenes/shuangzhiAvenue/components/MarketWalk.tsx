@@ -1,6 +1,6 @@
 import { Granite } from './Granite'
 import { Streetscape } from '../../../engine/components/Streetscape'
-import { shopDeck, shopLane, shopRamps, marketBeds, westPods } from '../../../config/marketPlan'
+import { shopDeck, shopLane, shopRamps, marketBeds, westPods, aisleY, entry, entryRise, northPath, northHedge } from '../../../config/marketPlan'
 import { ChargingCourt } from './ChargingCourt'
 import { outdoorRows, trikeSpaces } from '../../../config/marketPlan'
 import { useMemo } from 'react'
@@ -127,7 +127,14 @@ for (let i = 0; i < 12; i++) {
   k.slab([204.98, z - 0.455, 1.91, 0.05], '#ebbb42', 0.149, 0.02)
 }
 k.slab([204.98, -134.925, 1.91, 0.05], '#ebbb42', 0.149, 0.02)
-k.slab([204.04, -140.385, 0.055, 10.92], '#ebbb42', 0.15, 0.02)
+// 00:00 — black rear delivery box immediately to the right of the entrance.
+// Two existing-width bays continue the yellow grid, never across the steps.
+for(const [z,i,color] of [[-147.21,37,'#34383d'],[-146.30,38,'#404c50']] as const){
+  layout.scooter(204.98,shopLane,z,Math.PI/2,i,color)
+  k.slab([204.98,z-.455,1.91,.05],'#ebbb42',.149,.02)
+}
+const parkingSouth=-134.925,parkingNorth=-147.665
+k.slab([204.04,(parkingSouth+parkingNorth)/2,.055,parkingSouth-parkingNorth],'#ebbb42',.15,.02)
 for (const [x, z, w, d] of marketBeds) {
   k.slab([x, z, w, d], '#928d80', 0.44, 0.43)
   k.slab([x, z, w + 0.045, d + 0.045], '#c8c5b7', 0.49, 0.055)
@@ -137,7 +144,74 @@ for (const [x, z, w, d] of marketBeds) {
   for (let i = 0; i < count; i++)
     detail.tree(x, 0.47, z - d / 2 + (d * (i + 0.5)) / count, 8.9 + i * 0.28, false, '#cfb232', true)
 }
+// Solid grey granite retaining rims visible at the stair foot. Subtle
+// block joints are material details, not new collision walls.
+for(const [a,b] of [[-152.4,-149.76],[-148.04,-145.28]]){
+  for(let z=a+.54;z<b-.05;z+=.56){
+    k.boxes.push([205.935,.285,z,.006,.29,.009,'#85877f'])
+    k.boxes.push([206.10,.492,z,.32,.004,.010,'#aba99f'])
+  }
+}
 for (const [a, b] of westPods) k.pave([208.45, (a + b) / 2, 1.5, b - a], '#928e86', shopDeck, shopDeck)
+// West parking lane to the north face, 00:00–00:14. The fourth
+// tread continues into the landing between the two stone cheeks.
+export const entryStoneTreads:{area:number[],y:number,tile:number[]}[]=[]
+for (let i = 0; i < entry.count; i++) {
+  const start = entry.foot + i * entry.run
+  const end = i === entry.count - 1 ? entry.landingEnd : start + entry.run
+  const y = shopLane + (i + 1) * entryRise
+  k.slab([(start + end) / 2, entry.z, end - start, entry.width], '#928e86', y - 0.03, y - 0.03)
+  const area=[(start+end)/2-.007,entry.z,end-start+.014,entry.width]
+  k.slab(area as [number,number,number,number],'#c7c3ba',y-.002,.028)
+  entryStoneTreads.push({area,y,tile:i===entry.count-1?[.57,.62]:[.33,.62]})
+  k.boxes.push([start+.036,y+.002,entry.z,.016,.004,entry.width-.08,'#858580'])
+}
+const entryCheekStone:{x:number,y:number,z:number,angle:number,length:number}[]=[]
+for (const side of [-1, 1]) {
+  const z = entry.z + side * (entry.width / 2 - 0.13)
+  const run = entry.landingEnd - entry.foot
+  const rise = shopDeck - 0.49
+  k.pave([entry.foot + run / 2, z, run, 0.26], '#999487', 0.49, 0.42)
+  const angle=Math.atan2(rise,run),length=Math.hypot(run,rise)
+  const cx=entry.foot+run/2,cy=.49+rise/2-.035
+  k.boxes.push([cx,cy-.002,z,length,.08,.29,'#c6c2b8',0,0,angle])
+  // A genuine sloped pale stone cap, while its original physical cheek is unchanged.
+  entryCheekStone.push({x:cx-.04*Math.sin(angle),y:cy+.04*Math.cos(angle),z,angle,length})
+}
+const pathWidth = northPath.south - northPath.north
+const [hedgeX, hedgeZ, hedgeW, hedgeD] = northHedge
+k.slab(northHedge, '#8d8a81', shopDeck, shopDeck)
+k.slab([hedgeX, northPath.north-.055, hedgeW,.11],'#b5b7ae',shopDeck+.012,.049)
+k.slab([hedgeX, hedgeZ, hedgeW, hedgeD - 0.18], '#313d21', shopDeck + 0.25, 0.25)
+detail.lamp(210.2, shopDeck, hedgeZ, 3.2, true)
+const pathLength = northPath.east - northPath.west
+k.pave([northPath.west + pathLength / 2, entry.z, pathLength, pathWidth], '#aca99e', shopDeck - 0.005, shopDeck)
+k.pave([214, -147.94, 9.6, 0.62], '#c3bfb3', shopDeck + .103, .118)
+const slopeRun = northPath.end - northPath.east
+const slopeRise = shopDeck - aisleY
+const angle = Math.atan2(slopeRise, slopeRun)
+k.boxes.push([northPath.east + slopeRun / 2 - Math.sin(angle) * 0.23,
+  (shopDeck + aisleY) / 2 - Math.cos(angle) * 0.23 - .002, entry.z,
+  Math.hypot(slopeRun, slopeRise), 0.46, pathWidth, '#aba89f', 0, 0, -angle])
+// 00:04, 00:12 and 00:14: cast iron round service covers flush with
+// the existing stone pathway. No fictitious utility box or obstruction.
+function northUtilityLid(x:number,z:number,d:number,rust=false){
+  const y=shopDeck,r=d/2,col=rust?'#89796a':'#777e7b',detail=rust?'#665e52':'#575f5b'
+  k.cylinders.push([x,y+.002,z,d+.025,.009,d+.025,'#a4a198'])
+  k.cylinders.push([x,y+.006,z,d,.008,d,col])
+  k.cylinders.push([x,y+.010,z,d-.045,.004,d-.045,rust?'#9b8878':'#87908a'])
+  const margin=r-.045
+  for(let u=-margin+.035;u<margin-.02;u+=.058){
+    const length=Math.sqrt(Math.max(0,margin*margin-u*u))*2
+    if(length<.022)continue
+    k.boxes.push([x,y+.013,z+u,length,.003,.007,detail])
+    k.boxes.push([x+u,y+.013,z,.007,.003,length,detail])
+  }
+}
+northUtilityLid(208.56,-148.92,.53,true)
+northUtilityLid(215.18,-149.93,.41,true)
+northUtilityLid(215.90,-149.03,.49)
+northUtilityLid(217.96,-149.18,.51)
 for (const [a, b] of shopRamps) {
   const rise = shopDeck - shopLane
   for (let n = 0; n < 16; n++)
@@ -274,19 +348,35 @@ function hedgeLeaves(){
  let seed=389
  const rand=()=>(seed=seed*16807%2147483647)/2147483647
  const color=new Color()
- for(const [x,z,w,d] of marketBeds){
- for(let j=0;j<d*710;j++){
+ for(const [x,z,w,d] of [...marketBeds, northHedge]){
+ for(let j=0;j<d*w*405;j++){
  const t=rand()*Math.PI*2,side=j%5<2?(j%2?1:-1):0
  const dx=side?side*(w/2-.185):(rand()-.5)*(w-.34)
- const y=side?.51+rand()*.24:.697+rand()*.09
+ const y=(w>2 ? .14 : 0)+(side?.51+rand()*.24:.697+rand()*.09)
  const u=x+dx,v=z+(rand()-.5)*(d-.22)
  const r=.066+rand()*.088, h=.063+rand()*.134
  const a=side?side*Math.abs(Math.cos(t))*r:Math.cos(t)*r,b=Math.sin(t)*r
  const start=points.length/3
- points.push(u,y,v,u+.53*a-.23*b,y+h*.83,v+.53*b+.23*a,u+a,y+h,v+b,u+.53*a+.23*b,y+h*.66,v+.53*b-.23*a)
- color.setHSL(.207+rand()*.061,.29+rand()*.29,.12+rand()*.14)
- for(const value of [.24,.92,1.32,.71])colors.push(value*color.r,value*color.g,value*color.b)
- indices.push(start,start+1,start+2,start,start+2,start+3)
+ const hue=.207+rand()*.061,sat=.29+rand()*.29,lum=.12+rand()*.14
+ const inVideo=w>2||Math.abs(v-entry.z)<5.8
+ if(inVideo){
+  // Real tightly-packed lanceolate leaves with a central folded ridge.
+  // Their volume stays inside the original hedge, preserving the walk.
+  const aa=.86*a,bb=.86*b,hh=.78*h
+  points.push(u,y,v,
+    u+.49*aa-.13*bb,y+hh*.75,v+.49*bb+.13*aa,
+    u+.47*aa,y+hh*.91+.005,v+.47*bb,
+    u+.49*aa+.13*bb,y+hh*.75,v+.49*bb-.13*aa,
+    u+aa,y+hh*.68,v+bb)
+  color.setHSL(hue+.005,sat+.08,lum+.055)
+  for(const value of [.36,.91,1.18,.76,1.02])colors.push(value*color.r,value*color.g,value*color.b)
+  indices.push(start,start+1,start+2,start,start+2,start+3,start+1,start+4,start+2,start+2,start+4,start+3)
+ }else{
+  points.push(u,y,v,u+.53*a-.23*b,y+h*.83,v+.53*b+.23*a,u+a,y+h,v+b,u+.53*a+.23*b,y+h*.66,v+.53*b-.23*a)
+  color.setHSL(hue,sat,lum)
+  for(const value of [.24,.92,1.32,.71])colors.push(value*color.r,value*color.g,value*color.b)
+  indices.push(start,start+1,start+2,start,start+2,start+3)
+ }
  }
  }
  const g=new BufferGeometry()
@@ -302,11 +392,22 @@ const stems = detail.geometry()
 for (const x of [213.17, 218.73]) k.tree(x, -153.19, 1.72)
 // The office entrance and passage are pedestrian-only. Park outside the shop fronts.
 for (let i = 0; i < 6; i++) layout.scooter(209.24 + i * 1.34, 0.142, -151.58, 0, i + 1)
+// More of the visible row behind the hedge at 00:10; not on the raised walk.
+for(const [x,i,col] of [[217.30,41,'#373c41'],[218.64,42,'#858ba4']] as const) layout.scooter(x,.12,-151.58,0,i,col)
 k.pave([204, -170.7, 6.8, 3.4], '#cbc9bc', 0.122)
 export function MarketWalk() {
   const map = useMemo(brick, [])
   return (
     <group>
+      {entryStoneTreads.map((t,i)=><Granite key={'entry-tread-'+i} area={t.area} tile={t.tile} y={t.y} color="#dcded9" straight />)}
+      {entryCheekStone.map(c=><group key={c.z} position={[c.x,c.y,c.z]} rotation={[0,0,c.angle]}>
+        <Granite area={[0,0,c.length,.29]} tile={[.68,.30]} y={0} color="#e3e4de" straight/>
+      </group>)}
+      <Granite area={[northPath.west+pathLength/2,entry.z,pathLength,pathWidth]} tile={[.72,.38]} y={shopDeck} color="#e0e2df" />
+      <Granite area={[214,-147.94,9.6,.62]} tile={[.71,.32]} y={shopDeck+.105} color="#e9e6dc" />
+      <group position={[northPath.east+slopeRun/2,(shopDeck+aisleY)/2,entry.z]} rotation={[0,0,-angle]}>
+        <Granite area={[0,0,Math.hypot(slopeRun,slopeRise),pathWidth]} tile={[.72,.38]} y={0} color="#e0e2df"/>
+      </group>
       <Granite area={[204.1, -139, 10.2, 60]} tile={[1.04, 0.53]} y={shopLane} />
       <Granite area={[199.97, -139.35, 2.3, 26.3]} y={0.265} color="#d6d4ce" />
       <mesh geometry={hedge} castShadow receiveShadow><meshStandardMaterial side={DoubleSide} vertexColors roughness={.68}/></mesh>

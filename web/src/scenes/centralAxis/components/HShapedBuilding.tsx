@@ -68,7 +68,8 @@ function eastEntrance(k: Kit, night: boolean) {
     '#e2d4bc',
   ])
   for (const s of [-1, 1]) k.slab([28, 26.045 * s, 20.17, 0.09], '#978f82', 0.72, 0.72)
-  k.slab([17.95, 0, 0.1, 52], '#978f82', 0.72, 0.72)
+  for (const [a, b] of [[-26, northPortalMinZ], [northPortalMaxZ, 26]])
+    k.slab([17.95, (a + b) / 2, 0.1, b - a], '#978f82', 0.72, 0.72)
   // The flank above the stair landing, and the jambs on either side.
   const face = (a: number, b: number, bottom: number, top: number) => {
     k.walls.push([38.22, (bottom + top) / 2, (a + b) / 2, 0.44, top - bottom, b - a, limestone])

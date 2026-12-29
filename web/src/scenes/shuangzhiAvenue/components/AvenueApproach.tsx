@@ -91,12 +91,14 @@ const sails = [
       k.disk(ax, az, 0.08, grade(ax, az) + 0.12, '#635a51')
     }
   // Slatted garden table and folding seats under each membrane.
+  k.solid([x,z,.936,1.86],y,.79)
   for (let j = -3; j <= 3; j++) k.slab([x + j * 0.135, z, 0.126, 1.86], '#906244', y + 0.79, 0.085)
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
       const cx = x + a * 1.08,
         cz = z + b * 0.53
       const paint = index ? '#a73c2b' : '#43332b'
+      k.solid([cx,cz,.56,.59],y,.92)
       k.slab([x + a * 0.36, z + b * 0.74, 0.06, 0.06], '#353536', y + 0.73, 0.76)
       k.slab([cx, cz, 0.56, 0.59], paint, y + 0.45, 0.066)
       for (let j = -2; j <= 2; j++) k.slab([cx + a * 0.27, cz + j * 0.12, 0.06, 0.097], paint, y + 0.92, 0.48)

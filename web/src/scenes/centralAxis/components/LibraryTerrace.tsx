@@ -20,6 +20,13 @@ function balustrade(x: number, z: number, y: number, x2: number, z2: number, y2:
     z + ((z2 - z) * i) / n,
   ]
   site.poles.stem(at(0, 1.082), at(n, 1.082), 0.033, 0.033, steel, 10)
+  // Each glass pane is a continuous guard, not merely the thin metal uprights.
+  const segments=Math.max(1,Math.ceil(Math.abs(y2-y)/.18),n)
+  for(let j=0;j<segments;j++){
+    const u=j/segments,v=(j+1)/segments,t=(u+v)/2
+    const h0=y+(y2-y)*u,h1=y+(y2-y)*v
+    k.solid([x+(x2-x)*t,z+(z2-z)*t,Math.hypot(x2-x,z2-z)/segments,.07,Math.atan2(z-z2,x2-x)],Math.min(h0,h1)+.14,Math.abs(h1-h0)+.95)
+  }
   for (let i = 0; i <= n; i++) {
     const [a, b, c] = at(i, 0)
     k.metal.push([a, b + 0.53, c, 0.047, 1.08, 0.047, steel])

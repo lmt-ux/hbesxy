@@ -5,7 +5,7 @@ import { dorm15, dorm16, dorm17, office } from './courtyard'
  * Dimensions are approximate, especially the level change south of the gym. */
 export type Point = [number, number]
 export type Footprint = [x: number, z: number, width: number, depth: number, yaw?: number]
-export const slope = { x: 383, top: 115, bottom: 195, drop: 11.5 }
+export const slope = { x: 383, entryX: 403, top: 120.2, bottom: 195, drop: 11.5 }
 export const ring: Point = [260, -100]
 export const labBlocks: Footprint[] = [
   [352, 55, 54, 15.5],

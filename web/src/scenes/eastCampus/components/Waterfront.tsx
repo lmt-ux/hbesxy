@@ -1,3 +1,7 @@
+import { useLayoutEffect } from 'react'
+import { registerSolids, type Solid } from '../../../service/walkCollision'
+import { islet } from '../../../config/lakePlan'
+import { boardwalkRailSolids } from '../waterfrontPlan'
 import { LakeIsletGarden, isletSoilY, isletRockLight } from './LakeIsletGarden'
 import { LakeSpecimens } from './LakeSpecimens'
 import { FlowerBeds, type Posy } from '../../../engine/schoolKit/FlowerBeds'
@@ -5,8 +9,8 @@ import { northLanding, westTrail } from '../../../config/lakePlan'
 import { SummerGroundCover, type GroundPatch } from '../../../engine/schoolKit/GroundCover'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { decks, deckHalfAt, deckX, lake, onDeck, section } from '../../../config/lakePlan'
-import { shore, shoreGrade, eastBankRise } from '../../../config/axisLevels'
+import { decks, deckHalfAt, deckX, lake, onDeck, section, boardwalkRailPoint } from '../../../config/lakePlan'
+import { shore, shoreGrade, eastBankRise, bridgeWalkHeight } from '../../../config/axisLevels'
 import type { Point } from '../../../config/sitePlan'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Plantings, type Placement } from '../../../engine/schoolKit/Plantings'
@@ -150,7 +154,7 @@ for(const d of decks){
     bottoms.push([new T.Vector3(x-h,y-.28,z), new T.Vector3(x+h,y-.28,z)])
     centers.push([new T.Vector3(x-h*.77,y,z),new T.Vector3(x+h*.77,y,z)])
     if(i>=5&&i<=n-5)for(const s of [0,1]){
-      const px=x+(s*2-1)*(h*.92), pos=new T.Vector3(px,y+.305,z)
+      const [px,pz]=boardwalkRailPoint(d,i,s===0?-1:1), pos=new T.Vector3(px,y+.305,pz)
       railsBySide[s].push(pos)
       if(last[s])dist[s]+=pos.distanceTo(last[s]!)
       last[s]=pos.clone()
@@ -205,6 +209,22 @@ for (const side of [1, 2] as const) {
     }
   }
 }
+// rock_shore.glb normalized dimensions: x:z=.52693, y:z=.44828.
+// Plantings uses width in metres and divides horizontal sizes by 1.2.
+export const lakeShoreRockSolids:Solid[]=rocks.flatMap(([x,y,z,w,yaw])=>{
+  const height=.44828*w*(.88+.12*Math.cos(yaw))
+  // Tiny/submerged fluvial pebbles remain ground detail, not invisible hurdles.
+  // A stone under the arched bridge is not an obstacle on its deck:
+  // compare to the actual central tread or flank top, not riverbed ground.
+  const floor=x>=shore.bridgeStart&&x<=shore.bridgeEnd&&Math.abs(z)<=shore.bridgeHalf
+    ?bridgeWalkHeight(x,z):shoreGrade(x,z)
+  if(height+y-floor<.22)return []
+  return [{area:[x,z,w*.52693/1.2,w/1.2,yaw],base:y,height}]
+})
+// Single clearly raised fieldstone on the dry island, using its original
+// radius and the exact rendered soil datum, not a fake island-sized bound.
+const islandRockX=islet.x+.47,islandRockZ=islet.z+2.53,islandRockY=isletSoilY(islandRockX,islandRockZ)
+export const isletRockSolid:Solid={area:[islandRockX,islandRockZ,.86,.68],base:islandRockY-.12,height:.35}
 const insideBank = (u: number, v: number) =>
   Math.abs(v) > 5.6 &&
   u > westTrail(v) + 1.69 &&
@@ -293,6 +313,7 @@ const portraitRocks = (() => {
 })()
 
 export function Waterfront() {
+  useLayoutEffect(()=>registerSolids([...boardwalkRailSolids,...lakeShoreRockSolids,isletRockSolid]),[])
   return (
     <>
       <LakeSpecimens islandY={isletSoilY} />

@@ -5,7 +5,11 @@ import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { getRoundedBoxGeometry } from '../../../engine/schoolKit/geometry'
 import { strip, surface } from '../../../service/landscapeGeometry'
-import { station, stationYard, stationPavingHeight } from '../transferStationPlan'
+import { station, stationYard, stationRampStart } from '../transferStationPlan'
+import { northDormNorthEdge } from './NorthDormWestLane'
+import { terrainService } from '../../../service/terrainService'
+import { clipPolygons2D } from '../../../service/planarGeometry'
+import type { Point } from '../../../config/sitePlan'
 
 const half = station.width / 2
 const rear = -station.depth / 2
@@ -20,7 +24,14 @@ const openingCenters = [-(half + 0.08) / 2, (half + 0.08) / 2]
 const put = (kit: Kit, x: number, y: number, z: number, w: number, h: number, d: number, color: string) =>
   kit.boxes.push([x, y, z, w, h, d, color])
 
-const paving = surface([[stationYard]], stationPavingHeight, 0.47)
+const roadEdgeXs=Array.from({length:129},(_,i)=>600.5+(634.98-600.5)*i/128)
+const roadEdge=strip(roadEdgeXs.map((x):Point=>[x,northDormNorthEdge(x)]),roadEdgeXs.map((x):Point=>[x,-188]))
+const stationPavingHeight=(x:number,z:number)=>{
+ const end=northDormNorthEdge(x)
+ const t=Math.max(0,Math.min(1,(z-stationRampStart)/(end-stationRampStart)))
+ return station.floor*(1-t)+(terrainService.getHeight(x,end)+.111)*t
+}
+const paving=surface(clipPolygons2D('difference',[[stationYard]],roadEdge),stationPavingHeight,.47)
 
 function padStrip(x0: number, z0: number, x1: number, z1: number) {
   return strip(
@@ -83,7 +94,7 @@ for (const s of [-1, 1]) {
 }
 frame.walls.push([0, 2.62, -0.34, 0.2, 5.24, station.depth - 0.83, '#9f9d91'])
 frame.walls.push([0, 1.67, rear + 0.12, station.width - 0.22, 3.34, 0.18, '#acaca1'])
-frame.walls.push([0, 5.68, rear + 0.12, station.width - 0.22, 2.32, 0.18, '#acaca1'])
+frame.walls.push([0, 5.68, rear + 0.12, station.width - 0.22, 2.32, 0.18, '#575c55'])
 frame.paving.push([0, 0.63, rear + 0.23, station.width - 0.74, 1.26, 0.07, '#6d7a74'])
 for (const x of openingCenters) {
   const clear = half - 0.56
@@ -97,6 +108,11 @@ for (const x of openingCenters) {
   for (let i = -2; i <= 2; i++) put(trim, x + i * 0.256, 3.96, rear + 0.23, 0.032, 1.06, 0.064, metal)
   for (const y of [3.74, 4.11]) put(trim, x, y, rear + 0.245, clear * 0.42, 0.026, 0.047, metal)
 
+  // The interior reads darker than the sunlit portal. The recessed wall
+  // and small pale bay sign retain actual openings and window visibility.
+  put(trim,x,2.18,rear+.24,clear-.15,2.78,.045,'#4c534e')
+  put(trim,x,5.24,rear+.27,clear-.16,.96,.055,'#515652')
+  put(trim,x,5.23,front-.72,.98,.37,.052,'#d3d2c5')
   // Industrial roll-up guides and the rolled section above the open bay.
   for (const s of [-1, 1]) {
     put(trim, x + (s * clear) / 2, 2.91, front - 0.18, 0.088, 5.62, 0.14, metal)
@@ -126,10 +142,10 @@ for (const x of [-half + 0.14, half - 0.14]) {
 for (let i = -3; i <= 3; i++) put(trim, i * 0.5, 0.017, front + 0.41, 0.032, 0.029, 0.24, '#4d5450')
 
 const containers = [
-  { x: -7.48, z: 1.2, w: 2.08, d: 2.12, h: 1.62, color: '#537447', lid: '#353e34' },
-  { x: -4.18, z: 1.08, w: 3.47, d: 2.86, h: 1.92, color: '#638631', lid: '#384735' },
-  { x: 4.53, z: 1.44, w: 4.45, d: 2.58, h: 1.51, color: '#965545', lid: '#7e5043' },
-  { x: 8.2, z: -2.4, w: 1.45, d: 1.23, h: 1.28, color: '#3e5456', lid: '#394344' },
+  { x: -6.75, z: 1.2, w: 2.08, d: 2.12, h: 1.62, color: '#537447', lid: '#353e34' },
+  { x: -3.35, z: 1.08, w: 3.47, d: 2.86, h: 1.92, color: '#638631', lid: '#384735' },
+  { x: 3.9, z: 1.44, w: 4.45, d: 2.58, h: 1.51, color: '#965545', lid: '#7e5043' },
+  { x: 7.4, z: -2.4, w: 1.45, d: 1.23, h: 1.28, color: '#3e5456', lid: '#394344' },
   { x: -17.65, z: 2.27, w: 2.64, d: 1.75, h: 1.3, color: '#626f47', lid: '#343b33' },
   { x: -14.6, z: 2.27, w: 2.24, d: 1.63, h: 1.3, color: '#527052', lid: '#343b33' },
 ]
@@ -189,7 +205,7 @@ export function WasteTransferStation() {
   return (
     <>
       <mesh geometry={paving} receiveShadow>
-        <CampusSurface id="concrete_pavement" color="#999a90" repeat={[0.46, 0.46]} />
+        <CampusSurface id="dirty_concrete" color="#bcb9ae" repeat={[0.46, 0.46]} />
       </mesh>
       <mesh geometry={marks} receiveShadow>
         <meshStandardMaterial color="#b7a35e" roughness={0.93} />
@@ -202,7 +218,7 @@ export function WasteTransferStation() {
       </mesh>
       <group
         position={[station.x, station.floor, station.z]}
-        scale={[1, 1.16, 1]}
+        scale={[1, 0.96, 1]}
         name="waste-transfer-station"
       >
         <SiteKit kit={frame} />

@@ -1,3 +1,4 @@
+import { westLevel } from '../../../config/westGrade'
 import { useMemo } from 'react'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { arc, polar, sides, segments, fenceLines, galleryLines, treeRow } from '../gatePlan'
@@ -97,6 +98,7 @@ function landscape(night: boolean) {
     }
     // Granite bench slabs along inner edge (reference image/150427)
     for (const bx of [34, 54, 74]) {
+      k.solid([bx, side * 18.18, 2.6, 0.56], westLevel + 0.12, 0.43)
       k.slab([bx, side * 18.18, 2.6, 0.56], '#9f9d95', 0.55, 0.1)
       k.boxes.push([bx - 0.95, 0.31, side * 18.18, 0.26, 0.38, 0.48, '#7d7b74'])
       k.boxes.push([bx + 0.95, 0.31, side * 18.18, 0.26, 0.38, 0.48, '#7d7b74'])

@@ -1,5 +1,5 @@
 import { southTerraceHeight, terraceApproach, southBankGrade } from './southTerrace'
-import { lakeDatum, upperPlaza, dormConnector, gateSteps, gateTreads, gateFraction, linkSteps, lakeSteps, lakeStepFraction, onBoardwalk, northSteps, onNorthLanding, section, westTrail, eastTrail, islandSignedDistance, northTip, southTip } from './lakePlan'
+import { lakeDatum, upperPlaza, dormConnector, gateSteps, gateTreads, gateFraction, linkSteps, lakeSteps, lakeStepFraction, onBoardwalk, northSteps, onNorthLanding, section, westTrail, eastTrail, islandSignedDistance, islandSurfaceOffset, bridgeTreadSpans, northTip, southTip } from './lakePlan'
 import { cornerWalk } from './sundialCorner'
 import { northPavilionFloor, pavilionDryGrade } from './northPavilionPlan'
 import type { Footprint } from './sitePlan'
@@ -85,7 +85,7 @@ export function libraryFloor(x: number, z: number): number | undefined {
   }
   const v = Math.abs(z)
   if (x >= f.west && x <= f.landing && v <= 28) return f.base + (f.y - f.base) * lerp01(f.west, f.landing, x)
-  if (x > 276 && x <= r.bridgeStart && v <= 28) return r.level + 0.15
+  if (x > 276 && x <= r.bridgeStart && v <= 28 && !(x===r.bridgeStart && v<=r.bridgeHalf)) return r.level + 0.15
   if (x > 284.8 && x <= r.bridgeStart && z >= -45 && z < -28) return r.level + 0.14
   if (z < -28 && z >= -74 && x >= 226 && x <= (z > -45 ? 284.8 : 286)) return f.base + shoreGrade(x, z)
   if (v <= 28 && x >= f.landing && x <= 276) return f.y
@@ -346,6 +346,15 @@ export function bridgeHeight(x: number) {
   const t = lerp01(r.bridgeStart, r.bridgeEnd, x)
   return r.level + 0.15 + 0.84 * (1 - (t * 2 - 1) ** 2)
 }
+// Actual upper face of the twelve central bridge treads; the sloping
+// outer deck preserves the original bridge height and water clearances.
+export function bridgeWalkHeight(x:number,z:number){
+  let y=bridgeHeight(x)+(Math.abs(z)<=1.27?.02:0)
+  if(Math.abs(z)<=1.26)for(const s of bridgeTreadSpans(r.bridgeStart,r.bridgeEnd)){
+    if(x>=s.from-.02&&x<=s.to+.02)y=Math.max(y,bridgeHeight(s.highX)+.03)
+  }
+  return y
+}
 // Block 12 north apron, rounded kerb at the lane mouth and the two entrances.
 // Horizontal dimensions are in plan units, rises are in metres.
 export const bikeCourt = {
@@ -382,6 +391,7 @@ function dormApproachWalk(x: number, z: number) {
 export function waterfrontWalk(x: number, z: number) {
   const v = Math.abs(z)
   if (x < 286 || x > 484 || z < northSteps.approach || z > 46) return undefined
+  if(islandSignedDistance(x,z)>=.15)return r.water+islandSurfaceOffset(x,z)
   const pavilion=northPavilionFloor(x,z)
   if(pavilion!==undefined)return pavilion
   if (x >= linkSteps.to && z < -38) {
@@ -428,7 +438,7 @@ export function waterfrontWalk(x: number, z: number) {
     return stepHeight(Math.round(lakeStepFraction(x) * lakeSteps.count))
   if (z >= -37 && z <= -23 && x >= westTrail(z) + 0.78 && x <= 300.8)
     return r.level + 0.114 + 0.146 * Math.min(1, x - westTrail(z) - 0.78)
-  if (v <= r.bridgeHalf && x >= r.bridgeStart && x <= r.bridgeEnd) return bridgeHeight(x)
+  if (v <= r.bridgeHalf && x >= r.bridgeStart && x <= r.bridgeEnd) return bridgeWalkHeight(x,z)
   if (x >= r.bridgeEnd && x <= r.east && v <= lakeSteps.half) return r.level + 0.15
   if (x >= 286 && x < 343 && v <= 4.5) return shoreGrade(x, z) + 0.15
   if (x >= 343 && x <= 484 && v <= 19.5) return plateau(x, z) + 0.14

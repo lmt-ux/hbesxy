@@ -11,6 +11,8 @@ import { getLakeShoreField } from '../src/scenes/eastCampus/components/water/wat
 import { waterfrontColliders } from '../src/scenes/eastCampus/waterfrontPlan'
 import { waterfrontKit } from '../src/scenes/eastCampus/components/RuqinLakeAndPlaza'
 import { residenceKit } from '../src/scenes/eastCampus/components/ResidenceTerraces'
+import { southCourtMeshes } from '../src/scenes/eastCampus/components/DormSouthCourtWalk'
+import { DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { TERRAIN_XS, TERRAIN_ZS } from '../src/scenes/environment/terrain/terrainGrid'
 
 const near = (a: number, b: number) => assert(Math.abs(a - b) < 1e-5, a + ' vs ' + b)
@@ -127,7 +129,25 @@ for (let i = 0; i <= 100; i++) {
   }
 }
 for (const z of [48, 49.25, 51, 56]) near(shoreGrade(322.5, z), shoreGrade(343, z))
-for (const center of [498, 592]) {
+// The 4/5 courtyard video replaces the old broad paved plaza with
+// a drive, a separate scooter apron and a raised north pedestrian path.
+// Verify the same walking-height grid and the actual new surfaces; the
+// independent dormVideoCourt regression also samples 9,310 mesh points.
+{
+  assert(!residenceKit.routes.some(r=>r.width>16 && r.points[0][1]===-113.15 && Math.abs(r.points[0][0]-498)<32))
+  const mat=new MeshBasicMaterial({side:DoubleSide}),ray=new Raycaster()
+  const surfaces=[new Mesh(southCourtMeshes.road,mat),new Mesh(southCourtMeshes.apron,mat),new Mesh(southCourtMeshes.sidewalk,mat)]
+  for(const x of [468,498,528]){
+    for(const z of [-120,-114,-106])near(residenceKit.height(x,z)+footway,walk(x,z))
+    for(const [i,z] of [-114,-110.4,-117.35].entries()){
+      ray.set(new Vector3(x,20,z),new Vector3(0,-1,0))
+      const hit=ray.intersectObject(surfaces[i])[0]
+      assert(hit && Math.abs(hit.point.y-walk(x,z))<.025,'surveyed dorm pavement seam')
+    }
+  }
+}
+// The original broad apron remains on the east 8/9 block in this task.
+for (const center of [592]) {
   const apron = residenceKit.routes.find(r => r.width > 16 && r.points[0][1] === -113.15 &&
     Math.abs(r.points[0][0] - center) < 32)
   assert(apron)

@@ -26,6 +26,9 @@ export function northWallBow(x:number) {return WALL_Z-northWallZ(x)}
 export function northFenceZ(x:number) {return mix(northWallZ(x)+.63,courtBank.crest+.05,smooth(496,courtBank.start,x)*(1-smooth(courtBank.end,530,x)))}
 export function northHedgeZ(x:number) {return northWallZ(x)-0.49}
 export const northWallTop=3.78
+// The 169s low shoulder begins opposite the east dorm junction. Keep the western
+// stone retaining face/fence and stair assembly; its eastern end is the wall join.
+export const eastWallJoinX=550
 // Expansion cannot cut into the northern turn of the 400m track. Use a soft
 // minimum for a continuously tangent alignment instead of a piecewise kink.
 const radius=local(36.5+8*1.22), trackCZ=-6-local(200-Math.PI*36.8)/2
@@ -44,7 +47,12 @@ export function corridorEdges(x:number) {
   const straight=smooth(467.2,477,x)*(1-smooth(519,533,x))
   // Around 3.8 scooter lengths between curbs in the last eastbound frame.
   // Allow 7.02 m of paving plus the grass verges, preserving both tie-ins.
-  return {dorm:mix(court-6.10,-87.38,straight), court:mix(court,-81.53,straight)}
+  const surveyedDorm=mix(court-6.10,-87.38,straight), surveyedCourt=mix(court,-81.53,straight)
+  // 169s SUV width against both kerbs estimates 4.7–5.3 m beyond the branch.
+  // Retain the #8 dorm edge and western 7.32m frontage; recover a grass shoulder
+  // only on the athletics side, then join the east perimeter at its old datum.
+  const narrowed=1.75*smooth(548,558,x)*(1-smooth(627,639,x))
+  return {dorm:surveyedDorm, court:surveyedCourt-narrowed}
 }
 export function northRoadEdge(x:number) {
   if(x<454||x>639)return -81.35
@@ -97,8 +105,11 @@ export function bankY(x:number,z:number){
 }
 export const avenueLamps=[476.8,491.9,506.8,522.5].map(x=>({x,z:corridorEdges(x).dorm-.29}))
 export const avenueBikes=[
- {x:516.6,yaw:Math.PI-.10,seed:8,color:'#eee6d0'},
- {x:517.78,yaw:Math.PI+.23,seed:13,color:'#952f26'},
+ {x:513.75,yaw:Math.PI-.12,seed:8,color:'#394853'},
+ {x:514.88,yaw:Math.PI+.16,seed:13,color:'#952f26'},
+ {x:516.04,yaw:Math.PI-.13,seed:18,color:'#eee6d0'},
+ {x:517.22,yaw:Math.PI+.19,seed:25,color:'#313b42'},
+ {x:518.38,yaw:Math.PI-.17,seed:21,color:'#c8c6bb'},
 ].map(b=>{const z=corridorEdges(b.x).dorm+.81;return {...b,z,y:corridorY(b.x,z)}})
 export const avenueHydrant={x:512.3,z:corridorEdges(512.3).dorm-.48}
 export const prunedRow=Array.from({length:20},(_,i)=>[469.7+2.64*i,dormFourFace+1.22+.045*Math.sin(i)] as const)
@@ -119,7 +130,7 @@ export function westCorridorWalk(x:number,z:number):number|undefined {
  if(x>=556&&x<=632&&z<dorm&&z>=dorm-eastWalkWidth(x))return corridorY(x,dorm)+.093
  if(x<=542.15&&z<dorm&&z>=westVergeBack(x))return westLawnY(x,z)
  if(onCourtBank(x)&&z>=courtBank.toe&&z<=courtBank.crest)return bankY(x,z)
- if(x<556&&(x<523.4||x>534.6)&&z>court&&z<northWallZ(x))return courtBedY(x,z)
+ if(x<eastWallJoinX&&(x<523.4||x>534.6)&&z>court&&z<northWallZ(x))return courtBedY(x,z)
  if(x>=523.4&&x<=534.6&&z>court&&z< -81.2)return corridorY(x,court)+(0.72-corridorY(x,court))*clamp((z-court)/(-81.2-court))
 }
 export const westCorridorObstacles:[number,number,number,number][]=
@@ -130,7 +141,7 @@ for(const {x,z} of avenueLamps)westCorridorObstacles.push([x,z,.17,.17])
 for(const {x,z} of avenueBikes)westCorridorObstacles.push([x,z,.78,1.54])
 const {start,end,toe,crest}=courtBank
 westCorridorObstacles.push([(start+end)/2,(toe+crest)/2,end-start,crest-toe])
-for(const [a,b] of [[467.2,start],[534.5,556]]){
+for(const [a,b] of [[467.2,start],[534.5,eastWallJoinX]]){
  const n=Math.ceil((b-a)/1.5)
  for(let i=0;i<n;i++){const x=a+(i+.5)*(b-a)/n
  westCorridorObstacles.push([x,northWallZ(x),(b-a)/n+.025,.54])}

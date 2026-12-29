@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Box3, Color, InstancedMesh, Object3D, type MeshStandardMaterial } from 'three'
-import { local } from '../../config/planScale'
+import { setVehiclePose,vehicleSolids,registerVisualEntities } from '../../service/physicalEntityCollision'
 import { registerCameraLod } from '../performance/CameraLodManager'
 import type { Vehicle, VehicleModel } from './vehicleGeometry'
 
@@ -40,10 +40,7 @@ export function VehicleBatch({ items, model, night = false, polish = true, range
     const body = paint.current, parts = trim.current
     const pose = new Object3D(), color = new Color()
     items.forEach(({ x, y, z, yaw, color: tint }, i) => {
-      pose.position.set(x, y, z)
-      pose.rotation.y = yaw
-      pose.scale.set(local(1), 1, local(1 + (i % 3 - 1) * lengthVariation))
-      pose.updateMatrix()
+      setVehiclePose(pose,{x,y,z,yaw,color:tint},i,lengthVariation)
       body.setMatrixAt(i, pose.matrix)
       parts.setMatrixAt(i, pose.matrix)
       body.setColorAt(i, color.set(tint))
@@ -54,8 +51,10 @@ export function VehicleBatch({ items, model, night = false, polish = true, range
       mesh.computeBoundingSphere()
       mesh.computeBoundingBox()
     }
-    const box = new Box3()
-    return registerCameraLod((eye, _alt, detail) => {
+    body.updateWorldMatrix(true,false)
+    const removeCollision=registerVisualEntities(vehicleSolids(items,model.near,body.matrixWorld,lengthVariation))
+    const box=new Box3()
+    const removeLod=registerCameraLod((eye,_alt,detail)=>{
       const d = box.copy(parts.boundingBox!).applyMatrix4(parts.matrixWorld).distanceToPoint(eye)
       const level = d < (range ? 37 : 63) * detail ? model.near : model.far
       body.geometry = level.body
@@ -63,6 +62,9 @@ export function VehicleBatch({ items, model, night = false, polish = true, range
       body.visible = parts.visible = !range || d < range * detail
       body.castShadow = parts.castShadow = !range || d < 80
     })
+    // LOD can only change the visual instances. True parked solids stay
+    // registered until the actual batch unmounts or its layout changes.
+    return()=>{removeLod();removeCollision()}
   }, [items, model, range, lengthVariation])
   return (
     <>

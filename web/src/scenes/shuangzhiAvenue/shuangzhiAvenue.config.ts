@@ -1,12 +1,13 @@
-import { marketBeds, westPods } from '../../config/marketPlan'
+import { marketBeds, marketGroundBounds, sharedMarketBounds } from '../../config/marketPlan'
 import { westGrade } from '../../config/westGrade'
 import { northObstacles } from '../../config/northRoute'
 import { trikeSpaces, charger, chargingRow, streetBeds, outdoorRows, eastWalk } from '../../config/marketPlan'
-import { benchZones, courtCenter } from '../../config/courtyard'
+import { seats, islands, courtCenter } from '../../config/courtyard'
 import { courtFloor, serviceTruck, terraceSteps } from '../../config/courtProfile'
 import { avenueHeight, westLevel } from '../../config/westGrade'
 import { postObstacles } from '../../config/postLane'
-import { bounds, dining, ring, training, marketPiers } from '../../config/sitePlan'
+import { bounds, ring, training, marketPiers } from '../../config/sitePlan'
+import { canteenLimestoneFootprints } from '../../config/buildingCollisionPlan'
 import { AABB } from '../../domain/camera'
 import { SelectedLandmark } from '../../domain/campus'
 import { VR_TOUR_URL } from '../../config/campusConfig'
@@ -128,8 +129,7 @@ export const SHUANGZHI_COLLIDERS: AABB[] = [
   ...bounds([...serviceTruck]),
   ...postObstacles.flatMap(bounds),
   ...northObstacles.flatMap(bounds),
-  ...bounds([36, -127, 2.85, 2.06]),
-  ...bounds([66, -142, 2.85, 2.06]),
+  // Garden table/chair solids are registered individually by AvenueApproach.
   ...bounds([88.36, -58, 1.42, 51]),
   ...bounds([93.65, -50.5, 1.44, 6]),
   ...[1, 2, 3, 4, 7, 9, 11, 12, 13].flatMap((i) => bounds([96, -84.95 + i * 2.1, 3.8, 1.58])),
@@ -140,8 +140,10 @@ export const SHUANGZHI_COLLIDERS: AABB[] = [
   ...bounds([199.47, -129.1, 0.6, 3.12]),
   ...bounds([199.962, -135.7, 0.047, 4.8]),
   ...marketBeds.flatMap(bounds),
-  ...westPods.flatMap(([a, b]) => bounds([214, (a + b) / 2, 9.6, b - a])),
-  ...benchZones.flatMap(bounds),
+  ...sharedMarketBounds,
+  ...marketGroundBounds,
+  ...seats.flatMap(bounds),
+  ...islands.flatMap(({x,z})=>bounds([x,z,.44,.44])),
   ...bounds([158, courtCenter, 3.7, 3.8]),
   ...bounds([128.69, -125.54, 4.25, 0.73]),
   ...bounds([127.64, -128.02, 4.67, 4.17]),
@@ -151,7 +153,7 @@ export const SHUANGZHI_COLLIDERS: AABB[] = [
   ...bounds([138.15, -135.35, 8.41, 5.53]),
   ...bounds([138.15, -126.7, 8.41, 1.5]),
   ...[-1, 1].flatMap((s) => bounds([129 + s * 2.87, -112.8, 0.27, 7.5])),
-  ...[...training, ...dining, ...marketPiers].flatMap(bounds),
+  ...[...training.slice(0, 4), ...canteenLimestoneFootprints, ...marketPiers].flatMap(bounds),
 ]
 
 // Pole locations use the outer edge of the north pavement and the lawn

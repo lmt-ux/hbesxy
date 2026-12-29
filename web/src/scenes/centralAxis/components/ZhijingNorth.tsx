@@ -966,7 +966,12 @@ function addInnerWingCourtyardFacade(l: Detail, xFace: number, inwardDir: number
 
   // Stone tile horizontal seam grid
   for (let row = 0; row < 23; row++) {
-    f.box(0, 0.65 + row * 0.72, 0.015, 28.6, 0.018, 0.025, wallJoint)
+    const y = 0.65 + row * 0.72
+    if (y >= 3.72) f.box(0, y, 0.015, 28.6, 0.018, 0.025, wallJoint)
+    else for (const side of [-1, 1]) {
+      const edge = 0.15 * inwardDir + side * 2.15
+      f.box((edge + side * 14.3) / 2, y, 0.015, 14.3 - side * edge, 0.018, 0.025, wallJoint)
+    }
   }
 
   // Portal sits at world z = -67.65 -> local u along facade:

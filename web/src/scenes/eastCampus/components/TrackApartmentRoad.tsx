@@ -2,6 +2,7 @@ import { EastDormRoadDetail } from './EastDormRoadDetail'
 import { NorthFieldstoneFace } from './NorthFieldstoneFace'
 import { ChongdeCorridor } from './ChongdeCorridor'
 import { WasteTransferStation } from './WasteTransferStation'
+import { DormNorthReturn } from './DormNorthReturn'
 import { addRubbleWall, polylineCapGeometry, wallCapGeometry } from './rubble'
 import {
   BufferGeometry,
@@ -20,14 +21,14 @@ import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { getRoundedBoxGeometry } from '../../../engine/schoolKit/geometry'
 import { curveStrip, surface } from '../../../service/landscapeGeometry'
+import { clipPolygons2D } from '../../../service/planarGeometry'
 import { terrainService } from '../../../service/terrainService'
 
 const ground = (x: number, z: number) => terrainService.getHeight(x, z)
 const roadTop = (x: number, z: number) => ground(x, z) + footway + 0.006
 const loop = curveStrip(
   [
-    [639, -105],
-    [639, -87],
+    [638.6, -81.35],
     [638.6, -80],
     [636.25, -69],
     [630, -38],
@@ -37,7 +38,9 @@ const loop = curveStrip(
   0.48,
 )
 const eastLoop = surface(
-  [loop],
+  clipPolygons2D('difference',loop,
+    [[[629.8,-81.85],[638.24,-81.85],[638.24,-76.0],[636.9,-73.0],[633.0,-68.0],[629.8,-68.0],[629.8,-81.85]]],
+    [[[629.0,-88.5],[645.0,-88.5],[645.0,-81.35],[629.0,-81.35],[629.0,-88.5]]]),
   (x, z) => roadTop(x, z),
   0.9,
 )
@@ -64,7 +67,7 @@ const westCornerWallPts: [number, number][] = (() => {
 const northCap = mergeGeometries([
   polylineCapGeometry(westCornerWallPts, northWallTop, 0.78, 0.2),
   wallCapGeometry(467.2, courtBank.start, northWallZ, northWallTop, 0.74),
-  wallCapGeometry(534.5, 556, northWallZ, northWallTop, 0.74),
+  wallCapGeometry(534.5, 550, northWallZ, northWallTop, 0.74),
 ])
 const site = new Kit()
 const WALL_TOP = northWallTop
@@ -292,7 +295,7 @@ for (let i = 0; i < westCornerWallPts.length - 1; i++) {
 }
 
 // Bamboo and shrub row between the cap and the fence on the north terrace crest.
-for (let x = 467.4; x < 556; x += 0.98) {
+for (let x = 467.4; x < 550; x += 0.98) {
   if (x > courtBank.start-.45 && x < 535.2) continue
   const jitter = Math.sin(x * 2.7) * 0.06
   const palette = ['#456132', '#53703a', '#3d5a2e', '#5f7a42', '#6b8450', '#4a6b35']
@@ -324,16 +327,15 @@ site.boxes.push([boothX + 2.85, boothY + 2.05, boothZ + 0.35, 2.3, 0.07, 0.07, '
 site.boxes.push([boothX - 0.2, boothY + 2.15, boothZ - 1.35, 0.78, 0.78, 0.06, '#1d5aa8'])
 site.cylinders.push([boothX + 4.6, boothY + 4.6, boothZ + 0.4, 0.16, 9.2, 0.16, '#e6e7e2'])
 // Follow the outside verge from the north return to the sports field bend.
-const boundary = new CatmullRomCurve3([
+const northBoundary = new CatmullRomCurve3([
   new Vector3(584, 0, -224),
   new Vector3(620, 0, -224),
   new Vector3(639.2, 0, -224),
   new Vector3(644.45, 0, -222.7),
   new Vector3(645.15, 0, -216.8),
-  new Vector3(645.15, 0, -183),
-  new Vector3(644.8, 0, -143),
-  new Vector3(644.2, 0, -105),
-  new Vector3(644.25, 0, -92.5),
+])
+const southBoundary = new CatmullRomCurve3([
+  new Vector3(644.10, 0, -87.45),
   new Vector3(643.8, 0, -83),
   new Vector3(642.6, 0, -75.8),
   new Vector3(640.4, 0, -69.2),
@@ -341,6 +343,7 @@ const boundary = new CatmullRomCurve3([
 ])
 const cutStone: BufferGeometry[] = [],
   concrete: BufferGeometry[] = []
+for (const boundary of [northBoundary,southBoundary]) {
 const wallPanels = Math.ceil(boundary.getLength() / 5.1)
 for (let i = 0; i <= wallPanels; i++) {
   const t = i / wallPanels,
@@ -377,6 +380,7 @@ for (let i = 0; i < wallPanels; i++) {
     )
   }
 }
+}
 const boundaryBody = mergeGeometries(concrete),
   caps = mergeGeometries(cutStone)
 
@@ -399,6 +403,7 @@ export function TrackApartmentRoad() {
         <CampusSurface id="concrete_pavement" color="#999b8c" repeat={[0.65, 0.65]} />
       </mesh>
       <WasteTransferStation />
+      <DormNorthReturn />
       <SiteKit kit={site} />
     </group>
   )

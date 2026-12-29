@@ -1,3 +1,7 @@
+import { upperShops, tower, terrace } from '../../../config/marketPlan'
+import { boxGroundModules, type GroundModule } from '../../../config/boxGroundFacadePlan'
+import { BoxPlazaStructure } from './BoxPlazaStructure'
+import { BoxPlazaUpperDetail } from './BoxPlazaUpperDetail'
 import { MarketWalk } from './MarketWalk'
 import { PodocarpusRoundabout } from './PodocarpusRoundabout'
 import { BoxPlazaCraft } from './BoxPlazaCraft'
@@ -11,7 +15,10 @@ function buildBoxPlazaGeometry() {
   // Raised granite plaza (x=207.25..255.15, z=-169..-105.4) with SE corner cleanly carved
   // around the circular roundabout outer curb (center=[260,-100], r=14.32).
   const s = new THREE.Shape()
-  s.moveTo(207.25, 169) // -z = 169
+  // Keep the lower tricycle parking and its paint clear of the raised plinth.
+  s.moveTo(207.25, 150.2)
+  s.lineTo(221.6, 150.2)
+  s.lineTo(221.6, 169)
   s.lineTo(255.15, 169)
   // East edge down to roundabout north opening (r=14.32 at x=255.15 -> z=-113.48)
   const r = 14.32
@@ -65,17 +72,135 @@ const eastLawnTurfGeo = buildRoundedLawnGeometry(244.8, -160.2, 10.95, 7.75, 1.3
 const CONTAINER_DARK = '#4d3b31'
 const CONTAINER_CHARCOAL = '#363a40'
 const CONTAINER_WHITE = '#eceae2'
-const CONTAINER_RED = '#be3027'
-const CONTAINER_ORANGE = '#de7137'
-const FASCIA_RED = '#72312c'
-const RAIL_YELLOW = '#deb934'
-import { shopDeck, westPods } from '../../../config/marketPlan'
+// Folded steel webs share one vertex-coloured mesh. Each fold has two
+// inclined faces and a crown, with a flat trough between adjacent folds.
+class ContainerSkins {
+  positions: number[] = []
+  colors: number[] = []
+  panel(x: number, y: number, z: number, width: number, h: number, depth: number, paint: string, horizontal: boolean, omitXSide = 0) {
+    const color = new THREE.Color(paint)
+    for (const end of [false, true]) for (const side of [-1, 1]) {
+      if (end && side === omitXSide) continue
+      const span = (end ? depth : width) - 0.2
+      const len = horizontal ? h - 0.2 : span
+      const count = Math.round(len / (horizontal ? 0.34 : 0.245))
+      const vertex = (u: number, v: number, offset: number) => {
+        const along = horizontal ? v * span : u
+        const up = horizontal ? u : v * (h - 0.2)
+        const out = side * ((end ? width : depth) / 2 + offset)
+        this.positions.push(x + (end ? out : along), y + up, z + (end ? along : out))
+        this.colors.push(color.r, color.g, color.b)
+      }
+      const pitch = len / count
+      const folds = [[0, 0.003], [0.19, 0.044], [0.52, 0.044], [0.71, 0.003], [1, 0.003]]
+      for (let i = 0; i < count; i++) for (let j = 1; j < folds.length; j++) {
+        const [lo, d0] = folds[j - 1], [hi, d1] = folds[j]
+        const left = (i + lo) * pitch - len / 2, right = (i + hi) * pitch - len / 2
+        const v = (horizontal === end ? side : -side) / 2
+        vertex(left, -v, d0); vertex(right, -v, d1); vertex(right, v, d1)
+        vertex(left, -v, d0); vertex(right, v, d1); vertex(left, v, d0)
+      }
+    }
+  }
+  geometry() {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
+    this.positions = []
+    this.colors = []
+    geo.computeVertexNormals()
+    return geo
+  }
+}
 
-/**
- * Adds a corrugated shipping container module with vertical steel ribs and framed storefront glazing.
- */
+type GroundPane = { x: number; y: number; z: number; w: number; h: number; dir: -1 | 1; color: string; opacity: number }
+type GroundSign = { x: number; y: number; z: number; dir: -1 | 1; text: string; size: number; width: number; color: string }
+class PlazaKit extends Kit {
+  skins = new ContainerSkins()
+  groundPanes: GroundPane[] = []
+  groundSigns: GroundSign[] = []
+}
+function addGroundStorefront(k: PlazaKit, m: GroundModule) {
+  const dir = m.dir, face = dir === 1 ? m.x1 : m.x0
+  const floor = m.floor, top = m.base + m.h, head = 3.08
+  const charcoal = '#373633', corner = '#7a6655', gold = '#d7af26'
+  const front = (a: number, b: number, lo: number, hi: number, color: string, depth=.115, offset=0) => {
+    if (b > a && hi > lo) k.steel.push([face + dir * offset, (lo + hi) / 2, (a + b) / 2, depth, hi-lo, b-a, color])
+  }
+  const blind = (a: number, b: number) => {
+    front(a,b,m.base,head,m.paint,.135,-.035)
+    for(let z=a+.09;z<b-.025;z+=.19) front(z-.032,z+.032,floor+.05,head-.045,corner,.045,.055)
+  }
+  const jamb = (z: number) => {
+    front(z-.066,z+.066,floor,head,charcoal,.14,.027)
+    front(z-.018,z+.018,floor+.03,head-.025,gold,.032,.108)
+  }
+  const glass = (a: number,b: number,rental=false) => {
+    if(b-a<.10)return
+    const h=head-floor-.12, z=(a+b)/2
+    k.groundPanes.push({x:face+dir*.073,y:floor+.06+h/2,z,w:b-a-.075,h,dir,
+      color:rental?'#8b8274':'#91aaa8',opacity:rental?.61:.35})
+    k.solid([face+dir*.073,z,.032,b-a-.075],floor+.06,h)
+    jamb(z)
+    for(const v of [z-.11,z+.11]) k.cylinders.push([face+dir*.132,floor+1.05,v,.036,.54,.036,'#b7b5ab'])
+    // A pale slim bottom rail and the real yellow sill frame.
+    front(a,b,floor+.045,floor+.10,gold,.06,.112)
+  }
+  let end=m.z0
+  for(const b of m.bays){
+    blind(end,b.a)
+    jamb(b.a);jamb(b.b)
+    front(b.a,b.b,head-.035,head+.055,charcoal,.15,.025)
+    front(b.a,b.b,floor-.018,floor+.022,gold,.092,.082)
+    if(b.kind==='closed')glass(b.a+.055,b.b-.055,b.title==='旺铺招租')
+    if(b.kind==='display'){
+      const split=b.openFrom??b.b-1
+      glass(b.a+.055,split-.055);jamb(split)
+    }
+    if(b.kind==='poster'){
+      // 18–24s red menu boards are real panels beneath the service window,
+      // not full-height opaque cubes. The adjacent door stays open.
+      front(b.a+.06,b.b-.06,floor+.06,floor+1.27,'#b82a22',.105,.072)
+      front(b.a+.10,b.b-.10,floor+.10,floor+.15,'#e1b52a',.028,.134)
+      const c=(b.a+b.b)/2
+      k.groundSigns.push({x:face+dir*.137,y:floor+.92,z:c,dir,text:'香辣拌',size:.43,width:b.b-b.a-.32,color:'#fff4de'})
+      for(let i=0;i<3;i++){
+        const z=c+(i-1)*.64
+        k.boxes.push([face+dir*.137,floor+.39,z,.013,.36,.43,['#c18a40','#9c4f32','#78864d'][i]])
+      }
+    }
+    if(b.title){
+      const z=(b.a+b.b)/2, color=b.sign??charcoal
+      front(b.a,b.b,3.16,3.57,color,.18,.045)
+      front(b.a,b.b,3.15,3.18,'#efe6d4',.032,.145)
+      front(b.a,b.b,3.56,3.59,'#e0d1aa',.032,.145)
+      k.groundSigns.push({x:face+dir*.152,y:b.subtitle?3.39:3.37,z,dir,text:b.title,size:b.subtitle?.235:.27,width:b.b-b.a-.16,color:'#ffedd7'})
+      if(b.subtitle)k.groundSigns.push({x:face+dir*.152,y:3.23,z,dir,text:b.subtitle,size:.105,width:b.b-b.a-.22,color:'#e9e5da'})
+    } else front(b.a,b.b,3.15,3.54,m.paint,.13,.014)
+    end=b.b
+  }
+  blind(end,m.z1)
+  front(m.z0,m.z1,head+.03,3.14,charcoal,.17,.024)
+  front(m.z0,m.z1,3.59,top-.045,m.paint,.14,-.022)
+  front(m.z0,m.z1,top-.12,top,charcoal,.18,.02)
+  // 17.2–31.8s narrow black posts and visible drain boots at the module corners.
+  for(const z of [m.z0+.075,m.z1-.075]){
+    k.slab([face-dir*.035,z,.32,.31],'#b4aca1',floor+.045,.12)
+    k.cylinders.push([face+dir*.10,(floor+top)/2,z,.055,top-floor,.055,'#292a2b'])
+    k.boxes.push([face+dir*.13,floor+.075,z,.14,.14,.085,'#c1bbb0'])
+  }
+  // Visible inner cream wall and soffit behind the open food-shop front.
+  // An estimated shallow preparation room is separated from the rest of the container;
+  // no obstruction is inserted in a doorway or the covered public passage.
+  const depth=3.55, midZ=(m.z0+m.z1)/2, span=m.z1-m.z0-.24
+  k.walls.push([face-dir*depth,(floor+3.05)/2,midZ,.115,3.05-floor,span,'#d9d1c2'])
+  k.boxes.push([face-dir*depth/2,3.085,midZ,depth,.10,span,'#dfd7c9'])
+  for(let z=m.z0+.72;z<m.z1-.25;z+=1.65)
+    k.lit.push([face-dir*1.75,3.018,z,1.94,.038,.075,'#fff2cf'])
+}
+
 function addCorrugatedBox(
-  kit: Kit,
+  kit: PlazaKit,
   x: number,
   yBottom: number,
   z: number,
@@ -88,16 +213,33 @@ function addCorrugatedBox(
   night = false,
   signColor?: string,
   detailedRoof = false,
+  ground?: GroundModule,
 ) {
-  kit.steel.push([x, yBottom + h / 2, z, w, h, d, color])
-  const step = 0.238
-  for (let u = -w / 2 + 0.4; u <= w / 2 - 0.4; u += step) {
-    kit.steel.push([x + u, yBottom + h / 2, z + d / 2 + 0.03, 0.073, h - 0.14, 0.034, ribColor])
-    kit.steel.push([x + u, yBottom + h / 2, z - d / 2 - 0.03, 0.073, h - 0.14, 0.034, ribColor])
+  if (ground) {
+    const t=.14, back=ground.dir===1 ? ground.x0 : ground.x1
+    kit.walls.push([back+ground.dir*t/2,yBottom+h/2,z,t,h,d,color])
+    for(const sign of [-1,1]) kit.walls.push([x,yBottom+h/2,z+sign*(d-t)/2,w,h,t,color])
+    kit.slab([x,z,w,d], '#4b433c', yBottom+h, .16)
+    kit.pave([x,z,w,d], '#a9a29a', ground.floor, Math.max(.08,ground.floor-yBottom))
+  } else {
+    kit.steel.push([x, yBottom + h / 2, z, w, h, d, color])
   }
-  for (let v = -d / 2 + 0.4; v <= d / 2 - 0.4; v += step) {
-    kit.steel.push([x + w / 2 + 0.03, yBottom + h / 2, z + v, 0.034, h - 0.14, 0.073, ribColor])
-    kit.steel.push([x - w / 2 - 0.03, yBottom + h / 2, z + v, 0.034, h - 0.14, 0.073, ribColor])
+  const verticalTower = h > 10
+  kit.skins.panel(x, yBottom + h / 2, z, w, h, d, color, verticalTower, ground?.dir??0)
+  for (const side of [-1, 1]) {
+    for (const level of [yBottom + 0.06, yBottom + h - 0.06]) {
+      kit.steel.push([x, level, z + side * d / 2, w, 0.115, 0.118, ribColor])
+      kit.steel.push([x + side * w / 2, level, z, 0.118, 0.115, d, ribColor])
+    }
+    for (const dir of [-1, 1]) {
+      const px = x + side * (w / 2 - 0.04), pz = z + dir * (d / 2 - 0.04)
+      kit.steel.push([px, yBottom + h / 2, pz, 0.193, h, 0.193, ribColor])
+      for (const cy of [yBottom + 0.095, yBottom + h - 0.095]) {
+        kit.metal.push([px, cy, pz, 0.216, 0.19, 0.216, '#736c61'])
+        kit.boxes.push([px + side * 0.11, cy, pz, 0.01, 0.071, 0.096, '#251f1b'])
+        kit.boxes.push([px, cy, pz + dir * 0.11, 0.096, 0.071, 0.01, '#251f1b'])
+      }
+    }
   }
   if (detailedRoof) {
     const roofY = yBottom + h
@@ -164,210 +306,58 @@ function addCorrugatedBox(
         kit.boxes.push([x, yBottom + h * 0.85, z + sz * (d / 2 + 0.09), w * 0.88, h * 0.18, 0.08, signColor])
     }
   }
+  if (ground) addGroundStorefront(kit, ground)
 }
 
-/**
- * Adds bright yellow safety guardrail + mesh posts around a 2F balcony edge.
- */
-function addYellowTerraceRail(kit: Kit, x0: number, z0: number, x1: number, z1: number, yBase: number) {
-  const h = 1.15
-  const cx = (x0 + x1) / 2
-  const cz = (z0 + z1) / 2
-  const lenX = Math.abs(x1 - x0)
-  const lenZ = Math.abs(z1 - z0)
-  const run = Math.max(lenX, lenZ),
-    count = Math.ceil(run / 0.14)
-  for (let i = 0; i <= 8; i++) {
-    const bar = i === 0 || i === 8 ? 0.054 : 0.013
-    kit.steel.push([
-      cx,
-      yBase + 0.075 + ((h - 0.075) * i) / 8,
-      cz,
-      lenX || bar,
-      bar,
-      lenZ || bar,
-      RAIL_YELLOW,
-    ])
-  }
-  for (let i = 0; i <= count; i++) {
-    const bar = i % 14 === 0 || i === count ? 0.057 : 0.014
-    kit.steel.push([
-      x0 + (lenX * i) / count,
-      yBase + h / 2,
-      z0 + (lenZ * i) / count,
-      bar,
-      h,
-      bar,
-      RAIL_YELLOW,
-    ])
-  }
-}
-
-/**
- * Builds the OPEN-AIR 1:1 BOX PLAZA (梦立方广场) shipping container street market &
- * Podocarpus Roundabout (罗汉松环路) matched to 梦立方广场-集装箱/, 罗汉松环路/, and sat03/ortho16:
- * - Discrete 1F container pods separated by a wide E-W open breezeway (z = -132.5..-124.5)
- *   and N-S inner market street (x = 220..228.5), open to the sky in the center!
- * - Elevated 2F sky-bridge walkways (red fascia + yellow mesh railings) linking the pods.
- */
-function buildBoxPlazaAndRoundaboutKit(night: boolean) {
-  const k = new Kit()
+export function buildBoxPlazaAndRoundaboutKit(night: boolean) {
+  const k = new PlazaKit()
   // Use crisp architectural glass shader (not overexposed 128px ShopGlass cube-map that blows out to white/black!)
 
   // 1. Southeast 3-story vertical dark-brown container tower facing roundabout (expanded proud landmark)
-  addCorrugatedBox(k, 236.8, 0.14, -116.5, 5.8, 11.4, 6.0, CONTAINER_DARK, '#352821', [], night, undefined, true)
+  addCorrugatedBox(k, tower[0], 0.14, tower[1], tower[2], 11.4, tower[3], CONTAINER_DARK, '#352821', [], night, undefined, true)
   k.boxes.push([236.8, 10.2, -113.42, 4.0, 1.65, 0.12, '#cbb042'])
   k.boxes.push([236.8, 10.2, -113.38, 3.6, 1.35, 0.1, night ? '#ffe399' : '#2f4556'])
   k.boxes.push([239.75, 10.2, -116.5, 0.12, 1.65, 4.2, '#cbb042'])
   k.boxes.push([239.86, 10.2, -116.5, 0.1, 1.35, 3.8, night ? '#ffe399' : '#2f4556'])
 
-  // 2. Ground-Floor Container Pods (true 10.4 m wide central E-W breezeway z = -133.15..-124.45 matching sitePlan & Real Photo!)
-  // SE Pod (z = -124.45..-119.55): dark brown retail container (湘西姑娘泡菜 / 视康眼镜 / NO YEYE NO TEA 爷爷不泡茶)
-  addCorrugatedBox(
-    k,
-    236.2,
-    0.14,
-    -122.0,
-    7.8,
-    3.8,
-    4.9,
-    CONTAINER_DARK,
-    '#352821',
-    ['east'],
-    night,
-    '#eceae2',
-  )
-
-  // NE Pod (z = -145.5..-133.15, pulled well clear of Red-Brick Arch Corridor at z = -151.6!)
-  addCorrugatedBox(
-    k,
-    236.5,
-    0.14,
-    -135.2,
-    7.6,
-    3.8,
-    4.1,
-    CONTAINER_ORANGE,
-    '#b85021',
-    ['south'],
-    night,
-    '#e64d2e',
-  )
-  addCorrugatedBox(
-    k,
-    236.5,
-    0.14,
-    -139.4,
-    7.6,
-    3.8,
-    4.1,
-    CONTAINER_RED,
-    '#8c1f19',
-    ['east'],
-    night,
-    '#e83d2c',
-  )
-  addCorrugatedBox(
-    k,
-    236.5,
-    0.14,
-    -143.5,
-    7.6,
-    3.8,
-    4.0,
-    CONTAINER_DARK,
-    '#352821',
-    ['east', 'north'],
-    night,
-    '#e2dfd5',
-  )
-
-  // SW Pod (x = 209..219, z = -123..-114): facing x=204 walkway & Shuangzhi Ave (果叔 / 一只酸奶牛 / 巨美)
-  addCorrugatedBox(
-    k,
-    214.0,
-    shopDeck,
-    -118.2,
-    9.6,
-    3.48,
-    7.0,
-    CONTAINER_DARK,
-    '#352821',
-    ['south', 'west', 'east'],
-    night,
-  )
-
-  // NW Pod (x = 209..219, z = -145.5..-133.5): south face hosts "盒子超市", north edge cleanly stops at z = -145.5!
-  addCorrugatedBox(
-    k,
-    214.0,
-    shopDeck,
-    -136.5,
-    9.6,
-    3.48,
-    6.0,
-    CONTAINER_CHARCOAL,
-    '#25282c',
-    ['west', 'east'],
-    night,
-  )
-  addCorrugatedBox(
-    k,
-    214.0,
-    shopDeck,
-    -142.5,
-    9.6,
-    3.48,
-    6.0,
-    CONTAINER_DARK,
-    '#352821',
-    ['west', 'east'],
-    night,
-  )
-  // Video B 00:25: 1F NW north service container annex enclosing the north doors & slab cleanly to z = -147.65!
-  addCorrugatedBox(
-    k,
-    214.0,
-    shopDeck,
-    -146.55,
-    9.6,
-    3.48,
-    2.2,
-    CONTAINER_DARK,
-    '#352821',
-    [],
-    night,
-    undefined,
-    true,
-  )
-
-  // 3. Complete Elevated 2F Continuous Gallery & Sky-Bridges (flush east edge x = 240.8 matching Real Photo — no dark deep cave!)
-  // East 2F deck (x = 231.6..240.8, z = -145.5..-113.5, top y = 4.14 m)
-  k.slab([236.2, -129.5, 9.2, 32.0], '#343a42', 4.04, 0.36)
-  k.slab([236.2, -129.5, 9.0, 31.8], '#6e6860', 4.12, 0.1)
-  for (const pz of [-120.0, -124.45, -133.15, -139.2, -145.0]) {
-    k.boxes.push([240.58, 2.05, pz, 0.2, 3.85, 0.2, '#2d3238'])
+  // Ground floor uses real shells and openings from the surveyed corridor;
+  // keep the outer wall/roof and all upper-storey positions fixed.
+  for (const m of boxGroundModules) {
+    addCorrugatedBox(k,(m.x0+m.x1)/2,m.base,(m.z0+m.z1)/2,m.x1-m.x0,m.h,m.z1-m.z0,
+      m.paint,'#37312c',m.exteriorGlass??[],night,undefined,m.roofDetail??false,m)
   }
-  // West 2F deck (x = 209.0..220.4, z = -145.5..-114.5, top y = 4.14 m) & South bridge
-  k.slab([214.7, -130.0, 11.4, 31.0], '#5c534a', 4.12, 0.28)
-  k.boxes.push([226.0, 3.98, -116.5, 6.6, 0.32, 13.6, FASCIA_RED, Math.PI / 2, 0])
+  for (const pz of [-120, -124.45, -133.15, -139.2, -145])
+    k.steel.push([240.58, 2.05, pz, 0.2, 3.85, 0.2, '#2d3238'])
 
-  // Complete 2F Containers (NE 汀汀美业 + SE luckin coffee + NW studio + SW 2F corner studio, all inside z = -145.2!)
-  addCorrugatedBox(k, 236.4, 4.14, -139.0, 7.2, 3.4, 12.2, CONTAINER_DARK, '#352821', ['east', 'west'], night, undefined, true)
-  addCorrugatedBox(k, 234.4, 4.14, -122.0, 5.8, 3.35, 6.2, CONTAINER_WHITE, '#c7c4ba', ['south', 'east'], night, undefined, true)
-  k.boxes.push([237.9, 6.3, -122.0, 5.4, 0.2, 1.4, '#2258a8', Math.PI / 2, 0.35])
-  k.boxes.push([234.4, 6.3, -118.2, 4.8, 0.2, 1.4, '#2258a8', 0, 0.35])
-  addCorrugatedBox(k, 214.4, 4.14, -138.8, 6.8, 3.35, 10.2, CONTAINER_DARK, '#352821', ['east', 'west'], night, undefined, true)
-  // 2F SW corner container studio above "果叔 / 一只酸奶牛" completing the 2F skyline (Photo 2 & 3!)
-  addCorrugatedBox(k, 213.6, 4.14, -118.8, 7.4, 3.15, 5.4, CONTAINER_CHARCOAL, '#25282c', ['east', 'south', 'west'], night, undefined, true)
+  // Recess the upper shops to leave a continuous west and south terrace.
+  upperShops.forEach(([x, z, w, d], i) => {
+    const coffee = i === 3
+    const h = [3.35, 3.15, 3.2, 3.35, 3.4][i]
+    addCorrugatedBox(k, x, terrace.y, z, w, h, d,
+      coffee ? CONTAINER_WHITE : i === 1 ? CONTAINER_CHARCOAL : CONTAINER_DARK,
+      coffee ? '#b0b4b1' : '#352821',
+      i === 2 ? ['north', 'south'] : coffee ? ['south'] : ['east', 'west'], night, undefined, true)
+    // Rain hoods, suspension rods, full-height glass doors and pulls.
+    const alongX = i === 2
+    const sx = alongX ? 0 : i === 3 ? 1 : -1, sz = alongX ? 1 : 0
+    const px = x + sx * w / 2, pz = z + sz * d / 2
+    const span = (alongX ? w : d) * 0.86
+    k.steel.push([px + sx * 0.46, 6.97, pz + sz * 0.46,
+      alongX ? span : 0.97, 0.062, alongX ? 0.97 : span, '#403d39', 0, sz * 0.08, -sx * 0.08])
+    for (const sign of [-1, 1]) {
+      const u = sign * (span / 2 - 0.28)
+      k.cylinders.push([px + sx * 0.45 + sz * u, 7.12, pz + sz * 0.45 + sx * u,
+        0.028, 0.82, 0.028, '#343030', 0, -sz * 1.08, sx * 1.08])
+    }
+    // The filmed east side of the white-blue coffee pod is a closed wall.
+    if (!coffee) {
+      k.steel.push([px + sx * 0.16, 5.37, pz + sz * 0.16, alongX ? 1.22 : 0.075, 2.46, alongX ? 0.075 : 1.22, '#292628'])
+      k.glass.push([px + sx * 0.21, 5.37, pz + sz * 0.21, alongX ? 1.07 : 0.04, 2.3, alongX ? 0.04 : 1.07, '#344852'])
+      k.cylinders.push([px + sx * 0.265 + sz * 0.42, 5.22, pz + sz * 0.265 + sx * 0.42, 0.035, 0.51, 0.035, '#c3c5bd'])
+    }
+  })
+  k.steel.push([237.84, 6.89, -122, 0.98, 0.09, 5.4, '#2258a8', 0, 0, -0.08])
 
-  // Continuous bright yellow mesh terrace guardrails along ALL 2F perimeter & stairwell edges (z = -145.5..-113.3)
-  addYellowTerraceRail(k, 240.75, -145.5, 240.75, -119.5, 4.14)
-  addYellowTerraceRail(k, 219.2, -113.3, 232.8, -113.3, 4.14)
-  addYellowTerraceRail(k, 209.0, -145.5, 240.75, -145.5, 4.14)
-  addYellowTerraceRail(k, 209.0, -145.5, 209.0, -115.5, 4.14)
-  addYellowTerraceRail(k, 231.6, -130.1, 231.6, -127.1, 4.14)
-  for (const [a, b] of westPods) k.slab([214, (a + b) / 2, 9.6, b - a], '#79736a', shopDeck, shopDeck)
   for (const [z, color] of [
     [-144.4, '#352d29'],
     [-140.9, '#ac2928'],
@@ -380,7 +370,8 @@ function buildBoxPlazaAndRoundaboutKit(night: boolean) {
     for (const u of [-1.58, -0.54, 0.54, 1.58]) k.boxes.push([209, 1.79, z + u, 0.14, 2.34, 0.069, '#242628'])
     k.glass.push([209.06, 1.78, z, 0.065, 2.28, 3.16, '#294048'])
   }
-  for (const x of [210.4, 214.1]) {
+  for (const x of [210.4, 214.1, 217.6]) {
+    k.steel.push([x, 3.33, -148.01, 1.64, 0.072, 0.76, '#443c35', 0, -0.09])
     k.boxes.push([x, 1.85, -147.73, 1.27, 2.46, 0.08, '#171b1d'])
     k.glass.push([x, 1.82, -147.79, 1.17, 2.33, 0.073, '#203336'])
     k.boxes.push([x + 0.44, 1.73, -147.85, 0.14, 0.04, 0.06, '#c4c5bb'])
@@ -391,12 +382,16 @@ function buildBoxPlazaAndRoundaboutKit(night: boolean) {
     for (const dir of [-1, 1]) k.boxes.push([208.87, 1.64, z + dir * 0.65, 0.062, 0.47, 0.033, '#adb1b1'])
     k.boxes.push([208.88, 2.58, z, 0.06, 0.08, 3.26, '#25292a'])
   }
+  // Off-white service shutter, dark slot window and yellow sill at the head of the stairs.
+  k.steel.push([208.99, 1.22, -146.63, 0.12, 0.52, 1.57, '#e5e1d7'])
+  k.glass.push([208.98, 1.57, -146.63, 0.1, 0.23, 1.57, '#323334'])
+  k.steel.push([208.89, 0.917, -146.63, 0.09, 0.04, 1.57, '#e4ba29'])
   for (let i = 0; i < 3; i++) {
-    k.boxes.push([208.76, 1.04, -145.94 + i * 0.42, 0.51, 0.85, 0.395, '#c3c5bf'])
-    k.boxes.push([208.49, 1.26, -145.94 + i * 0.42, 0.04, 0.086, 0.23, '#2b3337'])
+    k.boxes.push([208.76, 1.305, -145.94 + i * 0.42, 0.51, 0.85, 0.395, '#c3c5bf'])
+    k.boxes.push([208.49, 1.52, -145.94 + i * 0.42, 0.04, 0.086, 0.23, '#2b3337'])
   }
 
-  // (Removed duplicate rail call — all 2F guardrails placed cleanly above!)
+
 
   // 4. East & North Granite Plaza Props (Video B 00:10–00:14: rounded-corner manicured lawn + organic dwarf-bamboo hedge)
   // Organic varied overlapping dwarf-bamboo tufts framing the rounded-corner east lawn (no rigid square soldier-balls!)
@@ -435,15 +430,27 @@ function buildBoxPlazaAndRoundaboutKit(night: boolean) {
   k.boxes.push([226.95, 0.175, -105.4, 39.4, 0.14, 0.24, '#8f9498'])
   k.boxes.push([226.95, 0.245, -105.4, 39.4, 0.03, 0.28, '#c4c7c4'])
 
-  return k
+  return { kit: k, skins: k.skins.geometry(), panes:k.groundPanes, groundSigns:k.groundSigns }
 }
 
 export function BoxPlazaCompound({ night }: { night: boolean }) {
-  const kit = useMemo(() => buildBoxPlazaAndRoundaboutKit(night), [night])
+  const { kit, skins, panes, groundSigns } = useMemo(() => buildBoxPlazaAndRoundaboutKit(night), [night])
 
   return (
     <group>
       <SiteKit kit={kit} />
+      <mesh geometry={skins} castShadow receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.54} metalness={0.33} />
+      </mesh>
+      {panes.map((p,i)=><mesh key={`ground-glass-${i}`} position={[p.x,p.y,p.z]} rotation={[0,p.dir*Math.PI/2,0]}>
+        <planeGeometry args={[p.w,p.h]} />
+        <meshPhysicalMaterial color={p.color} transparent opacity={p.opacity} roughness={.17}
+          metalness={.02} clearcoat={.72} envMapIntensity={.75} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>)}
+      {groundSigns.map((p,i)=><CampusSign key={`ground-sign-${i}`} position={[p.x,p.y,p.z]} rotation={[0,p.dir*Math.PI/2,0]}
+        fontSize={p.size} maxWidth={p.width} color={p.color}>{p.text}</CampusSign>)}
+      <BoxPlazaStructure night={night} />
+      <BoxPlazaUpperDetail />
       <BoxPlazaCraft night={night} />
       <PodocarpusRoundabout night={night} />
       <MarketWalk />

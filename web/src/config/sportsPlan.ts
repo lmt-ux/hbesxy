@@ -1,4 +1,6 @@
+import { southStair, standHeight, standWalls, shelterZ } from './standPlan'
 import { local } from './planScale'
+import { southCourtEnd,southCourtEast,southBadmintonNorth,southCourtTransitionBarriers,southJunctionBarriers,southCourtWalk } from './southCourtPlan'
 import { arcadeY, plateau } from './axisLevels'
 import { bankY, courtBank, onCourtBank, northFenceZ, northWallZ } from './northCurve'
 import { residenceGrade } from './residenceGrade'
@@ -33,14 +35,12 @@ export const courtBenches: Footprint[] = [
   [505.4, -79.36, 1.85, 0.36],
   [519.7, -51.88, 1.85, 0.36],
 ]
-export const southCourts: Point[] = [81, 108].flatMap((z) =>
-  [507, 522, 537].map((x): Point => [x, z]),
-)
+export const southCourts: Point[] = [[499.6,70.7],[514.0,70.7],[528.4,70.7],[508.5,96.5],[524,96.5],[539,96.5]]
 export const tennis: Point[] = [
   [559, 95],
   [575, 95],
 ]
-export const badminton: Point[] = [41, 54].flatMap((z) =>
+export const badminton: Point[] = [40.1, 51.8].flatMap((z) =>
   [503.7, 511.4].map((x): Point => [x, z]),
 )
 export const volley: Point[] = [
@@ -178,7 +178,7 @@ function curvedNorthFence(x0: number, x1: number, step = 3.15) {
   const segs: [number, number, number, number][] = []
   for (let x = x0; x < x1 - 0.08; x += step) {
     const nx = Math.min(x1, x + step)
-    const at=(p:number)=>p<=556?northFenceZ(p):eastDormFenceZ(p)
+    const at=(p:number)=>p<=550?northFenceZ(p):eastDormFenceZ(p)
     segs.push([x, at(x), nx, at(nx)])
   }
   return segs
@@ -218,27 +218,44 @@ export const fences: [number, number, number, number][] = [
   [498, -51, 521.8, -51],
   [521.8, northFenceZ(521.8), 521.8, -73],
   [521.8, -70, 521.8, -51],
-  [484, 35.0, 484, 120.9],
+  [484,35.0,484,58.6],
+  [484,58.6,484,southCourtEnd],
   [484, 35.0, 498.65, 35.0],
   // Perimeter chain-link fence enclosing the 4 south badminton courts (with north & south gate openings)
-  [498.65, 35.0, 502.2, 35.0],
-  [505.2, 35.0, 516.2, 35.0],
-  [516.2, 35.0, 516.2, 62.0],
-  [498.65, 62.0, 506.0, 62.0],
-  [509.0, 62.0, 516.2, 62.0],
-  [498.65, 35.0, 498.65, 62],
-  [498.65, 66, 498.65, 121.7],
-  [484, 121.7, 544.6, 121.7],
-  [544.6, 121.7, 544.6, 68.2],
+  [498.65,southBadmintonNorth,502.2,southBadmintonNorth],
+  [505.2,southBadmintonNorth,516.2,southBadmintonNorth],
+  [516.2,southBadmintonNorth,516.2,58.6],
+  [498.65,58.6,506.0,58.6],
+  [509.0,58.6,516.2,58.6],
+  [498.65,southBadmintonNorth,498.65,58.6],
+  [491.5,61,491.5,83.7],
+  [491.5,83.7,498.65,84.4],
+  [498.65,84.4,498.65,southCourtEnd],
+  [484,southCourtEnd,southCourtEast,southCourtEnd],
+  [southCourtEast,southCourtEnd,southCourtEast,68.2],
 ]
 export const sportsBarriers: Footprint[] = [
-  westStand,
+  ...standWalls,
+  ...southCourtTransitionBarriers,
+  ...southJunctionBarriers,
+  ...[-1, 1].flatMap((side): Footprint[] => [
+    [(entry.foot + entry.top) / 2, side * (entry.half + 0.22), entry.top - entry.foot, 0.5],
+    [northEntry.x + side * (northEntry.half + 0.22), (northEntry.top + northEntry.foot) / 2,
+      0.52, northEntry.top - northEntry.foot],
+    [northEntry.x + side * 4.5, -76, 0.08, 2.1],
+    [northEntry.x + side * (northEntry.half - 0.2), -77.12, 0.1, 0.1],
+  ]),
+  [534.7, -76.2, 0.88, 2.25],
+  [543.4, -79.4, 10.9, 0.05],
+  ...shelterZ.map((z): Footprint => [485.15, z, 0.79, 2.32]),
+  ...[-1, 1].map((s): Footprint => [(southStair.start + southStair.end) / 2,
+    southStair.z + s * (southStair.width / 2 + 0.2), southStair.end - southStair.start, 0.38]),
   eastHall,
   ...fences.flatMap(([x,z,u,v]):Footprint[]=>{
     // On the grass shoulder a long diagonal AABB can obstruct a large
     // wedge of the adjoining road, even with a correctly placed wire fence.
     const n=x>=556&&u<=606.01&&z<-65&&v<-65
-      ? Math.ceil(Math.hypot(u-x,v-z)/.45) : 1
+      ? Math.ceil(Math.hypot(u-x,v-z)/.45) : (z>80&&x===491.5&&u===498.65?Math.ceil(Math.hypot(u-x,v-z)/.45):1)
     return Array.from({length:n},(_,i)=>{
       const f=(i+.5)/n
       return [x+(u-x)*f,z+(v-z)*f,Math.abs(u-x)/n+.07,Math.abs(v-z)/n+.07]
@@ -337,11 +354,22 @@ export function sportsGrade(x:number,z:number) {
   if(onCourtBank(x)&&z>=courtBank.toe&&z<=courtBank.crest)
     return bankY(x,z)-.16-residenceGrade(x,z)
   const original=originalSportsGrade(x,z)
-  if(x<537||x>628||z<-93||z>-65) return original
+  if(x<537||x>639||z<-93||z>-65) return original
   const residence=residenceGrade(x,z)
   return eastDormTerrainY(x,z,original+residence)-residence
 }
 export function sportsWalk(x: number, z: number) {
+  const lower=southCourtWalk(x,z);if(lower!==undefined)return lower
+  // The retired high south apron never overrides the corrected road, gravel or wall foot.
+  if(x>=484&&x<=southCourtEast&&z>southCourtEnd&&z<=123.6)return undefined
+  const stand = standHeight(x, z)
+  if (stand !== undefined) return floor + stand
+  const s = southStair
+  if (Math.abs(z - s.z) <= s.width / 2 && x >= 480.3 && x < 493.2) {
+    if (x < s.start) return arcadeY + 0.04
+    if (x >= s.end) return floor
+    return southTread(Math.floor((x - s.start) / (s.end - s.start) * s.count))
+  }
   if (z > -70 && z <= standBank.fence && x >= bankWallX(z) && x <= standBank.curb)
     return x >= courtEdgeX(z) ? floor : bankHeight(x, z)
   if (onBank(x, z) && x >= bankWallX(z)) return bankHeight(x, z)
@@ -363,6 +391,11 @@ export function sportsWalk(x: number, z: number) {
       ((floor - arcadeY) * Math.ceil(((x - entry.foot) / (entry.top - entry.foot)) * entry.steps)) /
         entry.steps
     )
-  if (x >= 462 && x <= 612 && z >= (x>=556?eastDormFenceZ(x):northFenceZ(x)) && z <= 122 && sportsGrade(x, z) === entry.rise)
+  if (x >= 462 && x <= 612 && z >= (x>=550?eastDormFenceZ(x):northFenceZ(x)) && z <= 122 && sportsGrade(x, z) === entry.rise)
     return floor
+}
+
+export function southTread(i: number) {
+  const low = arcadeY + 0.04
+  return low + (floor - low) * (i + 1) / southStair.count
 }

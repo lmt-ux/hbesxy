@@ -3,6 +3,7 @@ import { gymPortal } from '../gymPortal'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { gym } from '../../../config/sitePlan'
+import { terrainService } from '../../../service/terrainService'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { PitchedRoof } from '../../../engine/components/PitchedRoof'
 
@@ -15,7 +16,7 @@ const limestone = '#e2ccad',
 const roofBaseY = 17.02,
   roofRun = 4.8,
   roofRise = 4.6
-function hall(night: boolean) {
+export function hall(night: boolean) {
   const k = new Kit(),
     glass = night ? '#f4d295' : '#416580'
   // Single unified paving apron across the level Gymnasium north/east/west terrace (stops at south wall z = 101.0
@@ -176,30 +177,146 @@ function hall(night: boolean) {
           k.boxes.push([x + i * 1.35, 13.42, back + 1.02, 0.95, 0.72, 0.22, '#4a3d38'])
           k.glass.push([x + i * 1.35, 13.42, back + 1.1, 0.75, 0.56, 0.08, glass])
         }
-        // Central ground-floor recessed dark-stone foyer & glazed double entrance doors extending cleanly down to the
-        // lower recessed south entrance courtyard (-0.9 m below terraceLift, video 3 00:09–00:12)
-        k.boxes.push([x, 1.85, back + 0.88, 11.6, 5.5, 0.36, '#483c36'])
-        k.slab([x, back + 1.02, 12.4, 0.95], trim, 5.05, 0.52)
-        for (const dx of [-3.4, 0, 3.4]) {
-          k.glass.push([x + dx, 1.4, back + 1.08, 2.6, 4.35, 0.12, night ? '#f4d295' : '#2a3e49'])
-          k.boxes.push([x + dx, 1.4, back + 1.14, 0.07, 4.35, 0.08, frame])
-          for (const px of [-1.3, 1.3]) k.boxes.push([x + dx + px, 1.85, back + 1.08, 0.72, 5.5, 0.55, '#4b3f39'])
+        // Video 9521d41d… 0.6–3.8 s: south entrance is a broad rectangular
+        // charcoal glazed opening in pale limestone, not three brown door
+        // bays beneath a red lintel. The raised grey aluminium vestibule
+        // sits in the middle of that opening. Keep the existing pavilion
+        // shell and north portal untouched. All new parts stop at z=103.02.
+        const sill=1.22-terraceLift, apertureW=6.82, apertureH=4.85
+        const baseZ=back+1.017, middleY=sill+apertureH/2
+        const stone=['#ded5bc','#e0d8c0','#dcd3b9','#d9d1b7']
+        const charcoal='#35434c', silver='#929da0'
+        // A dark setback bed beneath the separate panes prevents pale wall
+        // from leaking through the doors or a mullion gap.
+        k.boxes.push([x,middleY,baseZ,apertureW+.07,apertureH+.04,.055,'#28343a'])
+        const outerPane=night?'#d7bd8e':'#2e4147'
+        const cols=7,pw=apertureW/cols
+        const transomY=sill+2.94
+        for(let i=0;i<cols;i++){
+          const cx=x-apertureW/2+(i+.5)*pw
+          k.glass.push([cx,sill+1.47,baseZ+.042,pw-.065,2.90,.029,outerPane])
+          k.glass.push([cx,(transomY+sill+apertureH)/2,baseZ+.042,pw-.065,apertureH-2.98,.029,outerPane])
         }
+        for(let i=0;i<=cols;i++)
+          k.boxes.push([x-apertureW/2+i*pw,middleY,baseZ+.076,.052,apertureH,.058,charcoal])
+        for(const y of [sill+.025,transomY,sill+apertureH-.025])
+          k.boxes.push([x,y,baseZ+.079,apertureW,.053,.052,charcoal])
+        // Thin, individually-jointed pale limestone cladding at the
+        // entrance jambs and header, matching the stone panels in the clip.
+        const surroundZ=baseZ+.08,sideWidth=(12.8-apertureW)/2
+        for(const side of [-1,1]){
+          const jambX=x+side*(apertureW/2+sideWidth/2)
+          for(let row=0;row<6;row++){
+            for(let col=0;col<3;col++){
+              const u=jambX-sideWidth/2+(col+.5)*sideWidth/3
+              const vy=sill+(row+.5)*apertureH/6
+              k.boxes.push([u,vy,surroundZ,sideWidth/3-.010,apertureH/6-.011,.112,stone[(row*2+col+3)%stone.length]])
+            }
+          }
+        }
+        for(let col=0;col<10;col++){
+          const cx=x-6.4+(col+.5)*1.28
+          k.boxes.push([cx,sill+apertureH+.39,surroundZ,1.266,.768,.112,stone[col%4]])
+        }
+        // The metal portal has two substantial tapered-looking jambs and a
+        // low flat thin glazed hood (reference 0.6s). Door leaves are inset.
+        const vestW=4.75,doorH=2.84,doorY=sill+.025+doorH/2
+        const doorZ=back+1.72,postZ=back+1.91,roofZ=back+1.505
+        const topY=sill+.025+doorH
+        for(const side of [-1,1]){
+          const jx=x+side*(vestW/2-.117)
+          k.boxes.push([jx,sill+doorH/2,postZ,.234,doorH,.18,silver])
+          k.boxes.push([jx,sill+doorH/2,back+1.45,.234,doorH,.79,'#a0aaab'])
+          k.boxes.push([jx,sill+1.27,postZ+.095,.232,.018,.016,'#68787d'])
+          k.boxes.push([jx,topY-.06,postZ+.097,.24,.046,.018,'#c2c7c5'])
+        }
+        k.boxes.push([x,topY+.065,roofZ,vestW+.37,.13,1.018,'#98a3a7'])
+        k.glass.push([x,topY+.137,roofZ,vestW+.18,.028,.85,'#adbec3'])
+        k.boxes.push([x,topY+.055,back+1.998,vestW+.45,.102,.04,'#aeb8bb'])
+        // Four individually framed lower glass leaves, brushed-metal rails,
+        // horizontal frosted safety stripes and stainless pull handles.
+        const leafCount=4,inner=vestW-.54,leafW=inner/leafCount
+        for(let i=0;i<leafCount;i++){
+          const u=x-inner/2+(i+.5)*leafW
+          k.boxes.push([u,doorY,doorZ,leafW-.018,doorH-.035,.062,'#29373d'])
+          k.glass.push([u,doorY+.06,doorZ+.044,leafW-.14,doorH-.20,.035,night?'#d4b987':'#34474d'])
+          for(const side of [-1,1])k.boxes.push([u+side*(leafW/2-.037),doorY,doorZ+.073,.067,doorH-.025,.047,charcoal])
+          for(const y of [sill+.08,topY-.055,sill+1.38])
+            k.boxes.push([u,y,doorZ+.07,leafW-.045,.054,.044,charcoal])
+          for(let j=0;j<5;j++)
+            k.boxes.push([u,sill+.64+j*.086,doorZ+.068,leafW-.145,.027,.012,'#a4adae'])
+          k.boxes.push([u,sill+.13,doorZ+.066,leafW-.15,.16,.020,'#657477'])
+        }
+        for(const side of [-1,1]){
+          k.boxes.push([x+side*.14,sill+1.16,doorZ+.125,.041,.47,.051,'#c8cdcc'])
+          for(const y of [sill+.93,sill+1.39])
+            k.boxes.push([x+side*.14,y,doorZ+.10,.030,.045,.055,'#b1baba'])
+        }
+        k.boxes.push([x,sill+.012,back+1.66,vestW+.08,.025,.69,'#b5b5af'])
+        // Tiny white prohibition plaque on the west stone jamb (symbol only,
+        // the text under it is not legible in the supplied reference).
+        const plaqueX=x-apertureW/2-.66,plaqueY=sill+1.58,plaqueZ=surroundZ+.066
+        k.boxes.push([plaqueX,plaqueY,plaqueZ,.29,.38,.020,'#e9e9e2'])
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6
+          k.boxes.push([plaqueX+.077*Math.cos(a),plaqueY+.054+.077*Math.sin(a),plaqueZ+.014,
+            .044,.015,.009,'#a64d43',0,0,a+Math.PI/2])
+        }
+        k.boxes.push([plaqueX,plaqueY+.054,plaqueZ+.018,.159,.019,.010,'#a64d43',0,0,-.65])
+        k.boxes.push([plaqueX,plaqueY-.10,plaqueZ+.015,.21,.012,.008,'#6d7778'])
         // Flanking east & west wings: classical colonnade bays, dark 1F bases extending down to meet sloped south grade
         for (const side of [-1, 1] as const) {
           for (let b = 0; b < 3; b++) {
             const bx = x + side * (10.2 + b * 5.4)
-            // 1F dark-brown stone recess & glazed bays
-            k.boxes.push([bx, 1.85, back + 0.08, 4.6, 5.4, 0.34, '#4a3e38'])
-            k.glass.push([bx, 1.65, back + 0.26, 3.2, 4.4, 0.12, night ? '#f4d295' : '#2c414d'])
-            k.boxes.push([bx, 4.95, back + 0.38, 5.4, 0.52, 0.76, trim])
+            // The photographed east wing uses cooler charcoal granite
+            // cladding, slab seams and tall narrow glazed openings. Leave
+            // the western wing exactly as it was.
+            if(side===1){
+              const low=Math.min(sill,terrainService.getHeight(bx,back+.34)-terraceLift)-.11
+              const top=4.48,mid=(low+top)/2
+              k.boxes.push([bx,mid,back+.082,4.62,top-low,.33,'#54545a'])
+              const clearW=2.08,clearH=top-low-.28,cy=(top+low)/2-.03
+              k.glass.push([bx,cy,back+.278,clearW,clearH,.08,night?'#e3c18c':'#2e4047'])
+              for(const dx of [-clearW/2,clearW/2,0])k.boxes.push([bx+dx,cy,back+.335,.061,clearH,.064,'#414b50'])
+              for(const y of [low+.16,low+clearH*.53,top-.11])k.boxes.push([bx,y,back+.335,clearW+.06,.045,.052,'#414b50'])
+              // Lightly jointed granite flanking the dark window, visible
+              // from the camera's eastward pan at 2–4 s.
+              for(const dir of [-1,1]){
+                const px=bx+dir*1.72
+                for(let j=0;j<5;j++){
+                  const h=(top-low)/5
+                  k.boxes.push([px,low+(j+.5)*h,back+.27,1.21,h-.010,.08,
+                    ['#626066','#5b595f','#646269'][(j+b+4)%3]])
+                }
+              }
+            }else{
+              k.boxes.push([bx, 1.85, back + 0.08, 4.6, 5.4, 0.34, '#4a3e38'])
+              k.glass.push([bx, 1.65, back + 0.26, 3.2, 4.4, 0.12, night ? '#f4d295' : '#2c414d'])
+              k.boxes.push([bx, 4.95, back + 0.38, 5.4, 0.52, 0.76, trim])
+            }
             // Upper multi-pane windows framed between limestone pilasters
             k.glass.push([bx, 10.2, back + 0.18, 3.5, 8.6, 0.16, glass])
             for (const mx of [-0.95, 0, 0.95]) k.boxes.push([bx + mx, 10.2, back + 0.28, 0.08, 8.6, 0.1, frame])
             for (const my of [7.6, 10.2, 12.8]) k.boxes.push([bx, my, back + 0.28, 3.55, 0.1, 0.1, frame])
             k.boxes.push([bx, 9.6, back + 0.32, 5.4, 0.44, 0.52, trim])
-            // Tall limestone pilaster piers
-            k.boxes.push([bx + side * 2.65, 7.55, back + 0.36, 1.15, 16.7, 0.85, limestone])
+            // East wing lower stone is charcoal granite, with the pale
+            // upper pilaster beginning directly above the reddish fascia.
+            if(side===1){
+              const px=bx+2.65,low=Math.min(sill,terrainService.getHeight(px,back+.75)-terraceLift)-.11
+              const h=4.48-low
+              k.boxes.push([px,(low+4.48)/2,back+.36,1.15,h,.85,'#626066'])
+              for(let j=1;j<5;j++)k.boxes.push([px,low+j*h/5,back+.794,1.14,.010,.015,'#494b50'])
+              k.boxes.push([px,(4.48+15.90)/2,back+.36,1.15,15.90-4.48,.85,limestone])
+            }else k.boxes.push([bx + side * 2.65, 7.55, back + 0.36, 1.15, 16.7, 0.85, limestone])
+          }
+          // Continuous muted terracotta double cornice above the entire
+          // photographed east ground-floor opening, rather than isolated
+          // protruding strips between each pier.
+          if(side===1){
+            const from=x+6.4,to=x+23.7,c=(from+to)/2,len=to-from
+            k.boxes.push([c,4.67,back+.45,len,.40,.80,'#9f7168'])
+            k.boxes.push([c,4.91,back+.54,len+.14,.15,.96,'#b08478'])
+            k.boxes.push([c,4.55,back+.58,len+.10,.14,.98,'#9b6d62'])
           }
           // Outer corner pier with 4 tall vertical slit windows (video 3 00:04 & 00:12)
           const cx = x + side * 24.4

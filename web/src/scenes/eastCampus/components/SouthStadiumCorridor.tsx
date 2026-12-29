@@ -1,5 +1,13 @@
+import { southStair, shelterZ } from '../../../config/standPlan'
+import { southTread } from '../../../config/sportsPlan'
 import {
+  BoxGeometry,
   BufferGeometry,
+  Color,
+  DataTexture,
+  RepeatWrapping,
+  RGBAFormat,
+  SRGBColorSpace,
   CatmullRomCurve3,
   CylinderGeometry,
   DoubleSide,
@@ -10,9 +18,13 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { arcadeY } from '../../../config/axisLevels'
 import { floor } from '../../../config/sportsPlan'
+import { southCourtFloor, southCourtEnd as southCourtSouth, oldAxisSidewalkY } from '../../../config/southCourtPlan'
+import { gymSouthRoadCenter, gymSouthRoadNorth, gymSouthRoadSouth, gymSouthRoadSeam, gymSouthRoadEast, gymSouthRoadY, gymSouthWallZ, eastGravelNorth, eastGravelSouth, eastGravelWest, eastGravelEast, eastGravelY, eastGateApronWest, eastGateApronEast, gateApronY, gateApronNorth, gateApronSouth } from '../../../config/southCampusRoadPlan'
+export { eastGravelNorth, eastGravelSouth, eastGravelWest, eastGravelEast, eastGravelY } from '../../../config/southCampusRoadPlan'
+import { SouthCourtJunction } from './SouthCourtJunction'
 import type { Point } from '../../../config/sitePlan'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
-import { ParkedCars, type Vehicle } from '../../../engine/components/ParkedCar'
+import { ParkedCars } from '../../../engine/components/ParkedCar'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
 import { getRoundedBoxGeometry } from '../../../engine/schoolKit/geometry'
@@ -29,7 +41,7 @@ function norm(g: BufferGeometry): BufferGeometry {
   return out
 }
 
-function addCurb(points: Point[], width = 0.22, height = 0.15, lift = 0.105): BufferGeometry {
+function addCurb(points: Point[], width = 0.22, height = 0.15, lift = 0.105, deck?: (x:number,z:number)=>number): BufferGeometry {
   const pos: number[] = [],
     idx: number[] = []
   const half = width / 2,
@@ -48,9 +60,10 @@ function addCurb(points: Point[], width = 0.22, height = 0.15, lift = 0.105): Bu
     const len = Math.hypot(dx, dz) || 1
     const nx = -dz / len,
       nz = dx / len
-    const y0 = ground(x, z) + lift - 0.04
-    const y1 = ground(x, z) + lift + height - cham
-    const y2 = ground(x, z) + lift + height
+    const y = deck ? deck(x,z) : ground(x,z) + lift
+    const y0 = y - .04
+    const y1 = y + height - cham
+    const y2 = y + height
     rings.push([
       push(x - nx * half, y0, z - nz * half),
       push(x + nx * half, y0, z + nz * half),
@@ -105,215 +118,140 @@ function addQuad(
   target.push(norm(g))
 }
 
-// === 1. South Sidewalks (aligned cleanly to the existing x=477 -> z=135 road corridor) ===
-const eastSouthWalk = (() => {
-  const zs = Array.from({ length: 46 }, (_, i) => 35.4 + (91.6 * i) / 45)
-  const a: Point[] = zs.map((z) => [480.85, z])
-  const b: Point[] = zs.map((z) => [482.85, z])
-  // Smooth rounded corner apron wrapping neatly from x = 480.85 into the z = 131.0 north edge of the east concrete road
-  const corner: Point[] = [
-    [480.85, 127.0],
-    [481.05, 128.6],
-    [481.75, 129.9],
-    [482.95, 130.75],
-    [484.5, 131.05],
-    [486.2, 131.05],
-    [486.2, 123.8],
-    [482.85, 123.8],
-    [482.85, 127.0],
-  ]
-  return surface([strip(a, b), [corner]], (x, z) => roadY(x, z) + 0.135, 0.7)
-})()
+// === 1. Existing verified northward approach; B owns the new turn from z=100. ===
+const oldJoin=100
+const soft=(q:number)=>{const t=Math.max(0,Math.min(1,q));return t*t*(3-2*t)}
+const samples=(lo:number,hi:number,count:number)=>Array.from(new Set([
+  ...Array.from({length:count},(_,i)=>lo+(hi-lo)*i/(count-1)),
+  ...[57.8,58.6,59.4,97].filter(z=>z>lo&&z<hi),
+])).sort((a,b)=>a-b)
+const axisPoints=samples(35.4,oldJoin,52),westPoints=samples(25,oldJoin,54)
+const endBlend=(z:number)=>soft((z-97)/3)
+const oldEastInner=(z:number)=>480.85-.15*endBlend(z)
+const oldEastOuter=(z:number)=>482.85-.15*endBlend(z)
+const oldWestInner=(z:number)=>473.15+.15*endBlend(z)
+const oldWalkY=(x:number,z:number)=>z>=58.6?oldAxisSidewalkY(x,z):roadY(x,z)+.135
+export const eastSouthWalk = surface([
+  strip(axisPoints.map(z=>[oldEastInner(z),z]),axisPoints.map(z=>[oldEastOuter(z),z])),
+],oldWalkY,.4)
+export const westSouthWalk = surface([
+  strip(westPoints.map(z=>[470.55,z]),westPoints.map(z=>[oldWestInner(z),z])),
+],oldWalkY,.4)
 
-const westSouthWalk = (() => {
-  // Break cleanly at the z = 109 Gymnasium south road T-junction (z = 104.0 .. 114.0)
-  const zsA = Array.from({ length: 38 }, (_, i) => 25.0 + (79.0 * i) / 37)
-  const segA = strip(
-    zsA.map((z): Point => [470.55, z]),
-    zsA.map((z): Point => [473.15, z]),
-  )
-  const zsB = Array.from({ length: 12 }, (_, i) => 114.0 + (19.0 * i) / 11)
-  const segB = strip(
-    zsB.map((z): Point => [470.55, z]),
-    zsB.map((z): Point => [473.15, z]),
-  )
-  return surface([segA, segB], (x, z) => roadY(x, z) + 0.135, 0.75)
-})()
+// Keep the earlier planted slope, but where the lower courts replace the
+// former high pad, close the soil continuously to the new field boundary.
+const bedBlend=(z:number)=>soft((z-57.8)/1.6)
+const oldBedRight=(z:number)=>484.05-.05*bedBlend(z)
+const earthBedY=(x:number,z:number)=>{
+ const edge=soft((x-482.85)/Math.max(.01,oldBedRight(z)-482.85))
+ return ground(x,z)+.645*(1-bedBlend(z)*edge)+.01*bedBlend(z)
+}
+const bedPts=samples(35.6,oldJoin,50)
+const earthBedMesh=surface([
+  strip(bedPts.map(z=>[oldEastOuter(z),z]),bedPts.map(z=>[oldBedRight(z),z])),
+],earthBedY,.42)
 
-// === 2. Red-Brown Earth / Mulch Tree Bed Between Low Stepped Planter Wall & South Courts Wall (video 2 00:08–00:29) ===
-const earthBedMesh = (() => {
-  const zs = Array.from({ length: 44 }, (_, i) => 35.6 + (86.2 * i) / 43)
-  const a: Point[] = zs.map((z) => [482.85, z])
-  const b: Point[] = zs.map((z) => [484.05, z])
-  return surface([strip(a, b)], (x, z) => roadY(x, z) + 0.54, 0.75)
-})()
+// === 2. Video A 05–22.5 s: continuous straight lane and gravel apron. ===
+const rectangle=(a:number,b:number,n:number,z:number)=>strip([[a,n],[b,n]],[[a,z],[b,z]])
+export const eastConcretePlan = [
+  rectangle(gymSouthRoadSeam,500,gymSouthRoadNorth,gymSouthRoadSouth),
+  rectangle(500,gymSouthRoadEast,gymSouthRoadNorth,gymSouthRoadSouth),
+]
+export const eastGravelPlan = [
+  rectangle(eastGravelWest,500,eastGravelNorth,eastGravelSouth),
+  rectangle(500,eastGravelEast,eastGravelNorth,eastGravelSouth),
+]
+export const concreteEastRoad = mergeGeometries(eastConcretePlan.map(poly=>surface([poly],gymSouthRoadY,.45)))
+export const gravelParkingMesh = mergeGeometries(eastGravelPlan.map(poly=>surface([poly],eastGravelY,.40)))
+// A short grey apron visible behind the closed gate, then the natural
+// wooded hillside. The entire correction is confined to x545.5..553.
+const gateXs=Array.from({length:25},(_,i)=>eastGateApronWest+(eastGateApronEast-eastGateApronWest)*i/24)
+export const eastGateApronPlan=[strip(
+  gateXs.map((x):Point=>[x,gateApronNorth(x)]),
+  gateXs.map((x):Point=>[x,gateApronSouth(x)]),
+)]
+export const eastGateApronMesh=surface(eastGateApronPlan,gateApronY,.26)
 
-// === 3. Flat Crushed Light-Gray Gravel Parking Lot & Brushed Concrete East Road Aligned to z = 135 (video 2 00:31–00:35) ===
-// Note: sportsGrade drops cleanly behind the z = 122.0 south retaining wall by z = 123.6, so the entire
-// gravel lot (z = 123.6 .. 131.0) and concrete road (z = 131.0 .. 138.8) sit DEAD FLAT at 0 m!
-const gravelParkingMesh = (() => {
-  const poly = strip(
-    [
-      [485.8, 123.5],
-      [545.2, 123.5],
-    ],
-    [
-      [485.8, 131.1],
-      [545.2, 131.1],
-    ],
-  )
-  return surface([poly], (x, z) => ground(x, z) + 0.11, 1.2)
-})()
 
-const concreteEastRoad = (() => {
-  // Overlays the existing AcademicAndGymCluster z=135 road cleanly from x = 485 to x = 545.5 (stops well clear of EasternBoundary highway!)
-  const poly = strip(
-    [
-      [484.5, 131.0],
-      [545.5, 131.0],
-    ],
-    [
-      [484.5, 138.95],
-      [545.5, 138.95],
-    ],
-  )
-  return surface([poly], (x, z) => ground(x, z) + 0.115, 1.2)
-})()
+// Untiled, pale weathered poured concrete visible in video A. Fine mineral
+// grain plus low-contrast mottling, with no invented asphalt or paving grid.
+let seed=48711
+const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const size=256,pixels=new Uint8Array(size*size*4)
+for(let i=0;i<size*size;i++){
+  const u=(i%size)*Math.PI*2/size,v=Math.floor(i/size)*Math.PI*2/size
+  const wash=Math.sin(2*u+.65*Math.sin(3*v))*Math.sin(v*3.0)+.53*Math.sin(7*u+4*v)+.38*Math.cos(11*u-7*v)
+  const fade=Math.max(0,Math.sin(3*u-5*v)*Math.cos(2*v+u)-.22)
+  const g=Math.round(220+wash*5.1-fade*12+(random()-.5)*9)
+  pixels[i*4]=g;pixels[i*4+1]=g-1;pixels[i*4+2]=g-4;pixels[i*4+3]=255
+}
+const concreteMap=new DataTexture(pixels,size,size,RGBAFormat)
+concreteMap.wrapS=concreteMap.wrapT=RepeatWrapping
+concreteMap.colorSpace=SRGBColorSpace
+concreteMap.repeat.set(.19,.19)
+concreteMap.needsUpdate=true
 
-// === 4. Weathered Concrete Retaining Walls Below South Courts West Fence (x=484) & South Fence (z=122.0) ===
-const southCourtsWall = (() => {
-  const parts: BufferGeometry[] = []
-  // West retaining wall along x = 484.02, z = 35.5 .. 122.0
-  {
-    const pos: number[] = [],
-      uv: number[] = [],
-      idx: number[] = []
-    const steps = 64
-    let prev: number | null = null
-    for (let i = 0; i <= steps; i++) {
-      const z = 35.5 + (86.5 * i) / steps
-      const x = 484.02
-      const base = roadY(482.5, z) + 0.25
-      const top = Math.max(base + 0.38, floor - 0.02)
-      const wallH = top - base
-      const baseIdx = pos.length / 3
-      const prof: [number, number, number][] = [
-        [-0.22, base - 0.2, 0],
-        [0.22, base - 0.2, 0.4],
-        [0.2, top, wallH + 0.4],
-        [-0.22, top, wallH + 0.8],
-      ]
-      for (const [dx, py, v] of prof) {
-        pos.push(x + dx, py, z)
-        uv.push((z - 35.5) * 0.28, v * 0.38)
-      }
-      if (prev !== null) {
-        for (let k = 0; k < 4; k++) {
-          const n = (k + 1) % 4
-          idx.push(prev + k, baseIdx + k, baseIdx + n, prev + k, baseIdx + n, prev + n)
-        }
-      }
-      prev = baseIdx
+// === 3. Court side: retain the high north approach only where ground actually rises.
+// Video A16 shows the southern fence and gravel nearly flush. The old 3.6m
+// retaining face has been removed rather than hiding the incorrect terrace.
+const southCourtsWall = (()=>{
+  const parts:BufferGeometry[]=[]
+  // Shorten at the B junction, and let the shared stadium ground determine the top.
+  const pos:number[]=[],uv:number[]=[],idx:number[]=[]
+  let previous:number|null=null
+  for(let i=0;i<=64;i++){
+    const z=35.5+(oldJoin-35.5)*i/64,x=484.02
+    const base=Math.min(roadY(482.5,z)+.13,ground(485.2,z)+.08)
+    const top=Math.max(base+.10,ground(485.2,z)+.13)
+    const n=pos.length/3
+    for(const [dx,y,v] of [[-.18,base-.10,0],[.18,base-.10,.36],[.18,top,top-base+.36],[-.18,top,top-base+.72]]){
+      pos.push(x+dx,y,z);uv.push((z-35.5)*.55,v*.7)
     }
-    const g = new BufferGeometry()
-    g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-    g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-    g.setIndex(idx)
-    g.computeVertexNormals()
-    parts.push(g)
+    if(previous!==null){for(let k=0;k<4;k++){const j=(k+1)%4;idx.push(previous+k,n+k,n+j,previous+k,n+j,previous+j)}}
+    previous=n
   }
-  // South retaining wall along z = 122.05, x = 484.0 .. 544.8 cleanly framing the north edge of the flat gravel parking lot
-  {
-    const pos: number[] = [],
-      uv: number[] = [],
-      idx: number[] = []
-    const steps = 36
-    let prev: number | null = null
-    for (let i = 0; i <= steps; i++) {
-      const x = 484.0 + (60.8 * i) / steps
-      const z = 122.05
-      const base = ground(x, 124.2) + 0.05
-      const top = floor - 0.02
-      const wallH = top - base
-      const baseIdx = pos.length / 3
-      const prof: [number, number, number][] = [
-        [-0.22, base - 0.15, 0],
-        [0.22, base - 0.15, 0.4],
-        [0.2, top, wallH + 0.4],
-        [-0.22, top, wallH + 0.8],
-      ]
-      for (const [dz, py, v] of prof) {
-        pos.push(x, py, z + dz)
-        uv.push((x - 484.0) * 0.28, v * 0.38)
-      }
-      if (prev !== null) {
-        for (let k = 0; k < 4; k++) {
-          const n = (k + 1) % 4
-          idx.push(prev + k, baseIdx + k, baseIdx + n, prev + k, baseIdx + n, prev + n)
-        }
-      }
-      prev = baseIdx
-    }
-    const g = new BufferGeometry()
-    g.setAttribute('position', new Float32BufferAttribute(pos, 3))
-    g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-    g.setIndex(idx)
-    g.computeVertexNormals()
-    parts.push(g)
+  const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(pos,3)).setAttribute('uv',new Float32BufferAttribute(uv,2))
+  g.setIndex(idx);g.computeVertexNormals();parts.push(g)
+  // 16s side-on view: low continuous concrete sill under the south fence.
+  // Both adjacent finish surfaces meet it; no tall wall or duplicate terrace.
+  const sill= new BoxGeometry(eastGravelEast-eastGravelWest,.16,.16).translate(
+    (eastGravelEast+eastGravelWest)/2,southCourtFloor-.08,southCourtSouth+.08,
+  )
+  const a=sill.getAttribute('uv'),p=sill.getAttribute('position'),n=sill.getAttribute('normal')
+  for(let i=0;i<a.count;i++){
+    const horizontal=Math.abs(n.getY(i))>.5
+    a.setXY(i,Math.abs(n.getX(i))>.5?p.getZ(i)*1.2:p.getX(i)*1.2,horizontal?p.getZ(i)*1.2:p.getY(i))
   }
+  parts.push(sill)
   return mergeGeometries(parts)
 })()
 
-// === 5. Granite Curbs + South Road Paint ===
-const southCurbs = (() => {
-  const eastPts: Point[] = [
-    ...Array.from({ length: 46 }, (_, i): Point => [480.85, 35.4 + (91.6 * i) / 45]),
-    [481.05, 128.6],
-    [481.75, 129.9],
-    [482.95, 130.75],
-    [484.5, 131.05],
-    [486.2, 131.05],
-  ]
-  const westPtsA: Point[] = [
-    ...Array.from({ length: 38 }, (_, i): Point => [473.15, 25.0 + (78.6 * i) / 37]),
-    [472.9, 104.5],
-    [472.15, 105.15],
-    [471.0, 105.4],
-  ]
-  const westPtsB: Point[] = [
-    [471.0, 112.8],
-    [472.15, 113.05],
-    [472.9, 113.7],
-    ...Array.from({ length: 12 }, (_, i): Point => [473.15, 114.4 + (18.6 * i) / 11]),
-  ]
-  return mergeGeometries([addCurb(eastPts), addCurb(westPtsA), addCurb(westPtsB)])
+// === 4. Only the pre-existing north leg and the new narrow south verge curb. ===
+const southCurbs = mergeGeometries([
+  addCurb(axisPoints.map((z):Point=>[oldEastInner(z),z]),.22,.15,.105,(x,z)=>oldWalkY(x,z)-.135),
+  addCurb(westPoints.map((z):Point=>[oldWestInner(z),z]),.22,.15,.105,(x,z)=>oldWalkY(x,z)-.135),
+  addCurb(Array.from({length:97},(_,i):Point=>[
+    gymSouthRoadSeam+(gymSouthRoadEast-gymSouthRoadSeam)*i/96,gymSouthRoadSouth+.10
+  ]), .18,.075),
+])
+const { southYellowPaint, southWhitePaint }=(()=>{
+ const y:BufferGeometry[]=[],w:BufferGeometry[]=[]
+ for(let z=49;z<oldJoin;z+=2.75) addQuad(y,477,z,477,Math.min(oldJoin,z+1.35),.14,.02)
+ for(let z=48;z<oldJoin;z+=4){
+  const end=Math.min(oldJoin,z+4)
+  addQuad(w,473.5,z,473.5,end,.12,.02)
+  addQuad(w,480.5,z,480.5,end,.12,.02)
+ }
+ return{southYellowPaint:mergeGeometries(y),southWhitePaint:mergeGeometries(w)}
 })()
 
-const { southYellowPaint, southWhitePaint } = (() => {
-  const yParts: BufferGeometry[] = []
-  const wParts: BufferGeometry[] = []
-  for (let z = 49.0; z < 130.5; z += 2.75) {
-    addQuad(yParts, 477.0, z, 477.0, Math.min(131.0, z + 1.35), 0.14, 0.02)
-  }
-  for (let z = 48.0; z < 130.0; z += 4.0) {
-    const z1 = Math.min(130.5, z + 4.05)
-    // Break west white road edge line cleanly across the z = 109 T-junction opening
-    if (z1 <= 104.5 || z >= 113.5) addQuad(wParts, 473.5, z, 473.5, z1, 0.12, 0.02)
-    addQuad(wParts, 480.5, z, 480.5, z1, 0.12, 0.02)
-  }
-  return {
-    southYellowPaint: mergeGeometries(yParts),
-    southWhitePaint: mergeGeometries(wParts),
-  }
-})()
-
-// === 6. Curved Arched Translucent Canopy Court Benches (雨棚长椅, video 2 00:09–00:26) ===
+// Existing verified approach: Curved Arched Translucent Canopy Court Benches (雨棚长椅, video 2 00:09–00:26) ===
 const { canopyRoofMesh, benchFrameMesh } = (() => {
   const roofs: BufferGeometry[] = []
   const frames: BufferGeometry[] = []
-  for (const bz of [54.0, 62.5, 76.0, 84.5, 98.5, 107.0]) {
+  for (const bz of shelterZ) {
     const bx = 485.35
-    const by = floor
+    const by = ground(bx,bz)+.14
     const roof = new CylinderGeometry(0.95, 0.95, 2.35, 14, 1, true, -Math.PI * 0.42, Math.PI * 0.72)
     roof.rotateX(Math.PI / 2)
     roof.translate(bx + 0.12, by + 1.38, bz)
@@ -343,7 +281,7 @@ const { canopyRoofMesh, benchFrameMesh } = (() => {
 // === 7. White Swan-Neck Street Lamps Along West Sidewalk (z = 30..126, video 2 00:19–00:22) ===
 const southLampsMesh = (() => {
   const parts: BufferGeometry[] = []
-  for (const z of [30.0, 52.0, 74.0, 96.0, 120.0]) {
+  for (const z of [30.0, 52.0, 74.0, 96.0]) {
     const x = 472.65
     const y = roadY(x, z) + 0.135
     const pts = [
@@ -362,27 +300,22 @@ const southLampsMesh = (() => {
 })()
 
 // === 8. Kit Props: South Slope Staircase, Stepped Planter Wall, Rubber Ramp, Brick Perimeter Wall & Gate ===
-const southKit = new Kit()
+export const southKit = new Kit()
 const southTrees: Plant[] = []
 
 // --- 8a. South Grass-Slope Stepped Concrete Staircase (z = 31.4 .. 35.0, video 2 00:05–00:07) ---
 // Climbs cleanly above the grass slope from the sidewalk landing (x = 481.6, arcadeY) up to the grandstand
 // south promenade & court gate (x = 492.2, floor), with stepped concrete cheek walls & pale stone coping.
 {
-  const stairZ = 33.2
-  const stairW = 2.7
-  const xStart = 482.2,
-    xEnd = 492.2
-  const yStart = arcadeY,
-    yEnd = floor + 0.04
-  const steps = 14
+  const { z: stairZ, width: stairW, start: xStart, end: xEnd, count: steps } = southStair
+  const yStart = arcadeY, yEnd = floor
   const run = (xEnd - xStart) / steps
   // Concrete entry landing flush with sidewalk & scooter bay end
   southKit.pave([481.4, stairZ, 2.2, stairW + 1.2], '#b7bab4', yStart + 0.04, 0.24)
   for (let i = 0; i < steps; i++) {
     const sx = xStart + (i + 0.5) * run
-    const sh = yStart + ((yEnd - yStart) * (i + 1)) / steps + 0.06
-    southKit.pave([sx, stairZ, run + 0.05, stairW], '#c2c4be', sh, 0.48)
+    const sh = southTread(i)
+    southKit.pave([sx, stairZ, run, stairW], '#c2c4be', sh, 0.48)
     southKit.slab([sx - run * 0.45, stairZ, 0.04, stairW], '#e2e3dc', sh + 0.006, 0.032)
   }
   for (const side of [-1, 1] as const) {
@@ -402,13 +335,14 @@ const southTrees: Plant[] = []
 }
 
 // --- 8b. Low Stepped Gray Concrete Planter Curb Wall Along South Courts (x = 482.85, z = 35.6..121.8, video 2 00:08–00:18) ---
-for (let seg = 0; seg < 10; seg++) {
-  const z0 = 35.6 + seg * 8.62
-  const zm = z0 + 4.31
+for (let seg = 0; seg < 8; seg++) {
+  const len = (oldJoin-35.6)/8
+  const z0 = 35.6 + seg * len
+  const zm = z0 + len/2
   const baseY = roadY(482.85, zm) + 0.08
   const h = 0.52
-  southKit.boxes.push([482.85, baseY + h / 2, zm, 0.26, h, 8.64, '#84888b'])
-  southKit.slab([482.85, zm, 0.34, 8.68], '#adb0ac', baseY + h + 0.05, 0.09)
+  southKit.boxes.push([482.85, baseY + h / 2, zm, 0.26, h, len, '#84888b'])
+  southKit.slab([482.85, zm, 0.34, len+.02], '#adb0ac', baseY + h + 0.05, 0.09)
 }
 
 // --- 8c. Rubber Chevron Speed-Bump Ramp Extension South of Stairs (z = 35.8..46.8, video 2 00:08–00:10) ---
@@ -423,8 +357,6 @@ for (const [gx, gz] of [
   [480.55, 55.0],
   [480.55, 84.0],
   [473.45, 92.0],
-  [473.45, 118.0],
-  [486.5, 131.3],
 ]) {
   const gy = roadY(gx, gz)
   southKit.boxes.push([gx, gy + 0.008, gz, 0.42, 0.025, 0.78, '#3f4346'])
@@ -433,67 +365,252 @@ for (const [gx, gz] of [
 }
 
 // --- 8e. Limewashed Plane Trees in the Earth Bed + West Gymnasium Lawn Hedge & Trees (video 2 00:08–00:29) ---
-for (let z = 39.5; z <= 118.5; z += 7.2) {
+for (let z = 39.5; z < oldJoin-1; z += 7.2) {
   const tx = 483.42
-  const ty = roadY(tx, z) + 0.52
+  const ty = earthBedY(tx,z)-.015
   southTrees.push([tx, ty, z, 6.8 + 0.5 * Math.sin(z), 3.6, z])
   southKit.cylinders.push([tx, ty + 1.18, z, 0.25, 0.11, 0.25, '#d9d042'])
 }
-for (const z of [42.0, 54.0, 66.0, 78.0, 90.0, 100.5, 117.5, 125.0]) {
+for (const z of [42.0, 54.0, 66.0, 78.0, 90.0]) {
   const tx = 468.2
   southTrees.push([tx, ground(tx, z), z, 6.6 + 0.6 * Math.cos(z), 3.8, z + 3])
 }
-// Keep the z = 109 T-junction completely clear of hedges (hedge runs strictly north of z = 103 & south of z = 114.5)
-for (let z = 94.0; z <= 102.5; z += 0.85) {
+// End the old hedge north of the independently reconstructed B junction.
+for (let z = 94.0; z < oldJoin-.45; z += 0.85) {
   const hx = 469.6
   southKit.foliage.push([hx, ground(hx, z) + 0.36, z, 0.78, 0.62, 0.88, Math.round(z) % 2 ? '#34532b' : '#416233'])
 }
-for (let z = 115.0; z <= 128.0; z += 0.85) {
-  const hx = 469.6
-  southKit.foliage.push([hx, ground(hx, z) + 0.36, z, 0.78, 0.62, 0.88, Math.round(z) % 2 ? '#34532b' : '#416233'])
+// === 5. South perimeter, video A1. x=484.5 is the material/brick-module seam.
+// A2 owns the west side of the wall; both teams use the same wall baseline and pier pitch.
+const masonry:BufferGeometry[]=[]
+function brickBox(x:number,y:number,z:number,w:number,h:number,d:number){
+  const g=new BoxGeometry(w,h,d).translate(x,y,z)
+  const uv=g.getAttribute('uv'),p=g.getAttribute('position'),n=g.getAttribute('normal')
+  for(let i=0;i<uv.count;i++){
+    uv.setXY(i,Math.abs(n.getX(i))>.5?p.getZ(i)*1.2:p.getX(i)*1.2,
+      Math.abs(n.getY(i))>.5?p.getZ(i)*1.2:p.getY(i))
+  }
+  masonry.push(g)
+}
+const wz=gymSouthWallZ
+const wallStart=gymSouthRoadSeam,wallEnd=546.5
+// Same longitudinal profile and UV scale as the adjoining A2 brickwork.
+// The seam at x=484.5 is an exact shared cross section, not two flat beams.
+function wallShell(a:number,b:number,half:number,low:number,high:number){
+  const pos:number[]=[],uv:number[]=[],idx:number[]=[]
+  const n=Math.ceil((b-a)/.65)
+  const profile=[[-half,low],[half,low],[half,high],[-half,high]]
+  for(let side=0;side<4;side++){
+    const p=profile[side],q=profile[(side+1)%4],base=pos.length/3
+    for(let i=0;i<=n;i++){
+      const x=a+(b-a)*i/n,y=ground(x,wz)
+      for(const [dz,h] of [p,q]){pos.push(x,y+h,wz+dz);uv.push(x,h+dz)}
+      if(i){const k=base+(i-1)*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}
+    }
+  }
+  const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(pos,3)).setAttribute('uv',new Float32BufferAttribute(uv,2))
+  g.setIndex(idx);g.computeVertexNormals();return g
+}
+masonry.push(wallShell(wallStart,wallEnd,.13,-.04,1.95))
+const southWallCoping=wallShell(wallStart,wallEnd,.19,1.95,2.03)
+for(let x=wallStart;x<wallEnd-.001;x+=5){
+  const end=Math.min(wallEnd,x+5),cx=(x+end)/2
+  const base=Math.min(ground(x,wz),ground(end,wz),ground(cx,wz))-.06
+  const top=Math.max(ground(x,wz),ground(end,wz),ground(cx,wz))+1.95
+  southKit.solid([cx,wz,end-x,.26],base,top-base)
+}
+const piers:number[]=[]
+for(let x=wallStart;x<=wallEnd-.001;x+=5)piers.push(x)
+if(wallEnd-piers[piers.length-1]>.5)piers.push(wallEnd)
+for(const x of piers){
+  const y=ground(x,wz)
+  brickBox(x,y+1.095,wz,.47,2.19,.46)
+  southKit.solid([x,wz,.47,.46],y-.04,2.23)
+  southKit.boxes.push([x,y+2.24,wz,.59,.10,.57,'#e2e3da'])
+  southKit.boxes.push([x,y+2.32,wz,.48,.06,.46,'#e2e3da'])
+}
+export const southBrickWallMesh=mergeGeometries(masonry)
+
+// Actual narrow wall-foot bed: low broad sword leaves, not repeated spheres.
+// Sparse bare vine tendrils climb the face, with irregular patches of ivy.
+const bedStart=gymSouthRoadSouth+.18,bedEnd=wz-.17
+const pp:number[]=[],cc:number[]=[],ix:number[]=[]
+const greens=['#405328','#73834f','#526a36','#617e42','#3e5b2e','#869958'].map(c=>new Color(c))
+function vertex(x:number,y:number,z:number,c:Color,s:number){
+  pp.push(x,y,z);cc.push(c.r*s,c.g*s,c.b*s)
+}
+function blade(x:number,y:number,z:number,a:number,length:number,half:number,high:number,c:Color){
+  const dx=Math.cos(a),dz=Math.sin(a),n=pp.length/3
+  vertex(x,y,z,c,.64)
+  vertex(x+dx*length*.40-dz*half,y+high*.76,z+dz*length*.40+dx*half,c,.85)
+  vertex(x+dx*length*.40,y+high*.93,z+dz*length*.40,c,1.06)
+  vertex(x+dx*length*.40+dz*half,y+high*.76,z+dz*length*.40-dx*half,c,.88)
+  vertex(x+dx*length,y+high*.52,z+dz*length,c,.97)
+  ix.push(n,n+1,n+2,n,n+2,n+3,n+1,n+4,n+2,n+2,n+4,n+3)
+}
+for(let x=wallStart+.12;x<wallEnd-.12;x+=.27){
+  for(let z=bedStart+.12;z<bedEnd-.10;z+=.28){
+    const px=x+(random()-.5)*.13,pz=z+(random()-.5)*.10,py=ground(px,pz)
+    const a=random()*Math.PI*2
+    for(let j=0;j<8;j++){
+      const angle=a+j*2.399+random()*.25
+      // Length is constrained to the soil bed so no leaves grow across traffic.
+      const extent=.09+.12*random()
+      const dz=Math.sin(angle)*extent
+      const clip=dz>0?(bedEnd-pz-.01)/Math.max(dz,.001):(pz-bedStart-.01)/Math.max(-dz,.001)
+      blade(px,py+.015,pz,angle,extent*Math.min(1,clip),.022+.017*random(),.11+.22*random(),greens[(random()*greens.length)|0])
+    }
+  }
+}
+// Natural, sparse climbing growth. Leaves are folded off the face, while
+// dark woody stems hang down across the brick courses like video A 11–14s.
+const vines:BufferGeometry[]=[]
+for(let x=wallStart+1.1;x<wallEnd-.8;x+=1.35+random()*1.5){
+  const y=ground(x,wz),h=.9+1.14*random(),face=wz-.151
+  const points=Array.from({length:8},(_,i)=>new Vector3(
+    x+Math.sin(i*.96+x)*(.04+i*.013),y+.12+h*i/7,face-.011-Math.sin(i*.87)*.015))
+  vines.push(norm(new TubeGeometry(new CatmullRomCurve3(points),10,.009+.006*random(),5,false)))
+  for(let i=1;i<points.length;i++){
+    const q=points[i]
+    if(random()>.58)continue
+    const sg=random()>.5?1:-1,d=.06+.12*random(),p0=pp.length/3,c=greens[(random()*greens.length)|0]
+    vertex(q.x,q.y,q.z,c,.72)
+    vertex(q.x+sg*d*.5,q.y+.05,q.z-.018,c,.93)
+    vertex(q.x+sg*d,q.y-.015,q.z-.032,c,1.03)
+    vertex(q.x+sg*d*.57,q.y-.066,q.z-.018,c,.82)
+    ix.push(p0,p0+1,p0+2,p0,p0+2,p0+3)
+  }
+}
+const plantedWall=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(pp,3)).setAttribute('color',new Float32BufferAttribute(cc,3))
+plantedWall.setIndex(ix);plantedWall.computeVertexNormals()
+const vineStems=mergeGeometries(vines)
+
+// Whitewashed sparse deciduous roadside trees are not put into the new
+// car lane. The east end is mostly bare brick wall and thin climbers.
+for(const [x,z] of [[487.9,wz-.78],[497.9,wz-.78]]){
+  southTrees.push([x,ground(x,z),z,5.7+.45*Math.sin(x),3.0,x])
 }
 
-// --- 8f. Weathered Tan-Brick Perimeter Campus Wall + White Pillar Caps + Base Hedge & East Gate ---
-// Placed cleanly SOUTH of the existing z = 135 road (at z = 139.8, x = 473 .. 546.5), stopping well west of the eastern highway!
+// Two-sided court benches and translucent arched shelters seen through
+// the south fence at A16. Their footprint is inside the court, not on traffic.
+const nearBenchRoofs:BufferGeometry[]=[],nearBenchFrames:BufferGeometry[]=[]
+for(const [bx,shelter] of [[488.9,true],[516.3,false],[531.6,true]] as const){
+  const bz=southCourtSouth-1.05,by=southCourtFloor
+  for(const dx of [-.76,.76]){
+    southKit.boxes.push([bx+dx,by+.22,bz,.08,.44,.42,'#223f33'])
+    southKit.boxes.push([bx+dx,by+.65,bz-.21,.07,.52,.07,'#284c3b'])
+  }
+  for(const dz of [-.13,0,.13])
+    southKit.boxes.push([bx,by+.46,bz+dz,1.85,.055,.095,'#324f3e'])
+  for(const yy of [.60,.76,.90])
+    southKit.boxes.push([bx,by+yy,bz-.23,1.85,.085,.045,'#426450'])
+  if(!shelter)continue
+  const arc=(i:number,n:number,dx:number)=>{
+    const a=-Math.PI*.48+Math.PI*.88*i/n
+    return new Vector3(bx+dx,by+1.32+.80*Math.cos(a),bz+.04+Math.sin(a)*.80)
+  }
+  const verts:number[]=[],faces:number[]=[]
+  for(let i=0;i<=18;i++){
+    for(const dx of [-1.055,1.055]){const v=arc(i,18,dx);verts.push(v.x,v.y,v.z)}
+    if(i){const n=i*2;faces.push(n-2,n,n-1,n-1,n,n+1)}
+  }
+  const roof=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(verts,3))
+  roof.setIndex(faces);roof.computeVertexNormals();nearBenchRoofs.push(norm(roof))
+  for(const dx of [-1.03,1.03]){
+    const arch=Array.from({length:19},(_,i)=>arc(i,18,dx))
+    nearBenchFrames.push(norm(new TubeGeometry(new CatmullRomCurve3(arch),18,.024,7,false)))
+    southKit.cylinders.push([bx+dx,by+.85,bz-.73,.055,1.7,.055,'#355948'])
+  }
+}
+const eastBenchRoofs=mergeGeometries(nearBenchRoofs)
+const eastBenchFrames=mergeGeometries(nearBenchFrames)
+
+// Grate at the material seam in video A05. A small inset grate rather than
+// a sidewalk ramp overlapping the new shared road.
 {
-  const wz = 139.8
-  const xStart = 473.0,
-    xEnd = 546.5
-  const span = xEnd - xStart
-  const midX = (xStart + xEnd) / 2
-  const wy = ground(midX, wz)
-  southKit.walls.push([midX, wy + 1.28, wz, span, 2.56, 0.34, '#c7b398'])
-  southKit.slab([midX, wz, span + 0.1, 0.44], '#aba396', wy + 2.62, 0.12)
-  for (let x = xStart; x <= xEnd + 0.1; x += 5.25) {
-    const py = ground(x, wz)
-    southKit.boxes.push([x, py + 1.46, wz, 0.56, 2.92, 0.54, '#c4b095'])
-    southKit.boxes.push([x, py + 2.98, wz, 0.68, 0.14, 0.66, '#e5e3dc'])
-    southKit.boxes.push([x, py + 3.09, wz, 0.54, 0.08, 0.52, '#dcdad2'])
-  }
-  // Continuous trimmed dark-green hedge along the north foot of the brick wall (z = 139.05)
-  for (let x = xStart + 1.2; x <= xEnd - 1.0; x += 0.85) {
-    const hy = ground(x, wz - 0.72)
-    southKit.foliage.push([x, hy + 0.38, wz - 0.72, 0.92, 0.68, 0.76, Math.round(x) % 2 ? '#2f4c28' : '#3d5e31'])
-  }
-  // Sliding metal security gate & small guard kiosk at the east end of the south courts (x = 546, z = 135)
-  const gy = ground(546, 135.0)
-  southKit.boxes.push([546.0, gy + 0.85, 135.0, 0.18, 1.55, 6.8, '#b8bec2'])
-  southKit.boxes.push([545.5, gy + 1.25, 129.6, 2.4, 2.45, 2.2, '#d9d3c5'])
-  southKit.slab([545.5, 129.6, 2.75, 2.55], '#434a50', gy + 2.55, 0.16)
+  const gx=gymSouthRoadSeam+.60,gz=gymSouthRoadNorth+.24,gy=gymSouthRoadY(gx,gz)
+  southKit.boxes.push([gx,gy+.012,gz,.47,.025,.65,'#333a38'])
+  for(let j=-4;j<=4;j++)southKit.boxes.push([gx+j*.042,gy+.027,gz,.019,.016,.57,'#69706b'])
 }
 
-// Parked SUVs/sedans sitting DEAD LEVEL on the flat crushed gravel parking lot (z = 127.4, video 2 00:31–00:35)
-const gravelCars: Vehicle[] = [
-  { x: 501.5, y: ground(501.5, 127.4) + 0.11, z: 127.4, yaw: Math.PI, color: '#eeede8' },
-  { x: 506.2, y: ground(506.2, 127.4) + 0.11, z: 127.4, yaw: Math.PI, color: '#2b3036' },
-  { x: 511.0, y: ground(511.0, 127.4) + 0.11, z: 127.4, yaw: Math.PI, color: '#8f959a' },
-  { x: 517.5, y: ground(517.5, 127.4) + 0.11, z: 127.4, yaw: Math.PI, color: '#e9e8e3' },
-  { x: 523.2, y: ground(523.2, 127.4) + 0.11, z: 127.4, yaw: Math.PI, color: '#5c7c92' },
+// White slender fixtures in the A1 courtyard. No lamp stands on the road.
+const eastLamps=(()=>{
+  const parts:BufferGeometry[]=[]
+  for(const [x,z] of [[490.2,113.63],[519.8,113.63],[541.7,120.60]]){
+    const y=ground(x,z),side=z<gymSouthRoadCenter?1:-1
+    const pts=[[0,0],[0,3.9],[.05,4.4],[.44,4.87],[.83,5.04]]
+      .map(([l,h])=>new Vector3(x,y+h,z+l*side))
+    parts.push(norm(new TubeGeometry(new CatmullRomCurve3(pts),28,.042,8,false)))
+    parts.push(norm(new CylinderGeometry(.07,.10,.31,10).translate(x,y+.15,z)))
+    parts.push(norm(getRoundedBoxGeometry(.27,.075,.42,.022,1).clone().translate(x,y+5.04,z+side*.88)))
+  }
+  return mergeGeometries(parts)
+})()
+
+// Gate, kiosk and warning bollards from A14. The actual waist-height flat
+// white panels on black rails terminate the road, not a generic high barrier.
+{
+  const gx=gymSouthRoadEast-.02,gz=gymSouthRoadCenter,gy=gymSouthRoadY(gx,gz)
+  const north=gymSouthRoadNorth+.18,south=gymSouthRoadSouth-.16
+  const gap=.055,middle=(north+south)/2
+  for(const [a,b] of [[north,middle-gap],[middle+gap,south]]){
+    const cz=(a+b)/2,span=b-a
+    southKit.boxes.push([gx,gy+.67,cz,.10,1.02,span,'#d6d9d3'])
+    for(const v of [a,b])southKit.boxes.push([gx,gy+.69,v,.17,1.20,.085,'#303a3d'])
+    for(const h of [.13,1.17])southKit.boxes.push([gx,gy+h,cz,.17,.07,span+.08,'#313b3f'])
+  }
+  for(let i=0;i<14;i++){
+    const len=(south-north+.28)/14,pz=north-.14+(i+.5)*len
+    southKit.boxes.push([gx,gymSouthRoadY(gx,pz)+.028,pz,.22,.045,len+.005,'#566160'])
+  }
+  for(const pz of [north-.11,south+.11]){
+    const py=gymSouthRoadY(gx,pz)
+    southKit.boxes.push([gx,py+.65,pz,.24,1.34,.22,'#354145'])
+    southKit.boxes.push([gx,py+1.35,pz,.29,.08,.27,'#c3c7bf'])
+  }
+  const kx=544.25,kz=111.95,ky=eastGravelY(kx,kz)
+  southKit.walls.push([kx,ky+1.14,kz,2.05,2.28,2.05,'#bea790'])
+  southKit.slab([kx,kz,2.45,2.44],'#9a9183',ky+2.39,.14)
+  southKit.slab([kx,kz,2.54,2.52],'#a6a097',ky+2.47,.08)
+  southKit.boxes.push([kx-1.048,ky+.91,kz-.30,.04,1.82,.71,'#494642'])
+  southKit.boxes.push([kx-1.076,ky+1.43,kz+.54,.045,.72,.67,'#465960'])
+  southKit.glass.push([kx-.30,ky+1.43,kz+1.033,.82,.74,.045,'#6a8490'])
+  southKit.boxes.push([kx-.30,ky+1.04,kz+1.06,.96,.085,.09,'#a5a9a3'])
+  southKit.pave([kx-1.12,kz-.1,.67,1.31],'#b4b1a9',ky+.07,.14)
+  for(const [x,z] of [[542.85,113.58],[542.85,113.10],[545.4,113.53]]){
+    const y=ground(x,z)
+    southKit.cylinders.push([x,y+.43,z,.15,.86,.15,'#cba32f'])
+    southKit.cylinders.push([x,y+.78,z,.16,.055,.16,'#3e3f36'])
+  }
+  // Circular reflective campus sign and small blue panel visible by the right gate column.
+  const sx=544.7,sz=120.86,sy=ground(sx,sz)
+  southKit.cylinders.push([sx,sy+1.28,sz,.068,2.56,.068,'#e0e2db'])
+  southKit.cylinders.push([sx,sy+2.28,sz,.48,.045,.48,'#e1e1dc',0,0,Math.PI/2])
+  southKit.boxes.push([sx,sy+1.92,sz,.045,.21,.46,'#42759a'])
+}
+
+// Only the two actual cars remain, compact enough for this surveyed gravel
+// strip. Their nose faces toward the road, per the side-on frame at 14s.
+// Behind the gate the first wooded slope is separated from the road by a
+// short paved apron; darker natural foliage breaks its old bare grass cliff.
+const outsideGateTrees:Plant[]=[
+  [551.4,ground(551.4,114.55),114.55,4.7,2.8,2.1],
+  [552.4,ground(552.4,119.28),119.28,5.15,3.0,4.4],
 ]
+for(const [x,z,seed] of [[551.6,114.4,1],[552.1,115.0,2],[552.4,119.55,3],[552.75,118.95,4]]){
+  southKit.foliage.push([x,ground(x,z)+.34,z,.75+.13*seed,.56+.08*seed,.72,'#365437'])
+}
+const gravelCars = [
+ {x:533.7,z:112.08,yaw:0,color:'#8bc7d5',scale:.86},
+ {x:538.0,z:112.08,yaw:0,color:'#292d2e',scale:.90},
+].map(c=>({...c,y:eastGravelY(c.x,c.z)}))
+for(const c of gravelCars)
+  southKit.solid([c.x,c.z,1.90*c.scale/1.2,4.52*c.scale/1.2],c.y,1.32)
 
 export function SouthStadiumCorridor() {
   return (
     <group name="south-stadium-corridor">
+      <SouthCourtJunction />
       <mesh geometry={eastSouthWalk} receiveShadow>
         <CampusSurface id="precast_stone_paving" color="#8c9090" repeat={[1.02, 1.02]} double />
       </mesh>
@@ -503,11 +620,14 @@ export function SouthStadiumCorridor() {
       <mesh geometry={earthBedMesh} receiveShadow>
         <CampusSurface id="red_earth" color="#8f5c3a" repeat={[0.55, 0.55]} double />
       </mesh>
-      <mesh geometry={gravelParkingMesh} receiveShadow>
+      <mesh name="A1 gravel apron" geometry={gravelParkingMesh} receiveShadow>
         <CampusSurface id="rocky_gravel" color="#b2b3ae" repeat={[0.65, 0.65]} double />
       </mesh>
-      <mesh geometry={concreteEastRoad} receiveShadow>
-        <CampusSurface id="concrete_pavement" color="#a8aba6" repeat={[0.42, 0.42]} double />
+      <mesh name="A1 measured concrete road" geometry={concreteEastRoad} receiveShadow>
+        <meshStandardMaterial map={concreteMap} color="#d5d2cd" roughness={.98} side={DoubleSide}/>
+      </mesh>
+      <mesh name="A1 short grey apron beyond closed gate" geometry={eastGateApronMesh} receiveShadow>
+        <meshStandardMaterial map={concreteMap} color="#c3c2bc" roughness={.98} side={DoubleSide}/>
       </mesh>
       <mesh geometry={southCourtsWall} castShadow receiveShadow>
         <CampusSurface id="dirty_concrete" color="#b2aea5" repeat={[0.55, 0.55]} double />
@@ -530,9 +650,35 @@ export function SouthStadiumCorridor() {
       <mesh geometry={southLampsMesh} castShadow>
         <meshStandardMaterial color="#e6e8e1" roughness={0.5} metalness={0.25} />
       </mesh>
+      <mesh name="A1 brick perimeter" geometry={southBrickWallMesh} castShadow receiveShadow>
+        <CampusSurface id="red_brick" color="#b18a6d" repeat={[.75,.75]} double />
+      </mesh>
+      <mesh geometry={southWallCoping} receiveShadow castShadow>
+        <meshStandardMaterial color="#696962" roughness={.95} side={DoubleSide}/>
+      </mesh>
+      <mesh geometry={plantedWall} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={.93} side={DoubleSide}/>
+      </mesh>
+      <mesh geometry={vineStems} receiveShadow>
+        <meshStandardMaterial color="#544d3a" roughness={.96}/>
+      </mesh>
+      <mesh geometry={eastBenchRoofs} castShadow>
+        <meshStandardMaterial color="#e0e5de" transparent opacity={.68} roughness={.43} side={DoubleSide}/>
+      </mesh>
+      <mesh geometry={eastBenchFrames} castShadow>
+        <meshStandardMaterial color="#365842" roughness={.61}/>
+      </mesh>
+      <mesh geometry={eastLamps} castShadow>
+        <meshStandardMaterial color="#e5e7df" roughness={.51}/>
+      </mesh>
       <SiteKit kit={southKit} />
       <TreeStand plants={southTrees} limewash />
-      <ParkedCars cars={gravelCars} isNight={false} />
+      <TreeStand plants={outsideGateTrees} species="Lakeside" />
+      {gravelCars.map(car=>(
+        <group key={car.x} position={[car.x,car.y,car.z]} scale={[car.scale,.94,car.scale]}>
+          <ParkedCars cars={[{x:0,y:0,z:0,yaw:car.yaw,color:car.color}]} isNight={false} style="saloon"/>
+        </group>
+      ))}
     </group>
   )
 }

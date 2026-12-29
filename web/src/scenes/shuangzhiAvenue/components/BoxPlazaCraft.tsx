@@ -12,8 +12,11 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
+import { BoxPlazaGroundFloorDetail } from './BoxPlazaGroundFloorDetail'
+import { terrainService } from '../../../service/terrainService'
 import { PathLighting } from '../../../engine/components/PathLighting'
 import { Streetscape } from '../../../engine/components/Streetscape'
+import { aisleY, southSteps, shopDeck } from '../../../config/marketPlan'
 import type { XYZ } from '../../../config/planScale'
 
 function makeSignTex(
@@ -719,9 +722,10 @@ function addCafeParasol(
   y: number,
   z: number,
   heads: XYZ[],
-  variant: 'brown' | 'beige' = 'brown',
+  variant: 'brown' | 'beige' | 'blue' = 'brown',
 ) {
   const isBeige = variant === 'beige'
+  k.solid([x, z, 0.84, 0.84], y, 0.76)
   // Chamfered granite base + slender bronze center pole
   k.slab([x, z, 0.56, 0.56], '#5a5d61', y + 0.06, 0.1)
   k.cylinders.push([x, y + 0.14, z, 0.12, 0.14, 0.12, '#3d4146'])
@@ -746,6 +750,26 @@ function addCafeParasol(
     const a = i * ((Math.PI * 2) / 3) + 0.4
     const cx = x + Math.cos(a) * 0.82
     const cz = z + Math.sin(a) * 0.82
+    k.solid([cx, cz, 0.48, 0.48, -a], y, 0.92)
+    if (variant === 'blue') {
+      const px = Math.cos(a), pz = Math.sin(a)
+      for (const side of [-1, 1]) {
+        for (const end of [-1, 1]) {
+          const tx = cx + 0.18 * (side * pz + end * px)
+          const tz = cz + 0.18 * (end * pz - side * px)
+          k.cylinders.push([tx, y + 0.22, tz, 0.026, 0.44, 0.026, '#272429'])
+        }
+        k.cylinders.push([cx + 0.2 * (px + side * pz), y + 0.65, cz + 0.2 * (pz - side * px),
+          0.024, 0.46, 0.024, '#28262a'])
+      }
+      for (let j = 0; j < 5; j++) {
+        const t = (j - 2) * 0.086
+        k.steel.push([cx + px * t, y + 0.45, cz + pz * t, 0.07, 0.035, 0.46, '#363238', -a])
+        k.steel.push([cx + px * 0.21, y + 0.57 + j * 0.074, cz + pz * 0.21,
+          0.032, 0.05, 0.43, '#363238', -a])
+      }
+      continue
+    }
     k.boxes.push([cx, y + 0.44, cz, 0.46, 0.05, 0.46, seatCol, -a])
     k.boxes.push([cx + Math.cos(a) * 0.21, y + 0.68, cz + Math.sin(a) * 0.21, 0.055, 0.46, 0.44, backCol, -a])
     if (isBeige) {
@@ -763,7 +787,7 @@ function addCafeParasol(
   }
 }
 
-function buildBoxCraftLayout() {
+export function buildBoxCraftLayout() {
   const k = new Kit()
   const glow = new Kit()
   const detail = new Streetscape(k)
@@ -788,21 +812,20 @@ function buildBoxCraftLayout() {
   // 1a. Photo 3: South face of SW Pod ("果叔" storefront + 4 wide granite steps climbing 0.23 -> 0.62 + twin-door service bay)
   {
     const baseY = 0.23
-    // 4 crisp wide granite steps climbing cleanly from south sidewalk (z=-112.9, y=0.23) up to "果叔" deck (z=-114.6, y=0.62)
-    for (let s = 0; s < 4; s++) {
-      k.pave([213.8, -114.4 + s * 0.38, 5.2, 0.4], s % 2 ? '#b4b3ab' : '#a4a39b', baseY + (4 - s) * 0.1, 0.14)
+    for (let i = 0; i < southSteps.count; i++) {
+      const { x, top, width, run, count } = southSteps
+      const y = shopDeck - i * (shopDeck - aisleY) / count
+      const z = top + (i + 0.5) * run
+      k.pave([x, z, width, run], '#afa99f', y - 0.035, y - 0.035 - aisleY)
+      k.pave([x, z + 0.009, width + 0.03, run + 0.018], '#c7c1b6', y, 0.035)
     }
     // Bright sunny-yellow overhanging fascia & warm glowing interior window behind "果叔" glass doors
     k.boxes.push([214.0, 3.68, -114.35, 9.8, 0.54, 0.72, '#e6b42c'])
     glow.lit.push([213.5, 2.05, -114.62, 5.2, 2.55, 0.08, '#ffebc0'])
     heads.push([213.8, 3.1, -113.2])
     // "全场零食 5折" A-frame sidewalk easel at left foot of steps (Photo 3)
-    k.boxes.push([211.9, baseY + 0.48, -113.8, 0.56, 0.92, 0.06, '#f4ebd2', 0.12, -0.18])
-    k.boxes.push([211.9, baseY + 0.48, -114.02, 0.56, 0.92, 0.06, '#ded5bc', 0.12, 0.18])
-    // Rooftop AC condenser unit above "果叔" (Photo 3)
-    k.boxes.push([217.5, 4.46, -114.8, 0.92, 0.68, 0.42, '#dcdbd2'])
-    k.cylinders.push([217.32, 4.46, -114.58, 0.44, 0.04, 0.44, '#363b40', 0, Math.PI / 2, 0])
-
+    k.boxes.push([210.8, baseY + 0.48, -113.8, 0.56, 0.92, 0.06, '#f4ebd2', 0.12, -0.18])
+    k.boxes.push([210.8, baseY + 0.48, -114.02, 0.56, 0.92, 0.06, '#ded5bc', 0.12, 0.18])
     // Directly right of "果叔" (x = 220.4, z = -116.2): corrugated dark-brown twin-door service/restroom container (Photo 3)
     k.steel.push([220.4, baseY + 1.85, -116.2, 3.4, 3.3, 3.5, '#46372d'])
     for (let u = -1.5; u <= 1.5; u += 0.22) {
@@ -821,18 +844,13 @@ function buildBoxCraftLayout() {
   // + open south entry alley with white ribbed steel beam soffit (x = 221.8..225.8) + 2F rooftop parasols
   {
     const baseY = 0.23
-    // Open south entry alley (x = 222.2..225.8) white ribbed steel ceiling rafters & warm inner bistro tables (Photos 4 & 5)
-    for (let z = -114.4; z >= -124.2; z -= 0.72) {
-      k.boxes.push([224.0, 3.55, z, 3.8, 0.12, 0.1, '#e8e5dc'])
-    }
-    glow.lit.push([224.0, 3.44, -118.5, 0.22, 0.05, 8.2, '#ffe9b8'])
-    for (const tz of [-119.5, -122.2]) {
-      k.cylinders.push([224.0, baseY + 0.72, tz, 0.72, 0.05, 0.72, '#8a684a'])
-      k.cylinders.push([224.0, baseY + 0.36, tz, 0.06, 0.72, 0.06, '#2e3135'])
-    }
-
     // "FAMILY 全家" flush south storefront (x = 226.0..232.0, z = -116.5..-114.4) with warm illuminated display shelves
     k.boxes.push([229.0, baseY + 1.82, -116.2, 6.2, 3.32, 3.4, '#4e3c2f'])
+    k.glass.push([229, 1.85, -114.47, 5.6, 2.35, 0.08, '#45565c'])
+    k.steel.push([229, 3.43, -114.36, 6.2, 0.59, 0.23, '#342b26'])
+    k.glass.push([229, 1.85, -117.94, 5.6, 2.35, 0.08, '#45565c'])
+    for (let m = -2; m <= 2; m++)
+      k.steel.push([229 + m * 1.38, 1.85, -118, 0.085, 2.45, 0.09, '#292925'])
     glow.lit.push([229.0, baseY + 1.62, -114.45, 5.6, 2.35, 0.09, '#ffdf9e'])
     for (let m = -2; m <= 2; m++) {
       k.boxes.push([229.0 + m * 1.38, baseY + 1.62, -114.38, 0.09, 2.45, 0.1, '#2a2d30'])
@@ -848,20 +866,12 @@ function buildBoxCraftLayout() {
     addCafeParasol(k, glow, brownCanopies, 230.6, baseY, -112.5, heads)
     addCafeParasol(k, glow, brownCanopies, 233.4, baseY, -112.6, heads)
 
-    // 2 double-tiered patio umbrellas perched on the 2F rooftop dining terrace above FAMILY 全家 (Photos 4 & 5)
-    addCafeParasol(k, glow, brownCanopies, 227.5, 4.02, -116.2, heads)
-    addCafeParasol(k, glow, brownCanopies, 230.5, 4.02, -116.2, heads)
   }
 
   // 1f. Batch 2 (Photo 6): Authentic details on the expanded 3-story vertical "BOX PLAZA" tower (x=236.8, z=-116.5)
   // & East Promenade (x=240.5) warm-golden backlit horizontal-slat lattice frames + square shrub tree planters!
   {
     const baseY = 0.23
-    // Horizontal steel corrugation ribs wrapping the vertical BOX PLAZA tower (upended shipping container!)
-    for (let ry = 0.65; ry <= 11.2; ry += 0.36) {
-      k.steel.push([239.74, ry, -116.5, 0.05, 0.09, 5.94, '#2c221c'])
-      k.steel.push([236.8, ry, -113.46, 5.74, 0.09, 0.05, '#2c221c'])
-    }
     // Staggered yellow-framed square accent windows on East & South faces of tower (Photo 6)
     for (const [wy, wz] of [
       [5.8, -115.0],
@@ -911,103 +921,9 @@ function buildBoxCraftLayout() {
       k.boxes.push([ex, baseY + 0.56, -124.84, 0.46, 0.88, 0.05, '#9d8c70', 0, 0.22])
     }
 
-    // Grand Staircase positioned cleanly in the south-center of the wide breezeway (stZ = -128.4, stW = 2.35),
-    // climbing WEST from x = 228.4 up to 2F deck at x = 222.0, leaving a wide 4.0 m open tunnel to its north (z = -133.1..-129.8)!
-    const stStartX = 228.4,
-      stEndX = 222.0,
-      stZ = -128.4,
-      stW = 2.35,
-      stTopY = 4.14
-    const stRise = stTopY - baseY
-    for (let s = 0; s < 18; s++) {
-      const t = (s + 0.5) / 18
-      const sx = stStartX + (stEndX - stStartX) * t
-      const stepTop = baseY + (stRise * (s + 1)) / 18
-      // Brushed light-medium architectural grey concrete risers & treads (NOT pitch black!)
-      k.boxes.push([sx, baseY + (stepTop - baseY) / 2, stZ, 0.37, stepTop - baseY, stW, '#8b9094'])
-      k.pave([sx, stZ, 0.39, stW + 0.04], s % 2 ? '#bcc0bc' : '#aeb2ae', stepTop + 0.02, 0.055)
-    }
-    // Slim dark steel support columns framing the covered lounge & stair base (Real Photo 2 center-left!)
-    for (const [cx, cz] of [
-      [234.8, -126.6],
-      [231.5, -126.6],
-      [228.4, -127.0],
-    ] as [number, number][]) {
-      k.slab([cx, cz, 0.42, 0.42], '#a8a7a0', baseY + 0.16, 0.18)
-      k.steel.push([cx, baseY + 2.04, cz, 0.18, 3.78, 0.18, '#3a3f46'])
-    }
-    const stLen = Math.hypot(stStartX - stEndX, stRise)
-    const stPitch = Math.atan2(stRise, stStartX - stEndX)
-    for (const sz of [stZ - stW / 2 - 0.06, stZ + stW / 2 + 0.06]) {
-      k.steel.push([(stStartX + stEndX) / 2, baseY + stRise / 2, sz, stLen, 0.24, 0.08, '#464d55', 0, 0, -stPitch])
-      k.steel.push([(stStartX + stEndX) / 2, baseY + stRise / 2 + 1.04, sz, stLen, 0.055, 0.055, '#e2be34', 0, 0, -stPitch])
-      k.steel.push([(stStartX + stEndX) / 2, baseY + stRise / 2 + 0.56, sz, stLen, 0.024, 0.024, '#deb934', 0, 0, -stPitch])
-      k.steel.push([(stStartX + stEndX) / 2, baseY + stRise / 2 + 0.16, sz, stLen, 0.045, 0.045, '#e2be34', 0, 0, -stPitch])
-      for (let p = 0; p <= 16; p++) {
-        const pt = p / 16
-        const px = stStartX + (stEndX - stStartX) * pt
-        const py = baseY + stRise * pt
-        k.steel.push([px, py + 0.56, sz, 0.026, 0.98, 0.026, '#deb934'])
-      }
-    }
-
-    // Batch 6: Continuous 2-Step Storefront Thresholds + Covered Lounge & Dining Tables (4-legged realistic chairs!)
-    for (const [sx, sDir, z0, z1] of [
-      [219.35, 1, -144.8, -133.5], // West inner NW storefront steps
-      [219.35, 1, -124.2, -115.2], // West inner SW storefront steps
-      [232.1, -1, -144.8, -133.2], // East inner NE storefront steps
-      [232.1, -1, -124.4, -120.0], // East inner SE storefront steps
-    ] as [number, number, number, number][]) {
-      const len = z1 - z0
-      const midZ = (z0 + z1) / 2
-      k.pave([sx + sDir * 0.25, midZ, 0.56, len], '#b8b7af', baseY + 0.3, 0.3)
-      k.pave([sx + sDir * 0.65, midZ, 0.42, len], '#a8a79f', baseY + 0.15, 0.16)
-    }
-    // Warm light-oak dining tables + proper 4-legged sage-green cafe chairs in the covered breezeway lounge & north food court!
-    for (const [tx, tz] of [
-      [234.6, -127.6],
-      [231.6, -127.6],
-      [223.8, -137.2],
-      [228.0, -137.2],
-      [223.8, -140.8],
-      [228.0, -140.8],
-    ] as [number, number][]) {
-      k.boxes.push([tx, baseY + 0.74, tz, 1.56, 0.055, 0.84, '#ab8a64'])
-      for (const dx of [-0.66, 0.66]) {
-        for (const dz of [-0.34, 0.34]) {
-          k.cylinders.push([tx + dx, baseY + 0.37, tz + dz, 0.032, 0.74, 0.032, '#343a40'])
-        }
-      }
-      for (const side of [-1, 1]) {
-        for (const dx of [-0.4, 0.4]) {
-          const cz = tz + side * 0.62
-          k.boxes.push([tx + dx, baseY + 0.44, cz, 0.44, 0.045, 0.42, '#6f8769'])
-          k.boxes.push([tx + dx, baseY + 0.7, cz + side * 0.19, 0.44, 0.46, 0.045, '#627a5d'])
-          for (const lx of [-0.18, 0.18]) {
-            for (const lz of [-0.16, 0.16]) {
-              k.cylinders.push([tx + dx + lx, baseY + 0.22, cz + lz, 0.02, 0.44, 0.02, '#343a40'])
-            }
-          }
-        }
-      }
-    }
-    // Overhead warm LED downlights spanning the wide 10.4 m E-W breezeway ceiling (Real Photo 2!)
-    for (const lx of [231.5, 235.5, 239.2]) {
-      for (const lz of [-127.2, -131.2]) {
-        glow.lit.push([lx, 3.84, lz, 0.16, 0.04, 1.4, '#fff4d6'])
-      }
-    }
     // Slim metallic standee base & backing panel on south-left of breezeway mouth (Real Photo 2: "翼支付 满5减1")
-    k.slab([237.2, -126.9, 0.38, 0.76], '#5a6066', baseY + 0.04, 0.07)
-    k.steel.push([237.2, baseY + 0.88, -126.9, 0.05, 1.62, 0.72, '#343a40', 0.24])
-
-    // Batch 6 (Photo 18 & Photo 4): Vibrant Inner Food Alley ("左左香 老潼关肉夹馍", "临榆炸鸡腿" on west; "广东肠粉" on east!)
-    glow.lit.push([219.05, baseY + 1.55, -123.0, 0.08, 2.35, 2.8, '#fff0d0'])
-    glow.lit.push([219.05, baseY + 1.55, -120.2, 0.08, 2.35, 2.5, '#ffbe6b'])
-    glow.lit.push([232.16, baseY + 1.55, -123.2, 0.08, 2.35, 2.8, '#ffdfc0'])
-    k.boxes.push([232.02, baseY + 3.16, -123.2, 0.16, 0.68, 3.05, '#c85822'])
-    k.cylinders.push([221.2, baseY + 0.44, -121.4, 0.15, 0.88, 0.15, '#c42d22'])
-    heads.push([220.4, baseY + 2.5, -122.0], [220.4, baseY + 2.5, -125.0], [231.2, baseY + 2.5, -123.2])
+    k.slab([237.2, -125.55, 0.38, 0.76], '#5a6066', baseY + 0.04, 0.07)
+    k.steel.push([237.2, baseY + 0.88, -125.55, 0.05, 1.62, 0.72, '#343a40', 0.24])
 
     // Batch 7 (Photos 19–21): "盒子超市" FLUSH at the user's RED ARROW on NW Pod south wall (x = 214.0, z = -133.52)
     // + Bright 2F "汀汀美业" east/west glazed storefronts + soft recessed indoor NW curtains + Luckin Coffee!
@@ -1024,7 +940,7 @@ function buildBoxCraftLayout() {
     k.cylinders.push([232.65, 6.02, -143.6, 0.17, 0.16, 0.17, '#2258a8'])
     k.boxes.push([232.6, 4.68, -135.2, 0.42, 0.64, 0.84, '#d9d8cf'])
     // 2F NW container warm night glow (crisp glass mullions handled cleanly by BoxPlazaCompound)
-    glow.lit.push([217.78, 5.72, -138.8, 0.08, 2.0, 7.2, '#eef3f0'])
+    glow.lit.push([218.68, 5.72, -138.8, 0.08, 2.0, 7.2, '#eef3f0'])
     // 2F Luckin Coffee royal-blue corrugated lower band on west & north faces (aligned to x = 234.4, w = 5.8)
     k.steel.push([231.46, 4.82, -122.0, 0.08, 1.32, 6.24, '#163c82'])
     k.steel.push([234.4, 4.82, -125.14, 5.84, 1.32, 0.08, '#163c82'])
@@ -1033,96 +949,21 @@ function buildBoxCraftLayout() {
       k.steel.push([238.9, 7.25, tz, 0.1, 0.65, 0.1, '#2b3036'])
     }
 
-    // Batch 8: COMPLETE 2F Sky-Bridges & Terrace Deck aligned cleanly around the new stairwell (z = -130.1..-127.1)!
-    // 1) Continuous South 2F Timber Bridge & Gallery Deck (z = -127.1..-115.2)
-    for (let px = 220.4; px <= 231.6; px += 0.34) {
-      k.boxes.push([px, 4.13, -121.15, 0.3, 0.06, 11.9, Math.round(px * 3) % 2 ? '#6b5848' : '#5f4e40'])
+    // Truss carrying the channel letters between the upper shops.
+    for (const z of [-133, -125.2]) {
+      k.steel.push([238.9, 5.71, z, 0.12, 3.16, 0.12, '#352d29'])
     }
-    k.slab([226.0, -122.6, 11.4, 8.8], '#c9c6be', 4.0, 0.05)
-    k.steel.push([226.0, 4.02, -127.1, 11.6, 0.24, 0.16, '#394047'])
-    // 2) Complete 2F North Terrace Deck covering the entire north inner food alley & open E-W tunnel (x = 220.4..231.6, z = -145.5..-130.1)
-    k.slab([226.0, -137.8, 11.4, 15.4], '#353a40', 4.04, 0.16)
-    for (let px = 220.4; px <= 231.6; px += 0.34) {
-      k.boxes.push([px, 4.13, -137.8, 0.3, 0.06, 15.4, Math.round(px * 3) % 2 ? '#6b5848' : '#5f4e40'])
-    }
-    // Photo 4 authentic underside ceiling: dark corrugated steel deck + exposed charcoal steel I-beam cross-rafters + warm downlights
-    k.steel.push([226.0, 3.92, -137.8, 11.2, 0.06, 15.2, '#272c32'])
-    for (let bz = -145.0; bz <= -130.6; bz += 0.95) {
-      k.steel.push([226.0, 3.8, bz, 11.1, 0.16, 0.1, '#31373e'])
-    }
-    for (let bx = 221.0; bx <= 231.0; bx += 2.0) {
-      k.steel.push([bx, 3.86, -137.8, 0.08, 0.09, 15.2, '#24292e'])
-    }
-    for (const lz of [-132.0, -135.5, -139.0, -142.5]) {
-      glow.lit.push([226.0, 3.74, lz, 0.36, 0.04, 1.4, '#ffebbc'])
-      heads.push([226.0, 3.4, lz])
-    }
-    // Twin crisp white PVC conduit pipes along north eave & stairwell beam lip (Photo 4 top)
-    for (const py of [3.76, 3.84]) {
-      k.cylinders.push([226.0, py, -145.42, 0.025, 11.2, 0.025, '#eceee9', 0, 0, Math.PI / 2])
-    }
-    // Yellow wire-mesh safety guardrail framing ONLY the north edge of the stairwell opening (z = -130.1)
-    for (const ry of [4.26, 4.74, 5.24]) {
-      k.steel.push([226.0, ry, -130.1, 11.2, ry === 4.74 ? 0.022 : 0.052, 0.052, '#e2be34'])
-    }
-    for (let rx = 220.4; rx <= 231.65; rx += 0.48) {
-      k.steel.push([rx, 4.74, -130.1, 0.024, 1.02, 0.024, '#deb934'])
-    }
-    // Furnish the complete 2F North Terrace Plaza (y = 4.14 m): 2 warm beige double-tiered umbrellas, slatted tables & corner planters
-    addCafeParasol(k, glow, beigeCanopies, 223.8, 4.14, -139.2, heads, 'beige')
-    addCafeParasol(k, glow, beigeCanopies, 228.4, 4.14, -139.2, heads, 'beige')
-    for (const tz of [-135.2, -142.6]) {
-      k.boxes.push([226.0, 4.88, tz, 1.7, 0.055, 0.88, '#8a6c4e'])
-      for (const dx of [-0.72, 0.72]) {
-        for (const dz of [-0.36, 0.36]) {
-          k.cylinders.push([226.0 + dx, 4.51, tz + dz, 0.035, 0.74, 0.035, '#2e3338'])
-        }
-      }
-      for (const side of [-1, 1]) {
-        for (const dx of [-0.42, 0.42]) {
-          k.boxes.push([226.0 + dx, 4.58, tz + side * 0.64, 0.44, 0.045, 0.44, '#c2a984'])
-          k.boxes.push([226.0 + dx, 4.84, tz + side * 0.82, 0.44, 0.46, 0.045, '#b49a74'])
-          k.cylinders.push([226.0 + dx, 4.36, tz + side * 0.64, 0.03, 0.44, 0.03, '#2e3338'])
-        }
-      }
-    }
-    // 4 modern rectangular timber-and-steel planters framing the 2F North Terrace edges
-    for (const [px, pz] of [
-      [221.5, -144.4],
-      [230.5, -144.4],
-      [221.5, -131.4],
-      [230.5, -131.4],
-    ] as [number, number][]) {
-      k.boxes.push([px, 4.44, pz, 1.45, 0.54, 0.56, '#5c4b3c'])
-      k.boxes.push([px, 4.72, pz, 1.49, 0.05, 0.6, '#363b40'])
-      for (const dx of [-0.4, 0, 0.4]) {
-        k.foliage.push([px + dx, 4.92, pz, 0.42, 0.42, 0.42, dx === 0 ? '#4f7336' : '#3d5e2b'])
-      }
-    }
-    // Yellow wire-mesh guardrail framing the south edge of the open stairwell (z = -127.1, x = 220.4..231.6)
-    for (const ry of [4.26, 4.74, 5.24]) {
-      k.steel.push([226.0, ry, -127.1, 11.2, ry === 4.74 ? 0.022 : 0.052, 0.052, '#e2be34'])
-    }
-    for (let rx = 220.4; rx <= 231.65; rx += 0.48) {
-      k.steel.push([rx, 4.74, -127.1, 0.024, 1.02, 0.024, '#deb934'])
-    }
-    // Cozy 2F South Study/Cafe Container overlooking the 2F timber deck (x = 225.2, z = -117.5, Photo 22 right)
-    k.steel.push([225.2, 5.72, -117.6, 9.6, 3.2, 3.8, '#46382e'])
-    // Parapet coping + weathered standing-seam roof ribs on 2F South Study Container (non-boxy aerial look)
-    k.steel.push([225.2, 7.36, -115.76, 9.72, 0.14, 0.14, '#353a40'])
-    k.steel.push([225.2, 7.36, -119.44, 9.72, 0.14, 0.14, '#353a40'])
-    k.steel.push([225.2, 7.33, -117.6, 9.48, 0.04, 3.56, '#5e6368'])
-    for (let rx = 220.8; rx <= 229.6; rx += 0.46) {
-      k.steel.push([rx, 7.36, -117.6, 0.085, 0.032, 3.55, '#4a4f55'])
-    }
+    for (const y of [7.04, 7.5]) k.steel.push([238.9, y, -129.1, 0.1, 0.09, 8.3, '#352d29'])
+    for (let i = 0; i < 12; i++)
+      k.steel.push([238.9, 7.27, -132.95 + i * 0.7, 0.055, 0.06, 0.84, '#352d29', 0, i % 2 ? 0.58 : -0.58])
     // Realistic low-profile weathered metallic HVAC condensers & ducts on 2F container roofs (no bright white dice!)
     for (const [hx, hy, hz, hw, hd] of [
       [235.8, 7.56, -142.0, 0.92, 0.62],
       [237.1, 7.56, -135.8, 0.86, 0.58],
       [213.9, 7.52, -141.4, 0.88, 0.6],
       [214.9, 7.52, -136.4, 0.82, 0.56],
-      [212.9, 7.32, -118.4, 0.84, 0.58],
-      [227.6, 7.36, -117.4, 0.86, 0.56],
+      [214.1, 7.32, -121.4, 0.84, 0.58],
+      [227.6, 7.36, -121.4, 0.86, 0.56],
     ] as [number, number, number, number, number][]) {
       k.steel.push([hx, hy + 0.04, hz, hw + 0.08, 0.08, hd + 0.08, '#383d42'])
       k.steel.push([hx, hy + 0.28, hz, hw, 0.44, hd, '#7e848a'])
@@ -1130,17 +971,13 @@ function buildBoxCraftLayout() {
     }
     // Galvanized rooftop ventilation duct run on 2F NE & NW containers
     k.metal.push([234.6, 7.66, -138.8, 0.32, 0.24, 5.8, '#8d949a'])
-    k.metal.push([212.8, 7.62, -138.8, 0.3, 0.22, 4.8, '#8d949a'])
-    glow.lit.push([225.2, 5.68, -119.52, 8.2, 2.35, 0.08, '#d8e8f4'])
-    for (const cx of [222.2, 225.2, 228.2]) {
-      k.boxes.push([cx, 5.68, -119.44, 1.0, 2.25, 0.06, '#5c8aa6'])
-      k.boxes.push([cx, 5.02, -119.1, 1.4, 0.05, 0.65, '#8c6444'])
-    }
-    k.boxes.push([225.2, 5.68, -119.56, 0.14, 2.4, 0.1, '#262b30'])
-    // Stacked 3-tier white louvered AC rack against Luckin Coffee container south-west flank (x = 231.35)
-    k.boxes.push([231.35, 5.45, -118.6, 0.56, 2.45, 0.96, '#d8dad4'])
-    for (let ay = 4.4; ay <= 6.55; ay += 0.16) {
-      k.boxes.push([231.04, ay, -118.6, 0.06, 0.045, 0.98, '#eef0ec'])
+    k.metal.push([213.9, 7.62, -138.8, 0.3, 0.22, 4.8, '#8d949a'])
+    // Vented condenser at the west end of the studio.
+    for (const z of [-119.5, -142.4]) {
+      k.steel.push([212.56, 4.55, z, 0.61, 0.82, 1.02, '#b5b6b2'])
+      k.cylinders.push([212.24, 4.55, z, 0.68, 0.034, 0.68, '#343333', 0, 0, Math.PI / 2])
+      for (let j = 0; j < 11; j++)
+        k.steel.push([212.21, 4.24 + j * 0.062, z, 0.035, 0.018, 0.91, '#868580'])
     }
     // White steel fire-hydrant cabinet ("消火栓") tucked cleanly against 2F NW wall (keeping stair landing unobstructed!)
     k.steel.push([218.0, 4.76, -132.4, 0.36, 1.15, 0.72, '#e2e5e8'])
@@ -1149,7 +986,7 @@ function buildBoxCraftLayout() {
     heads.push([226.0, 6.0, -128.5], [231.5, 6.0, -139.0], [225.2, 5.6, -121.0])
 
     // 2F luckin coffee circular navy deer emblem (removed dark umbrellas blocking white Luckin facade in Real Photo 2!)
-    k.cylinders.push([237.4, 5.55, -122.0, 0.82, 0.08, 0.82, '#1e355e', 0, 0, Math.PI / 2])
+    k.cylinders.push([237.48, 5.85, -124.26, 0.85, 0.09, 0.85, '#1e355e', 0, 0, Math.PI / 2])
     // Batch 4 (Photos 10–12): "饿魔卤菜" (yellow-trimmed frame) + "花小小新疆炒米粉" (removed overlapping umbrella under 2F deck)
     k.boxes.push([240.48, baseY + 0.14, -139.4, 0.1, 0.08, 3.2, '#deb934'])
     k.boxes.push([240.48, baseY + 1.65, -141.0, 0.1, 3.05, 0.08, '#deb934'])
@@ -1164,12 +1001,14 @@ function buildBoxCraftLayout() {
     heads.push([224.0, 3.4, -154.0], [224.0, 3.4, -160.5])
     for (const [lx, lz] of [
       [227.6, -148.8],
-      [220.4, -148.8],
+      // 14s: this lamp is in the north lawn fringe, not on the ramp.
+      [220.4, -150.4],
     ] as [number, number][]) {
-      k.cylinders.push([lx, baseY + 1.75, lz, 0.085, 3.4, 0.085, '#22262a'])
-      k.boxes.push([lx, baseY + 3.55, lz, 0.32, 0.4, 0.32, '#22262a'])
-      glow.lit.push([lx, baseY + 3.55, lz, 0.24, 0.3, 0.24, '#fff7dc'])
-      heads.push([lx, baseY + 3.5, lz])
+      const poleY=lx===220.4?terrainService.getHeight(lx,lz)-.05:baseY
+      k.cylinders.push([lx, poleY + 1.75, lz, 0.085, 3.4, 0.085, '#22262a'])
+      k.boxes.push([lx, poleY + 3.55, lz, 0.32, 0.4, 0.32, '#22262a'])
+      glow.lit.push([lx, poleY + 3.55, lz, 0.24, 0.3, 0.24, '#fff7dc'])
+      heads.push([lx, poleY + 3.5, lz])
     }
 
     // Batch 5 (Photos 13–15): NE Pod North Face ("旺铺招租", z = -145.55) + Inner Courtyard columns strictly under 2F bridges!
@@ -1181,30 +1020,6 @@ function buildBoxCraftLayout() {
       k.boxes.push([236.75, baseY + 1.65, -145.56, 0.08, 2.95, 0.08, '#deb934'])
       k.boxes.push([234.6, baseY + 3.12, -145.82, 3.6, 0.07, 0.62, '#25292d'])
 
-      // H-beam support columns seated strictly under the 3 real 2F sky-bridges (ZERO orphan columns in empty air!)
-      for (const cx of [220.5, 231.5]) {
-        for (const cz of [-125.5, -133.8, -144.15]) {
-          k.slab([cx, cz, 0.56, 0.56], '#a8a7a0', baseY + 0.22, 0.24)
-          k.steel.push([cx, baseY + 2.02, cz, 0.22, 3.75, 0.22, '#4a3a30'])
-        }
-      }
-      // Exposed dark charcoal steel I-beam cross-rafters + corrugated soffit + twin white PVC conduit pipes under 2F south bridge (Photo 4!)
-      k.steel.push([226.0, 3.92, -122.6, 11.2, 0.06, 8.8, '#272c32'])
-      for (let bz = -126.8; bz <= -118.4; bz += 0.92) {
-        k.steel.push([226.0, 3.81, bz, 11.1, 0.16, 0.1, '#31373e'])
-      }
-      for (let bx = 220.6; bx <= 231.4; bx += 0.72) {
-        k.steel.push([bx, 3.88, -122.6, 0.06, 0.06, 8.7, '#1f2428'])
-      }
-      // Twin crisp white electrical conduit pipes running along stairwell fascia lip (Photo 4 top)
-      for (const py of [3.76, 3.84]) {
-        k.cylinders.push([226.0, py, -127.02, 0.025, 11.2, 0.025, '#eceee9', 0, 0, Math.PI / 2])
-        k.cylinders.push([226.0, py, -130.12, 0.025, 11.2, 0.025, '#eceee9', 0, 0, Math.PI / 2])
-      }
-      k.boxes.push([231.4, baseY + 0.56, -134.8, 0.52, 1.12, 0.58, '#464a50'])
-      k.boxes.push([231.4, baseY + 1.14, -134.8, 0.56, 0.06, 0.62, '#34383d'])
-      glow.lit.push([219.1, baseY + 1.62, -127.6, 0.08, 2.45, 5.2, '#ffe0a6'])
-      heads.push([225.4, baseY + 2.6, -127.6], [225.4, baseY + 2.6, -138.0])
     }
 
     // Tall slender cream-and-charcoal vertical light columns along East Promenade & curved lawn (Video B 00:10–00:11)
@@ -1285,14 +1100,15 @@ function buildBoxCraftLayout() {
     ] as [number, number][]) {
       const len = z1 - z0
       const midZ = (z0 + z1) / 2
-      k.pave([208.82, midZ, 0.42, len], '#b6b7b2', westDeckY + 0.26, 0.26)
-      k.pave([208.45, midZ, 0.38, len], '#a6a8a3', westDeckY + 0.13, 0.13)
+      k.pave([208.98, midZ, 0.44, len], '#b6b7b2', westDeckY + 0.26, 0.26)
+      k.pave([208.6, midZ, 0.32, len], '#a6a8a3', westDeckY + 0.13, 0.13)
     }
     // 2 warm beige double-tiered patio umbrellas + tan woven rattan cafe armchairs in front of "一只酸奶牛" (Photo 5!)
     addCafeParasol(k, glow, beigeCanopies, 207.95, westDeckY, -115.6, heads, 'beige')
     addCafeParasol(k, glow, beigeCanopies, 207.95, westDeckY, -118.4, heads, 'beige')
     // Extra tan rattan armchairs lined casually along the stone curb (Photo 5 foreground right!)
     for (const cz of [-116.5, -117.15, -117.8]) {
+      k.solid([207.48, cz, 0.5, 0.45, 0.12], westDeckY)
       k.boxes.push([207.48, westDeckY + 0.44, cz, 0.44, 0.045, 0.44, '#c2a984', 0.12])
       k.boxes.push([207.3, westDeckY + 0.68, cz, 0.05, 0.44, 0.42, '#b49a74', 0.12])
       k.cylinders.push([207.48, westDeckY + 0.22, cz, 0.03, 0.44, 0.03, '#8c7658'])
@@ -1422,6 +1238,7 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
   return (
     <group>
       <SiteKit kit={layout.kit} />
+      <BoxPlazaGroundFloorDetail />
       <mesh geometry={layout.stemsGeo} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.85} />
       </mesh>
@@ -1488,8 +1305,8 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
         />
       </mesh>
       {/* "FAMILY 全家" glowing channel signs on south frontage & east lattice frame */}
-      <mesh position={[229.0, 3.92, -114.22]}>
-        <planeGeometry args={[3.8, 0.68]} />
+      <mesh position={[229.0, 3.43, -114.22]}>
+        <planeGeometry args={[3.3, 0.52]} />
         <meshBasicMaterial map={tex.family} transparent alphaTest={0.05} side={DoubleSide} />
       </mesh>
       <mesh position={[240.82, 3.95, -120.4]} rotation={[0, Math.PI / 2, 0]}>
@@ -1551,11 +1368,11 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
         />
       </mesh>
       {/* Real Photo 2 (Breezeway front-left): Printed blue & red promotional standee ("每周二三四 满5元减1元") */}
-      <mesh position={[237.24, 1.11, -126.9]} rotation={[0, Math.PI / 2 + 0.24, 0]}>
+      <mesh position={[237.24, 1.11, -125.55]} rotation={[0, Math.PI / 2 + 0.24, 0]}>
         <planeGeometry args={[0.7, 1.56]} />
         <meshStandardMaterial map={tex.promoStandee} roughness={0.48} />
       </mesh>
-      <mesh position={[237.16, 1.11, -126.9]} rotation={[0, -Math.PI / 2 + 0.24, 0]}>
+      <mesh position={[237.16, 1.11, -125.55]} rotation={[0, -Math.PI / 2 + 0.24, 0]}>
         <planeGeometry args={[0.7, 1.56]} />
         <meshStandardMaterial map={tex.promoStandee} roughness={0.48} />
       </mesh>
@@ -1597,27 +1414,6 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
           map={tex.zhaozu}
           emissive={night ? '#9a9280' : '#000000'}
           emissiveIntensity={night ? 0.35 : 0}
-        />
-      </mesh>
-      {/* Inner West-Side Food Alley ("超市", "左左香 老潼关肉夹馍", "临榆炸鸡腿") */}
-      <mesh position={[219.55, 2.95, -125.0]}>
-        <planeGeometry args={[0.68, 0.68]} />
-        <meshBasicMaterial map={tex.chaoshi} transparent alphaTest={0.1} side={DoubleSide} />
-      </mesh>
-      <mesh position={[219.16, 3.22, -123.0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[2.8, 0.62]} />
-        <meshStandardMaterial
-          map={tex.zuozuoxiang}
-          emissive={night ? '#dbe8f4' : '#000000'}
-          emissiveIntensity={night ? 0.68 : 0}
-        />
-      </mesh>
-      <mesh position={[219.16, 3.22, -120.2]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[2.3, 0.62]} />
-        <meshStandardMaterial
-          map={tex.linyu}
-          emissive={night ? '#ff9d3b' : '#000000'}
-          emissiveIntensity={night ? 0.85 : 0}
         />
       </mesh>
       {/* "盒子超市" positioned EXACTLY at the user's red arrow on NW Pod south wall (x = 214.0, z = -133.52) */}
@@ -1672,16 +1468,6 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
         <planeGeometry args={[0.52, 0.84]} />
         <meshStandardMaterial map={tex.menuBoard} roughness={0.65} />
       </mesh>
-      {/* Photo 4 (Inner Alley East wall facing west): Glowing orange "广东肠粉" signboard */}
-      <mesh position={[231.92, 3.39, -123.2]} rotation={[0, -Math.PI / 2, 0]}>
-        <planeGeometry args={[2.95, 0.64]} />
-        <meshStandardMaterial
-          map={tex.changfen}
-          emissive={night ? '#e87836' : '#000000'}
-          emissiveIntensity={night ? 0.72 : 0}
-          roughness={0.42}
-        />
-      </mesh>
       {/* Video B 00:11–00:15 (East Lawn edge): Blue "电动车充电区 / P 电动车停放区" directional sign (double-sided) */}
       <mesh position={[249.8, 2.25, -161.56]}>
         <planeGeometry args={[1.34, 0.84]} />
@@ -1699,6 +1485,10 @@ export function BoxPlazaCraft({ night }: { night: boolean }) {
           emissive={night ? '#ebd9a4' : '#000000'}
           emissiveIntensity={night ? 0.55 : 0}
         />
+      </mesh>
+      <mesh position={[237.535, 5.85, -124.26]} rotation={[0, Math.PI / 2, 0]}>
+        <planeGeometry args={[0.88, 0.88]} />
+        <meshBasicMaterial map={tex.luckinDeer} transparent alphaTest={0.1} />
       </mesh>
       <mesh position={[231.38, 5.75, -122.0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[1.72, 1.72]} />

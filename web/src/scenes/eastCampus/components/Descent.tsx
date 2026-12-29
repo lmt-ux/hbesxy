@@ -7,66 +7,53 @@ import { block18, slope } from '../../../config/sitePlan'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { terrainService } from '../../../service/terrainService'
 import { textureService } from '../../../service/textureService'
+import { CampusSurface } from '../../../engine/components/CampusSurface'
+import { strip,surface } from '../../../service/landscapeGeometry'
+import { descentTop,descentCurveEnd,descentCenterX,descentRoadHalfAt,descentWalkHalfAt,descentRoadY,descentFootY,descentOffsetX } from '../../../config/southCampusRoadPlan'
 
-const { x: slopeX, top, bottom, drop } = slope
+const { x: slopeX, bottom, drop } = slope
 const shelterParking = new Parking()
 
+// The new upper descent is a single curved surface. Its lower end exactly
+// matches the old x383 road and the original gantry and basin remain intact.
+const sampleZ=(a:number,b:number,step=.4)=>{
+ const n=Math.max(1,Math.ceil((b-a)/step));return Array.from({length:n+1},(_,i)=>a+(b-a)*i/n)
+}
+const zs=sampleZ(descentTop,descentCurveEnd)
+const roadStrip=(a:number,b:number,left:(z:number)=>number,right:(z:number)=>number)=>{
+ const z=sampleZ(a,b)
+ return strip(z.map(v=>[left(v),v]),z.map(v=>[right(v),v]))
+}
+export const upperDescentRoad=surface([strip(zs.map(z=>[descentCenterX(z)-descentRoadHalfAt(z),z]),zs.map(z=>[descentCenterX(z)+descentRoadHalfAt(z),z]))],(_,z)=>descentRoadY(z),.45)
+export const upperDescentWalk=surface([
+ strip(zs.map(z=>[descentCenterX(z)-descentWalkHalfAt(z),z]),zs.map(z=>[descentCenterX(z)-descentRoadHalfAt(z),z])),
+ strip(zs.map(z=>[descentCenterX(z)+descentRoadHalfAt(z),z]),zs.map(z=>[descentCenterX(z)+descentWalkHalfAt(z),z])),
+],descentFootY,.5)
+const paint=[]
+for(const side of [-1,1]){
+ paint.push(roadStrip(descentTop+3.8,descentCurveEnd,z=>descentOffsetX(z,side*3.55)-.065,z=>descentOffsetX(z,side*3.55)+.065))
+}
+for(let z=122.2;z<descentCurveEnd;z+=5.2){
+ paint.push(roadStrip(z,Math.min(z+2.3,descentCurveEnd),u=>descentCenterX(u)-.065,u=>descentCenterX(u)+.065))
+}
+for(let u=-3;u<=3;u+=.75)paint.push(roadStrip(150.9,153.1,z=>descentOffsetX(z,u)-.18,z=>descentOffsetX(z,u)+.18))
+const upperDescentMarkings=surface(paint,(_,z)=>descentRoadY(z)+.016,.22)
 function buildRoadAndEnvironment() {
   const k = new Kit()
   const braceTrees: Plant[] = []
 
-  // 1. Two-lane downhill asphalt corridor + crisp white edge & centerlines (Photo 3 & 4)
-  k.path(
-    [
-      [slopeX, 109],
-      [slopeX, top],
-      [slopeX, bottom],
-      [slopeX, 211],
-    ],
-    7.8,
-  )
+  // Keep the original lower descent geometry, with no old straight road
+  // beneath the new x403 upper tee and curve.
+  k.path([[slopeX,descentCurveEnd],[slopeX,bottom],[slopeX,211]],7.8)
   for (const s of [-1, 1]) {
-    const edge = slopeX + 4.85 * s
-    const stripe = slopeX + s * 3.55
-    k.path(
-      [
-        [stripe, top],
-        [stripe, bottom],
-        [stripe, 206],
-      ],
-      0.13,
-      '#efede5',
-      0.115,
-    )
-    k.path(
-      [
-        [edge, 112],
-        [edge, top],
-        [edge, bottom],
-        [edge, 211],
-      ],
-      1.8,
-      '#dad7ce',
-      0.12,
-    )
+    k.path([[slopeX+s*3.55,descentCurveEnd],[slopeX+s*3.55,bottom],[slopeX+s*3.55,206]],.13,'#efede5',.115)
+    k.path([[slopeX+s*4.85,descentCurveEnd],[slopeX+s*4.85,bottom],[slopeX+s*4.85,211]],1.8,'#dad7ce',.12)
   }
-  // White dashed centerlines + pedestrian crosswalks (z=152 mid-slope & z=197 valley entry)
-  for (let z = top + 2; z < bottom + 6; z += 5.2) {
-    k.path(
-      [
-        [slopeX, z],
-        [slopeX, Math.min(z + 2.3, bottom + 6)],
-      ],
-      0.13,
-      '#efede5',
-      0.125,
-    )
-  }
-  for (const cz of [152, 197]) {
-    const cy = terrainService.getHeight(slopeX, cz) + 0.13
-    for (let u = -3.0; u <= 3.0; u += 0.75) {
-      k.slab([slopeX + u, cz, 0.36, 2.2], '#f2f0e8', cy, 0.025)
-    }
+  for (let z=117;z<bottom+6;z+=5.2) if(z>=descentCurveEnd)
+    k.path([[slopeX,z],[slopeX,Math.min(z+2.3,bottom+6)]],.13,'#efede5',.125)
+  for (const cz of [197]) {
+    const cy=terrainService.getHeight(slopeX,cz)+.13
+    for(let u=-3;u<=3;u+=.75)k.slab([slopeX+u,cz,.36,2.2],'#f2f0e8',cy,.025)
   }
 
   // 2. Overhead Traffic & Speed-Camera Gantry across the road at z = 166 (Photo 4)
@@ -81,8 +68,8 @@ function buildRoadAndEnvironment() {
 
   // 3. Slender black garden lamps & 3-pole wooden braced verge trees (Photo 3 & 4)
   for (const side of [-1, 1]) {
-    for (let z = top + 6; z < bottom + 8; z += 16) {
-      const lx = slopeX + side * 5.6
+    for (let z = 121; z < bottom + 8; z += 16) {
+      const lx = z>=descentCurveEnd?slopeX+side*5.6:descentCenterX(z)+side*Math.max(descentWalkHalfAt(z)+.25,Math.abs(descentOffsetX(z,5.6)-descentCenterX(z)))
       const ly = terrainService.getHeight(lx, z)
       k.boxes.push(
         [lx, ly + 1.65, z, 0.11, 3.3, 0.11, '#262a2d'],
@@ -90,8 +77,8 @@ function buildRoadAndEnvironment() {
         [lx, ly + 3.63, z, 0.4, 0.06, 0.4, '#24282b'],
       )
     }
-    const tx = slopeX + side * 6.55
     for (let z = 122; z <= 198; z += 11) {
+      const tx = z>=descentCurveEnd?slopeX+side*6.55:descentCenterX(z)+side*Math.max(descentWalkHalfAt(z)+.55,Math.abs(descentOffsetX(z,6.55)-descentCenterX(z)))
       const ty = terrainService.getHeight(tx, z)
       braceTrees.push([tx, ty, z, 6.6 + (z % 2), 4.4, z])
       // Pale burlap trunk wrap + 3-pole angled timber stakes
@@ -108,8 +95,9 @@ function buildRoadAndEnvironment() {
 
   // Left-slope black iron benches facing the downhill avenue (Photo 4)
   for (const bz of [148, 174]) {
-    const bx = slopeX + 7.9
+    const bx = descentOffsetX(bz,7.9)
     const by = terrainService.getHeight(bx, bz)
+    k.solid([bx, bz, 0.55, 1.8], by, 1)
     k.boxes.push(
       [bx, by + 0.42, bz, 0.52, 0.06, 1.8, '#2b3033'],
       [bx + 0.23, by + 0.72, bz, 0.06, 0.52, 1.8, '#24282b'],
@@ -118,16 +106,18 @@ function buildRoadAndEnvironment() {
 
   // 4. Dark metallic security fence running along both hillside shoulders (Photo 3 & 4)
   for (const side of [-1, 1]) {
-    const fx = slopeX + side * 10.6
     for (let z = 124; z <= 192; z += 4) {
+      const fx = descentOffsetX(z,side*10.6), nextX=descentOffsetX(z+4,side*10.6)
       const fy = terrainService.getHeight(fx, z)
-      const fyNext = terrainService.getHeight(fx, z + 4)
+      const fyNext = terrainService.getHeight(nextX, z + 4)
       k.boxes.push([fx, fy + 0.85, z, 0.07, 1.7, 0.07, '#222927'])
       if (z < 192) {
-        const len = Math.hypot(4, fyNext - fy)
-        const pitch = -Math.atan2(fyNext - fy, 4)
-        k.boxes.push([fx, (fy + fyNext) / 2 + 1.55, z + 2, 0.045, 0.05, len, '#262e2c', 0, pitch])
-        k.boxes.push([fx, (fy + fyNext) / 2 + 0.85, z + 2, 0.045, 0.05, len, '#262e2c', 0, pitch])
+        const horizontal=Math.hypot(nextX-fx,4)
+        const len = Math.hypot(horizontal, fyNext - fy)
+        const pitch = -Math.atan2(fyNext - fy, horizontal)
+        const yaw=Math.atan2(nextX-fx,4)
+        k.boxes.push([(fx+nextX)/2, (fy + fyNext) / 2 + 1.55, z + 2, 0.045, 0.05, len, '#262e2c', yaw, pitch])
+        k.boxes.push([(fx+nextX)/2, (fy + fyNext) / 2 + 0.85, z + 2, 0.045, 0.05, len, '#262e2c', yaw, pitch])
       }
     }
   }
@@ -447,6 +437,9 @@ export function Descent({
           selectRoad()
         }}
       >
+        <mesh name='south-T curved upper descent' geometry={upperDescentRoad} receiveShadow><CampusSurface id='asphalt_02' color='#737e83' repeat={[.15,.15]} double/></mesh>
+        <mesh geometry={upperDescentWalk} receiveShadow><CampusSurface id='precast_stone_paving' color='#dad7ce' repeat={[.39,.39]} double/></mesh>
+        <mesh geometry={upperDescentMarkings} receiveShadow><meshStandardMaterial color='#efede5' side={THREE.DoubleSide} roughness={.92}/></mesh>
         <SiteKit kit={roadData.k} />
         <TreeStand plants={roadData.braceTrees} />
         <SiteKit kit={latticeWallKit} />

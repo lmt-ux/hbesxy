@@ -2,7 +2,7 @@ import { terrainService } from '../../service/terrainService'
 
 // The arrow marks the verge north of the 10/11 entrance, inside the bend
 // where the apartment return lane meets the campus north perimeter road.
-export const station = { x: 623.4, z: -203.0, width: 21.9, depth: 9.45, floor: 0.36 }
+export const station = { x: 623.4, z: -203.0, width: 18.0, depth: 9.45, floor: 0.36 }
 export const stationApron = { left: 600.5, right: 634.98, north: -209.9, south: -190.4 }
 
 // Like the dormitory façades, the loading doors face south (+Z).

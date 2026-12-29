@@ -139,6 +139,7 @@ function buildEastFacade(night: boolean) {
     const rampY0 = baseY + 0.16
     box(-10.4, rampY0 + 0.14, 1.15, 9.4, 0.28, 1.65, '#a8a7a0')
     for (const rv of [0.38, 1.92]) {
+      k.solid([276+rv,10.4,.056,9.4],rampY0+.22,.92)
       l.poles.stem([276.0 + rv, rampY0 + 1.12, 5.7], [276.0 + rv, rampY0 + 1.12, 15.1], 0.028, 0.028, '#c6cdd2', 10)
       l.poles.stem([276.0 + rv, rampY0 + 0.68, 5.7], [276.0 + rv, rampY0 + 0.68, 15.1], 0.02, 0.02, '#b8c0c6', 8)
       for (let rz = 5.7; rz <= 15.15; rz += 1.56) {

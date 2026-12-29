@@ -5,9 +5,11 @@ import * as THREE from 'three'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { CAMERA_CONFIG } from '../config/campusConfig'
 import { local, metresPerUnit, world } from '../config/planScale'
+import { marketGroundBounds, marketUpperBounds } from '../config/marketPlan'
 import { belowDeck, deckBounds, indoorBounds } from '../config/residenceGrade'
 import { useSceneContext } from '../context/SceneContext'
 import type { CameraMode } from '../domain/camera'
+import { walkMoveWithFoot } from '../service/walkCollision'
 import { collisionService } from '../service/collisionService'
 import { terrainService } from '../service/terrainService'
 import { useCampusEditorStore } from '../store/campusEditorStore'
@@ -16,6 +18,8 @@ import { useUiStore } from '../store/uiStore'
 import { arrivalPitch, getAvenueViewParam, resolveInitialCameraView } from './camera/cameraViews'
 import { useCameraControls } from './camera/useCameraControls'
 
+const walkHeight = terrainService.getWalkHeight.bind(terrainService)
+
 export function CameraRig() {
   const { mode, selectedItem, teleportTarget, setPointerLocked } = useSceneContext()
   const { camera, gl } = useThree()
@@ -23,7 +27,10 @@ export function CameraRig() {
 
   const colliders = useMemo(() => collisionService.getAllColliders(), [])
   const shopColliders = useMemo(() => colliders.concat(indoorBounds), [colliders])
-  const upperColliders = useMemo(() => colliders.concat(deckBounds), [colliders])
+  const upperColliders = useMemo(() => {
+    const groundShops = new Set(marketGroundBounds)
+    return colliders.filter(box => !groundShops.has(box)).concat(deckBounds, marketUpperBounds)
+  }, [colliders])
 
   const euler = useRef(new THREE.Euler(0, 0, 0, 'YXZ'))
   const velocityY = useRef(0)
@@ -282,21 +289,24 @@ export function CameraRig() {
       const isSprinting = keys.current['ShiftLeft'] || keys.current['ShiftRight']
       const speed = isSprinting ? CAMERA_CONFIG.sprintSpeed : CAMERA_CONFIG.walkSpeed
 
+      let walkedGround: number | undefined
       if (isMoving) {
         moveVec.normalize().multiplyScalar(speed * delta)
-        const [rx, rz] = collisionService.resolvePosition(
-          local(camera.position.x + moveVec.x),
-          local(camera.position.z + moveVec.z),
-          belowDeck(camera.position.y) ? shopColliders : upperColliders,
+        const [rx, rz, foot] = walkMoveWithFoot(
+          local(camera.position.x), local(camera.position.z),
+          local(moveVec.x), local(moveVec.z), camera.position.y,
+          (eye)=>belowDeck(eye)?shopColliders:upperColliders,
+          walkHeight,
         )
         camera.position.x = rx * metresPerUnit
         camera.position.z = rz * metresPerUnit
+        walkedGround=foot
         bobPhase.current += delta * (isSprinting ? 13 : 9)
       }
 
       velocityY.current -= CAMERA_CONFIG.gravity * delta
       camera.position.y += velocityY.current * delta
-      const groundY = terrainService.getWalkHeight(
+      const groundY = walkedGround ?? terrainService.getWalkHeight(
         local(camera.position.x),
         local(camera.position.z),
         camera.position.y,

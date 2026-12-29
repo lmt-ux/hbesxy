@@ -13,6 +13,7 @@ import type { Point } from '../../../config/sitePlan'
 const l = new Detail(),
   p = l.poles,
   k = l.pieces
+export const southBankCollisionKit=k
 const bronze = '#594534',
   dark = '#352f2a',
   light = '#806048'
@@ -130,6 +131,7 @@ for (const [x, z] of tents) {
       )
     const h = shoreGrade(x + s * 0.75, z)
     const chair = l.facade(x + s * 0.75, z, Math.PI + s * 0.23)
+    k.solid([x + s * 0.75, z, 0.82, 0.88, Math.PI + s * 0.23], h, 1.1)
     for (let i = -3; i <= 3; i++) {
       chair.box(i * 0.094, h + 0.367, 0, 0.084, 0.056, 0.61, '#873c30')
       chair.box(i * 0.094, h + 0.703, -0.37, 0.084, 0.73, 0.058, '#983d2b', k.boxes, 0, -0.23)
@@ -308,6 +310,12 @@ function buildCurvedPromenade() {
         uv.push(t * 6, j * 0.4)
       }
       if (i > 0) {
+        // These two visible low granite retaining ribbons are raw meshes;
+        // match each real segment and height rather than blocking the slope.
+        const prevZ=wall.from+(wall.to-wall.from)*(i-1)/segs,prevX=wall.x(prevZ)
+        const prevBase=shoreGrade(prevX-.6,prevZ)-.32,prevTop=shoreGrade(prevX+1.1,prevZ)+.1
+        const low=Math.min(prevBase,base),high=Math.max(prevTop,top)
+        k.solid([(prevX+x)/2,(prevZ+z)/2,Math.hypot(x-prevX,z-prevZ)+.025,.46,Math.atan2(prevZ-z,x-prevX)],low,high-low)
         const a = (i - 1) * 4,
           b = i * 4
         for (let j = 0; j < 3; j++) idx.push(a + j, b + j, b + j + 1, a + j, b + j + 1, a + j + 1)

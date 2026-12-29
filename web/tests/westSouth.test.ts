@@ -64,7 +64,11 @@ for (let i = 1; i <= 28; i++) {
   assert(sy <= stepPrev + 0.001, `Steps not monotonic at x=${sx}: ${stepPrev} -> ${sy}`)
   stepPrev = sy
 }
-assert(Math.abs(stepPrev - -0.72) < 0.005)
+ // The lowest tread overhang begins at x92.385. 92.4 is its real -0.58m
+ // upper face, while x92.38 is the original -0.72m lower approach.
+assert(Math.abs(stepPrev - -0.58) < 0.005)
+assert(Math.abs(walk(92.38,89.2) - -0.72) < 0.005)
+assert(Math.abs(walk(92.4,89.2)-walk(92.38,89.2)-.14) < 0.005)
 
 checkSegment(92.4, 89.2, 84.2, 86.2)
 checkSegment(84.2, 86.2, 84.2, 32.8)

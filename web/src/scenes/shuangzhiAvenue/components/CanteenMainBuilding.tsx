@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { CANTEEN_LEVELS, CANTEEN_PLAN } from '../../../config/canteenOuter'
+import { CANTEEN_LIMESTONE_BLOCKS } from '../../../config/buildingCollisionPlan'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 
@@ -378,39 +379,8 @@ function buildCanteenHippedRoof() {
 
 const roofMeshes = buildCanteenHippedRoof()
 
-// Main structural limestone massing blocks (x, y, z, w, h, d)
-const WALL_H = CANTEEN_LEVELS.wall2TopY - 0.44 // 9.41 m
-const WALL_CY = 0.44 + WALL_H / 2 // 5.145 m
-
-// Main 4 wings + 2-story West Annex Wing + Monumental Stepped South Portal Piers
-const LIMESTONE_BLOCKS: [number, number, number, number, number, number][] = [
-  // 4 core courtyard wings
-  [289.5, WALL_CY, -154, 21, WALL_H, 56], // West hall (x=279..300)
-  [324.5, WALL_CY, -152, 21, WALL_H, 52], // East hall (x=314..335)
-  [322.5, WALL_CY, -180, 17, WALL_H, 4], // NE recess backing
-  [307, WALL_CY, -175.5, 14, WALL_H, 13], // North hall
-  [307, WALL_CY, -135.2, 14, WALL_H, 7.6], // South hall behind recessed atrium
-  // Protruding 2-story West Annex Wing (reference image)
-  [277.0, WALL_CY, -148.7, 4.4, WALL_H, 25.8],
-  [273.3, 2.38, -137.4, 2.95, 4.3, 0.42], // 1-story west arcade south stone return
-  // Monumental Stepped-In South Main Entrance Portal Piers (reference image 1:1!)
-  // Left (West) stepped limestone piers: outer broad block -> slit 1 -> fin -> slit 2 -> inner reveal
-  [294.1, 4.72, -125.62, 4.8, 8.56, 1.56],
-  [297.55, 4.72, -126.15, 1.25, 8.56, 1.15],
-  [299.55, 4.72, -127.05, 1.85, 8.56, 2.4],
-  // Right (East) symmetrical stepped limestone piers
-  [319.9, 4.72, -125.62, 4.8, 8.56, 1.56],
-  [316.45, 4.72, -126.15, 1.25, 8.56, 1.15],
-  [314.45, 4.72, -127.05, 1.85, 8.56, 2.4],
-  // Two slender freestanding square limestone columns inside the recessed double-height portal
-  [303.55, 4.85, -127.15, 0.56, 8.85, 0.56],
-  [310.45, 4.85, -127.15, 0.56, 8.85, 0.56],
-  // Recessed South Portal Warm Limestone Ceiling Soffit
-  [307.0, 9.08, -127.55, 27.6, 0.34, 6.2],
-]
-
 // Architectural Concrete Cornices, 3F Structural Pilasters & Eave Framing (clean light-grey architectural concrete)
-function buildArchitectureDetailKit(night: boolean) {
+export function buildArchitectureDetailKit(night: boolean) {
   const k = new Kit()
   const concreteLight = '#d4d5d0'
   const concreteMid = '#aeb1ae'
@@ -695,7 +665,7 @@ export function CanteenMainBuilding({ night }: { night: boolean }) {
   // Pre-build world-UV limestone geometries for every structural wall & monumental stepped pier
   const stoneMeshes = useMemo(
     () =>
-      LIMESTONE_BLOCKS.map(([x, y, z, w, h, d]) => ({
+      CANTEEN_LIMESTONE_BLOCKS.map(([x, y, z, w, h, d]) => ({
         pos: [x, y, z] as [number, number, number],
         geo: makeWorldUVBox(w, h, d),
       })),

@@ -151,7 +151,16 @@ export function canteenPlazaSignedInset(x: number, z: number): number {
  * Unified walking height for the Canteen South Plaza, 2-step South Entrance plinth,
  * and smooth curb transitions to adjacent roads (zero sinking, zero cliff jumps).
  */
+export const westEscalator = { x: 277.7, foot: -127, top: -134.8, count: 22, width: 1.38 }
 export function canteenOuterWalk(x: number, z: number): number | undefined {
+  const e = westEscalator
+  if (Math.abs(x - e.x) <= e.width / 2 && z <= e.foot + 1.125 && z >= e.top - 1.125) {
+    const { plazaY, floor2Y } = CANTEEN_LEVELS
+    if (z <= e.top) return floor2Y
+    const i = Math.floor((e.foot - z) * e.count / (e.foot - e.top))
+    const tread = plazaY + (floor2Y - plazaY) * (i + 0.5) / e.count
+    return z >= e.foot - 0.125 ? plazaY + 0.28 : tread
+  }
   const { westX, eastX, northZ, southZ } = SE_PLAZA_CURVE
   if (x < westX - 0.5 || x > eastX + 0.45 || z < northZ - 0.5 || z > southZ + 0.5) return undefined
   const inset = canteenPlazaSignedInset(x, z)
@@ -170,7 +179,7 @@ export function canteenOuterWalk(x: number, z: number): number | undefined {
 }
 
 /**
- * 10 inspection cameras calibrated 1-to-1 to local references
+ * 10 inspection cameras calibrated 1-to-1 to the supplied reference images
  * Access via ?canteenPhoto=1..10 (filename order).
  */
 export const canteenOuterPhotos: { name: string; eye: XYZ; target: XYZ; fov: number }[] = [

@@ -2,6 +2,7 @@ import { graniteLane } from './northRoute'
 import { eastWalk } from './marketPlan'
 import { courtCenter, laneZ } from './courtyard'
 import { Point, slope } from './sitePlan'
+import { descentCenterX,descentTop,descentCurveEnd } from './southCampusRoadPlan'
 import { metresPerUnit, XYZ } from './planScale'
 import { terrainService } from '../service/terrainService'
 export interface Walk {
@@ -212,9 +213,12 @@ export const routes: Walk[] = [
       [343, 43.3],
       [391, 43.3],
       [391, 101],
-      [slope.x, 109],
-      [slope.x, 115],
-      [slope.x, 195],
+      [391,113.8],
+      [391,117],
+      [slope.entryX,117],
+      [slope.entryX,descentTop],
+      ...Array.from({length:12},(_,i)=>{const z=descentTop+(descentCurveEnd-descentTop)*(i+1)/12;return [descentCenterX(z),z] as Point}),
+      [slope.x,195],
       [383, 211],
       [344, 221],
       [334, 225],

@@ -4,6 +4,7 @@ import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { Parking, StreetParking } from '../../../engine/components/StreetParking'
 import { residenceGrade } from '../../../config/residenceGrade'
+import { dormCoveredBikeSolid, dormRodSolids } from '../../../config/dormCollisionPlan'
 import { CampusSign } from '../../../engine/components/CampusSign'
 import { terrainService } from '../../../service/terrainService'
 import { corridorEdges, eastWalkWidth } from '../../../config/northCurve'
@@ -16,6 +17,7 @@ const ground = (x:number,z:number) => terrainService.getHeight(x,z)
 const hash = (n:number)=>{ const a=Math.sin(n*73.123+12.884)*14278.281;return a-Math.floor(a) }
 const up=new Vector3(0,1,0)
 const kit = new Kit()
+export const dormCourtLandscapeKit=kit
 const steel:BufferGeometry[]=[],plastic:BufferGeometry[]=[],lighting:BufferGeometry[]=[]
 const clothesPos:number[]=[],clothesCol:number[]=[],clothesIndex:number[]=[]
 function addRod(meshes:BufferGeometry[],a:Vector3,b:Vector3,r0:number,r1=r0,sides=8) {
@@ -34,6 +36,16 @@ function merge(list:BufferGeometry[]) {
 }
 type Rack={x:number,z:number,angle:number,len:number,width:number,h:number,fixed?:boolean,cloth?:number}
 const rackPlan:Rack[]=[
+  // Video 106–114 seconds: clustered on both lawn corners, not a solid paving slab.
+  {x:535.45,z:-125.45,angle:.04,len:2.6,width:1.1,h:1.37},
+  {x:537.95,z:-125.3,angle:.08,len:2.35,width:1.06,h:1.38},
+  {x:535.3,z:-122.9,angle:.04,len:2.75,width:1.1,h:1.39},
+  {x:538.1,z:-122.8,angle:-.11,len:2.65,width:1.12,h:1.34},
+  {x:535.6,z:-120.0,angle:.03,len:3.6,width:1.12,h:1.61,fixed:true,cloth:1},
+  {x:539.35,z:-120.1,angle:.48,len:2.5,width:1.03,h:1.33},
+  {x:551.9,z:-124.3,angle:.05,len:2.8,width:1.14,h:1.37},
+  {x:554.7,z:-122.3,angle:Math.PI/2,len:3.5,width:1.15,h:1.66,fixed:true,cloth:1},
+  {x:552.05,z:-120.8,angle:.2,len:2.7,width:1.05,h:1.38},
   {x:553.1,z:-102.25,angle:.05,len:2.7,width:1.17,h:1.38},
   {x:553.25,z:-99.2,angle:.08,len:2.45,width:1.1,h:1.34},
   {x:552.8,z:-96.25,angle:-.12,len:2.9,width:1.13,h:1.4},
@@ -61,25 +73,36 @@ function buildRack(r:Rack,key:number) {
       const f=foot(u,side*half)
       const t=at(u,r.h,side*(r.fixed?top:-top))
       addRod(steel,f,t,r.fixed?.020:.014,r.fixed?.020:.013)
+      kit.solids.push(...dormRodSolids(f,t,r.fixed?.020:.014))
       const cap=f.clone().lerp(t,.022)
       addRod(plastic,f.clone().add(new Vector3(0,.006,0)),cap,.020,.020,8)
       // Hinged scissor joint and a short safety brace rather than four unrelated rods.
       if(!r.fixed){
         const j=at(u,.66*r.h,0)
         addRod(steel,j.clone().add(new Vector3(.031*c,0,.031*s)),j.clone().add(new Vector3(-.031*c,0,-.031*s)),.028,.028,8)
-        addRod(steel,at(u,.48*r.h,-top*.43),at(u,.48*r.h,top*.43),.011)
+        const braceA=at(u,.48*r.h,-top*.43),braceB=at(u,.48*r.h,top*.43)
+        addRod(steel,braceA,braceB,.011)
+        kit.solids.push(...dormRodSolids(braceA,braceB,.011))
       }
     }
-    if(r.fixed) addRod(steel,at(u,r.h,-top-.09),at(u,r.h,top+.09),.020)
+    if(r.fixed) {
+      const a=at(u,r.h,-top-.09),b=at(u,r.h,top+.09)
+      addRod(steel,a,b,.020);kit.solids.push(...dormRodSolids(a,b,.020))
+    }
   }
   const rails=r.fixed?[-top,0,top]:[-top,top]
   for(const v of rails){
-    addRod(steel,at(-r.len*.5,r.h,v),at(r.len*.5,r.h,v),.015,.015,10)
+    const a=at(-r.len*.5,r.h,v),b=at(r.len*.5,r.h,v)
+    addRod(steel,a,b,.015,.015,10)
+    kit.solids.push(...dormRodSolids(a,b,.015))
     for(const u of [-r.len*.5,r.len*.5]){
       addRod(plastic,at(u-.018,r.h,v),at(u+.018,r.h,v),.021,.021,8)
     }
   }
-  if(r.fixed) for(const v of [-top*.83,top*.83])addRod(steel,at(-end,.40*r.h,v),at(end,.40*r.h,v),.016)
+  if(r.fixed) for(const v of [-top*.83,top*.83]) {
+    const a=at(-end,.40*r.h,v),b=at(end,.40*r.h,v)
+    addRod(steel,a,b,.016);kit.solids.push(...dormRodSolids(a,b,.016))
+  }
   // A handful of laundered towels/sheets, folded naturally over the far racks.
   for(let k=0;k<(r.cloth??0);k++){
     const count=r.cloth!,offset=(-.5+(k+.5)/count)*r.len*.83
@@ -264,7 +287,7 @@ const parking = new Parking()
 const coverP:number[]=[],coverC:number[]=[],coverI:number[]=[]
 const scooterColors=['#cbd9d0','#c7b4be','#eee2d1','#779cb0','#282e35','#c48187','#ddd8c6','#536d70','#a0a7ab']
 let bikeIndex=0
-for(const [a,b] of [[-173,-153],[-143,-120],[-108,-94]]){
+for(const [a,b] of [[-173,-153],[-108,-94]]){
   for(let z=a+.60;z<b-.5;z+=.96){
     const i=bikeIndex++,x=540.61+.11*Math.sin(i*.71),pz=z+.07*Math.sin(i*3.2)
     if(i%14===8)continue
@@ -288,6 +311,7 @@ for(const [a,b] of [[-173,-153],[-143,-120],[-108,-94]]){
         if(j<profile.length-1){const a0=start+j*n+k,a1=start+j*n+(k+1)%n;coverI.push(a0,a0+n,a1,a1,a0+n,a1+n)}
       }
     }
+    kit.solids.push(dormCoveredBikeSolid(x,pz,y,yaw,coverP,start))
     for(const v of [-.57,.57]){
       const tx=x+v*Math.sin(yaw)/M,tz=pz+v*Math.cos(yaw)/M
       parking.wheels.push([tx,y+.224,tz,.224,.117,.224/M,'#262729',yaw])
@@ -317,3 +341,4 @@ export function DormCourtLandscape(){
     </group>
   </group>
 }
+

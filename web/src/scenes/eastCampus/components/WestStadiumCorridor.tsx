@@ -545,16 +545,16 @@ const { whitePaintMesh, yellowPaintMesh } = (() => {
 })()
 
 // === 5. Smooth Spherical Gray Granite Stone Bollards (石球) Opposite Grandstand Stairs (video 00:34–00:37) ===
+const stoneBollardX = 470.36, stoneBollardZ = [-4.8, -3.2, -1.6, 1.6, 3.2, 4.8], stoneBollardRadius = .29
 const stoneBollardsMesh = (() => {
   const parts: BufferGeometry[] = []
-  const zPositions = [-4.8, -3.2, -1.6, 1.6, 3.2, 4.8]
-  for (const z of zPositions) {
-    const x = 470.36
+  for (const z of stoneBollardZ) {
+    const x = stoneBollardX
     const y = walkY(x, z)
     // Two-tier turned circular granite plinth base + smooth sphere
     const base1 = new CylinderGeometry(0.24, 0.27, 0.07, 20).translate(x, y + 0.035, z)
     const base2 = new CylinderGeometry(0.18, 0.22, 0.06, 20).translate(x, y + 0.095, z)
-    const sphere = new SphereGeometry(0.29, 24, 16).scale(1, 1.2, 1).translate(x, y + 0.42, z)
+    const sphere = new SphereGeometry(stoneBollardRadius, 24, 16).scale(1, 1.2, 1).translate(x, y + 0.42, z)
     parts.push(base1, base2, sphere)
   }
   return mergeGeometries(parts)
@@ -612,7 +612,12 @@ const { whiteLampMesh, darkLampMesh, lampGlassMesh } = (() => {
 })()
 
 // Street furniture follows the pavement heights, including the dropped kerbs.
-const corridorKit = new Kit()
+export const corridorKit = new Kit()
+// The spheres are merged visual meshes, not Kit primitives. Preserve the
+// two central access gaps and use each stone's real local height.
+for (const z of stoneBollardZ)
+  corridorKit.solid([stoneBollardX, z, 2 * stoneBollardRadius, 2 * stoneBollardRadius],
+    walkY(stoneBollardX, z), .42 + 1.2 * stoneBollardRadius)
 const corridorTrees: Plant[] = []
 const streets = new Streetscape(corridorKit)
 const signX = 444.04,

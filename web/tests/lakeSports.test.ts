@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { ShapeGeometry } from 'three'
-import { arcadeY, shore, bridgeHeight, shoreGrade } from '../src/config/axisLevels'
+import { arcadeY, shore, bridgeHeight, bridgeWalkHeight, shoreGrade } from '../src/config/axisLevels'
 import { metresPerUnit, local } from '../src/config/planScale'
 import {
   lakeSteps,
@@ -17,6 +17,7 @@ import {
   floor,
   track,
   courts,
+  southCourts,
   straight,
   inner,
   radius,
@@ -26,6 +27,8 @@ import {
   sportsGrade,
 } from '../src/config/sportsPlan'
 import { terrainService } from '../src/service/terrainService'
+import { southCourtFloor,southCourtSoil } from '../src/config/southCourtPlan'
+import { pavilionJoinX } from '../src/config/northPavilionPlan'
 import { waterfrontKit } from '../src/scenes/eastCampus/components/RuqinLakeAndPlaza'
 import { lakesideKit, contour } from '../src/scenes/eastCampus/components/Lakeside'
 import { makeStadium } from '../src/scenes/eastCampus/components/Stadium'
@@ -36,7 +39,11 @@ const free = (x: number, z: number) =>
   !EAST_CAMPUS_COLLIDERS.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)
 const near = (a: number, b: number, tol = 0.00001) => assert(Math.abs(a - b) < tol, a + ' vs ' + b)
 const sport = makeStadium(false)
-near(walk(348, 0) - walk(shore.bridgeEnd, 0), lakeSteps.count * lakeSteps.riser - 0.01)
+// The real central ribbon stands 2cm above the landing. Check the
+// original stair rise from the true landing and separately the bridge seam.
+near(walk(348,0)-walk(shore.east,0),lakeSteps.count*lakeSteps.riser-.01)
+near(walk(shore.bridgeEnd,0),bridgeWalkHeight(shore.bridgeEnd,0))
+near(walk(shore.bridgeEnd,0)-walk(shore.east,0),.02)
 for (let x = 343; x <= 430; x += 0.25) {
   near(walk(x, 0), shoreGrade(x, 0) + 0.14)
   if (x > 343) assert(Math.abs(walk(x, 0) - walk(x - 0.25, 0)) < 0.02)
@@ -75,7 +82,7 @@ assert((shore.east - shore.bridgeEnd) * metresPerUnit >= 12)
 near(bridgeHeight(shore.bridgeEnd), walk(shore.east, 0))
 for (let i = 0; i <= 100; i++) {
   const x = shore.bridgeStart + (i * bridgeRun) / 100
-  near(bridgeHeight(x), walk(x, 0))
+  near(bridgeWalkHeight(x,0), walk(x, 0))
   assert(free(x, 0))
 }
 const deck = lakesideKit.paving.find(([x, , z, w]) => x > 322 && x < 333.5 && w > 10 && z === 0)!
@@ -102,7 +109,11 @@ assert(shape.index && shape.index.count > 1000)
 assert.equal(contour.holes.length, 1)
 for (let z = -75; z <= 36.5; z += 0.25) {
   for (const side of [1, 2] as const) assert(shoreGrade(section(z, side), z) < shore.water)
-  for (const path of [westTrail, eastTrail]) assert(free(path(z), z), 'bank blocked ' + path(z) + ',' + z)
+  // East shoreline is physically replaced by the curved wood deck and
+  // pavilion approach over this interval. Check the real walking spine;
+  // railing and water collision protection are separately retained.
+  const east=z>=decks[0].from&&z<=decks[0].to?deckX(decks[0],z):z<decks[0].from?pavilionJoinX(z):eastTrail(z)
+  for(const x of [westTrail(z),east])assert(free(x,z),'bank blocked '+x+','+z)
 }
 for (const d of decks)
   for (let z = d.from; z <= d.to; z += 0.05) {
@@ -126,8 +137,17 @@ for (const [group, w, d] of [
     assert(Math.hypot(dx, dz) > radius, 'track overlap ' + x + ',' + z)
     for (const u of [x - a, x + a])
       for (const v of [z - b, z + b]) {
-        near(sportsGrade(u, v), entry.rise)
-        near(walk(u, v), floor)
+        // The video-confirmed south basketball/badminton deck is now a low
+        // terrace. North basketball, tennis, volleyball and track retain
+        // the original sportsGrade/upper-floor contract.
+        const lower=group===badminton || (group===courts&&southCourts.some(([cx,cz])=>cx===x&&cz===z))
+        if(lower){
+          near(terrainService.getHeight(u,v),southCourtSoil)
+          near(walk(u,v),southCourtFloor)
+        }else{
+          near(sportsGrade(u,v),entry.rise)
+          near(walk(u,v),floor)
+        }
       }
   }
 for (let i = 0; i < 360; i++) {

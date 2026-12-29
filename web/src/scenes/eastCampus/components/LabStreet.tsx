@@ -150,7 +150,7 @@ function blocks(l: Detail) {
   }
 }
 
-function build(night: boolean) {
+export function build(night: boolean) {
   const l = new Detail(night),
     k = l.pieces,
     p = l.poles,

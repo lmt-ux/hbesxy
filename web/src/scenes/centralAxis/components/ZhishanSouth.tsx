@@ -102,6 +102,7 @@ function addCourtyardTree(l: Detail, x: number, y: number, z: number, height: nu
 
 // Slatted Adirondack-style wooden lounge chair (reference image/150134/150149)
 function addLoungeChair(l: Detail, x: number, y: number, z: number, yaw: number, color: string) {
+  l.pieces.solid([x, z, 0.78, 0.92, yaw], y, 1.1)
   const { box } = l.facade(x, z, yaw)
   // Legs & armrests
   for (const s of [-0.31, 0.31]) {
@@ -324,6 +325,7 @@ function buildZhishanSouth(night: boolean) {
     l.poles.stem([x, 0.0, 108.5], [x, 1.9, 108.5], 0.04, 0.04, '#3e6d48')
     k.boxes.push([x + 2.25, 1.0, 108.5, 4.4, 0.05, 0.05, '#3e6d48'])
     k.boxes.push([x + 2.25, 1.75, 108.5, 4.4, 0.05, 0.05, '#3e6d48'])
+    k.solid([x+2.25,108.5,4.4,.055],0,1.9)
     // Pampas / reed tufts behind fence
     if (x < 176) {
       k.foliage.push([x + 1.1, 1.25, 109.7, 0.85, 1.25, 0.65, '#9e976c', x])

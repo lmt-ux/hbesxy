@@ -323,6 +323,7 @@ function buildStaticLayout() {
     // Round dark-metal garden table & 4 outdoor slatted chairs inside pergola (Photo 18)
     {
       const [tcx, tcy, tcz] = toW(0.2, 0, 0)
+      k.solid([tcx, tcz, 1.05, 1.05], tcy, 0.76)
       k.cylinders.push([tcx, tcy + 0.72, tcz, 1.05, 0.055, 1.05, '#2b2e31'])
       k.cylinders.push([tcx, tcy + 0.36, tcz, 0.09, 0.7, 0.09, '#25282b'])
       k.cylinders.push([tcx, tcy + 0.05, tcz, 0.56, 0.04, 0.56, '#25282b'])
@@ -330,6 +331,7 @@ function buildStaticLayout() {
         const chx = tcx + Math.cos(a) * 0.84
         const chz = tcz + Math.sin(a) * 0.84
         const cyaw = -a + Math.PI / 2
+        k.solid([chx, chz, 0.48, 0.49, cyaw], tcy, 1)
         k.boxes.push([chx, tcy + 0.44, chz, 0.48, 0.05, 0.46, '#2d3034', cyaw])
         k.boxes.push([
           chx + Math.cos(a) * 0.2,

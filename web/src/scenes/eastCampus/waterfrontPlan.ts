@@ -1,4 +1,5 @@
-import { northLanding, section, northTip, southTip, decks, deckHalfAt, deckX } from '../../config/lakePlan'
+import type { Solid } from '../../service/walkCollision'
+import { northLanding, section, northTip, southTip, decks, deckHalfAt, deckX, boardwalkRailPoint, islet, islandSignedDistance } from '../../config/lakePlan'
 import { terraceDeckCrossings, terraceSeats } from '../../config/southTerrace'
 import { shore } from '../../config/axisLevels'
 import { bounds } from '../../config/sitePlan'
@@ -55,6 +56,22 @@ for (const [vx, vz] of arcadeVertices) {
   }
 }
 
+// Only the surveyed dry islet is removed from the water blocker, with a
+// safety bank. A player cannot reach it on foot across the surrounding lake.
+function dryIslandCuts(z:number){
+  if(Math.abs(z-islet.z)>7)return []
+  const cuts:number[]=[]
+  let start:number|undefined
+  // Confirm the complete water-collider row, not just its midline. Use
+  // the exact irregular signed shore distance and leave a dry-bank margin.
+  for(let i=0;i<=350;i++){
+    const x=islet.x-7+i*.04
+    const dry=Math.min(islandSignedDistance(x,z+.001),islandSignedDistance(x,z+.125),islandSignedDistance(x,z+.249))>.20
+    if(dry&&start===undefined)start=x+.02
+    if(!dry&&start!==undefined){const end=x-.06;if(end>start)cuts.push(start,end);start=undefined}
+  }
+  return cuts
+}
 // Slice the shoreline outside the bridge so the walk controller cannot descend into water.
 const water: ReturnType<typeof bounds> = []
 for (let z = northTip; z < southTip; z += 0.25) {
@@ -75,7 +92,7 @@ for (let z = northTip; z < southTip; z += 0.25) {
   } else {
     // Only the low slab projects over water. The narrow south neck and the
     // eastern deck must leave the channel between them impassable.
-    const cuts = terraceDeckCrossings(mid)
+    const cuts = [...terraceDeckCrossings(mid),...dryIslandCuts(z)]
     let edge = left
     for (let i = 0; i < cuts.length; i += 2) {
       add(edge, Math.min(right, cuts[i]))
@@ -84,6 +101,16 @@ for (let z = northTip; z < southTip; z += 0.25) {
     add(edge, right)
   }
 }
+// Actual low tubular rails; their curved path is continuous, while the
+// short open ends are exactly the rendered entry/exit. A narrow height-aware
+// oriented segment replaces the old coarse, overly inflated AABB rail.
+export const boardwalkRailSolids:Solid[]=decks.flatMap(d=>
+  ([-1,1] as const).flatMap(side=>Array.from({length:150},(_,i)=>{
+    const [x,z]=boardwalkRailPoint(d,5+i,side),[u,v]=boardwalkRailPoint(d,6+i,side)
+    return {area:[(x+u)/2,(z+v)/2,Math.hypot(u-x,v-z)+.108,.108,Math.atan2(z-v,u-x)],
+      base:shore.level+.26,height:.36}
+  })),
+)
 export const waterfrontColliders = [
   ...water,
   ...Object.values(pavilionTrees).flatMap(({x,z})=>bounds([x,z,.25,.25])),

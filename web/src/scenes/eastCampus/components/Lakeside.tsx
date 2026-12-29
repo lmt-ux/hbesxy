@@ -7,6 +7,7 @@ import {
   gateSteps,
   gateTreads,
   decks,
+  bridgeTreadSpans,
   westTrail,
   eastTrail,
   island,
@@ -198,22 +199,11 @@ for (let i = 0; i < walkPos.count; i++) walkUv.setXY(i, walkPos.getX(i), -walkPo
 
 // Sculpted central granite steps climbing each approach to the arched crown, flanked by
 // smooth sloped ramps & recessed circular deck lights (Photo 26 — no metal pipe rails on top).
-const bridgeSteps = 6
-for (const side of [-1, 1]) {
-  for (let i = 0; i < bridgeSteps; i++) {
-    const t0 = 0.04 + (i / bridgeSteps) * 0.34
-    const t1 = 0.04 + ((i + 1) / bridgeSteps) * 0.34
-    const x0 = side < 0 ? a + (b - a) * t0 : b - (b - a) * t0
-    const x1 = side < 0 ? a + (b - a) * t1 : b - (b - a) * t1
-    const mx = (x0 + x1) / 2
-    const run = Math.abs(x1 - x0)
-    const topY = bridgeHeight(x1) + 0.03
-    k.pave([mx, 0, run + 0.04, 2.52], i % 2 ? '#cbc9c0' : '#bfbdb4', topY, 0.22)
-    // Recessed circular warm deck light housing along both step edges (illuminated in LakeBridgeCraft)
-    for (const sign of [-1, 1]) {
-      k.disk(mx, 1.18 * sign, 0.082, topY + 0.012, '#62676d')
-    }
-  }
+for(const {from,to,highX,index} of bridgeTreadSpans(a,b)){
+  const mx=(from+to)/2,run=to-from,topY=bridgeHeight(highX)+.03
+  k.pave([mx,0,run+.04,2.52],index%2?'#cbc9c0':'#bfbdb4',topY,.22)
+  // Recessed circular warm deck light housing along both step edges.
+  for(const sign of [-1,1])k.disk(mx,1.18*sign,.082,topY+.012,'#62676d')
 }
 for (const sign of [-1, 1]) {
   for (let x = a + 8.6; x <= b - 8.6; x += 2.2) {
@@ -221,6 +211,7 @@ for (const sign of [-1, 1]) {
   }
 }
 // Flush bridgehead. The bench sits outside the through route.
+k.solid([a - 0.55, -3.95, 1.72, 0.56], shore.level + 0.22, 0.96)
 k.pave([a - 0.55, -4.0, 2.2, 1.5], '#ceccc3', shore.level + 0.22, 0.26)
 k.boxes.push(
   [a - 0.55, shore.level + 0.62, -3.95, 1.72, 0.06, 0.52, '#222629'],

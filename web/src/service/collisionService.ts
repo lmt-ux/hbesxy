@@ -1,3 +1,5 @@
+import { blocked } from './walkCollision'
+import { terrainService } from './terrainService'
 import * as THREE from 'three'
 import { AABB } from '../domain/camera'
 import { CAMERA_CONFIG } from '../config/campusConfig'
@@ -26,6 +28,20 @@ export const collisionService = {
         else if (min === dr) rx = box.maxX + 0.08
         else if (min === dt) rz = box.minZ - 0.08
         else rz = box.maxZ + 0.08
+      }
+    }
+    // Teleports can land on a seat or between overlapping wall bounds.
+    // Pick the nearest free point without changing the normal walking path.
+    const clear = (u: number, v: number) =>
+      u >= CAMERA_CONFIG.minX && u <= CAMERA_CONFIG.maxX &&
+      v >= CAMERA_CONFIG.minZ && v <= CAMERA_CONFIG.maxZ &&
+      !blocked(u, v, terrainService.getWalkHeight(u, v), colliders)
+    if (!clear(rx, rz)) {
+      for (let r = 0.12; r <= 12; r += 0.12) {
+        for (let i = 0; i < 32; i++) {
+          const a = i * Math.PI / 16, u = rx + Math.cos(a) * r, v = rz + Math.sin(a) * r
+          if (clear(u, v)) return [u, v]
+        }
       }
     }
     return [rx, rz]

@@ -144,11 +144,14 @@ export function westWalk(x: number, z: number) {
     const smooth = u * u * (3 - 2 * u)
     return blend(0.148, avenueHeight(x) + walkLift(x, false) - 0.005, smooth)
   }
-  if (x >= 118.4 && x <= 155.6 && z >= -83.8 && z <= -53.0) {
-    if (z >= -69.8 && z <= -65.5) {
-      if (x <= 119.5) return blend(0.48, 0.148, progress(x, 118.4, 119.5))
-      if (x >= 154.5) return blend(0.148, 0.48, progress(x, 154.5, 155.6))
+  if (Math.abs(z + 67.65) <= 2.15) {
+    const u = Math.abs(x - 137) - 17.96
+    if (u >= -0.61 && u <= 4.6) {
+      if (u >= 0.49) return 0.49
+      return 0.145 + 0.112 * (u < -0.25 ? 1 : u < 0.11 ? 2 : 3)
     }
+  }
+  if (x >= 118.4 && x <= 155.6 && z >= -83.8 && z <= -53.0) {
     return 0.148
   }
   if (Math.abs(x - courtSteps.x) <= courtSteps.width / 2 && z <= courtSteps.top && z >= courtSteps.foot) {

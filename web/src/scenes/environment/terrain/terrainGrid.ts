@@ -10,10 +10,14 @@ import { courtBank } from '../../../config/northCurve'
 import { northEntry } from '../../../config/sportsPlan'
 import { eastDormTerrainX,eastDormTerrainZ } from '../../../config/eastDormPlan'
 import { stadiumVergeTerrainX, stadiumVergeTerrainZ } from '../../eastCampus/stadiumPlazaApproachPlan'
+import { southCampusRoadTerrainX, southCampusRoadTerrainZ } from '../../../config/southCampusRoadPlan'
+import { gymFrontageTerrainX, gymFrontageTerrainZ } from '../../../config/gymSouthFrontagePlan'
+import { southCourtTerrainX,southCourtTerrainZ } from '../../../config/southCourtPlan'
+import { medicalSouthWestTerrainX, medicalSouthWestTerrainZ } from '../../../config/medicalSouthWestPlan'
 
 // Insert grade breaks locally, keeping the distant mountain grid sparse.
 function axis(start: number, count: number, step: number, extra: number[]) {
-  return [...new Set([...Array.from({ length: count + 1 }, (_, i) => start + i * step), ...extra])].sort(
+  return [...new Map([...Array.from({ length: count + 1 }, (_, i) => start + i * step), ...extra].map(v=>[Math.fround(v),v])).values()].sort(
     (a, b) => a - b,
   )
 }
@@ -21,6 +25,10 @@ function axis(start: number, count: number, step: number, extra: number[]) {
 export const TERRAIN_XS = axis(-685, 190, 10, [
   337.9,341.0, ...Array.from({length:29},(_,i)=>322+i*.72),
   ...stadiumVergeTerrainX,
+  ...southCampusRoadTerrainX,
+  ...gymFrontageTerrainX,
+  ...southCourtTerrainX,
+  ...medicalSouthWestTerrainX,
   ...eastDormTerrainX,
   ...Array.from({ length: 87 }, (_, i) => 32 + i * 2),
   18,
@@ -152,6 +160,10 @@ export const TERRAIN_ZS = axis(-940, 360, 5, [
   courtBank.toe-.06, courtBank.toe, courtBank.crest, courtBank.crest+.08,
   -90.8,-51.7,-80.2,-66, ...Array.from({length:47},(_,i)=>-91+i*.58), ...Array.from({length:20},(_,i)=>-72+i*.55),
   ...stadiumVergeTerrainZ,
+  ...southCampusRoadTerrainZ,
+  ...gymFrontageTerrainZ,
+  ...southCourtTerrainZ,
+  ...medicalSouthWestTerrainZ,
   ...eastDormTerrainZ,
   ...courtToAvenue.map((p) => courtSteps.foot + p.start),
   ...terraceZ,

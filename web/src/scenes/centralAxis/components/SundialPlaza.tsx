@@ -10,6 +10,7 @@ import { terrainService } from '../../../service/terrainService'
 import { SundialPaving } from './SundialPaving'
 import { WestPlazaSteps } from './WestPlazaSteps'
 import { MottoStone } from './MottoStone'
+import { SundialMonument } from './SundialMonument'
 import {
  dialRadius,dialDeckY,dialGrassY,dialPathY,sundialLawn,sundialSpokes,sundialTrees,sundialLamps,sundialTreeBeds
 } from '../sundialPlazaPlan'
@@ -110,33 +111,6 @@ function dialTexture(){
  }
  const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;map.anisotropy=8;return map
 }
-function SundialObelisk() {
-  return (
-    <group position={[0, 0.18, 0]}>
-      <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[3.15, 3.4, 0.48, 64]} />
-        <meshStandardMaterial color="#b9b2a5" roughness={0.86} />
-      </mesh>
-      <mesh position={[0, 0.68, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[2.55, 2.72, 0.4, 64]} />
-        <meshStandardMaterial color="#c0bac2" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 1.15, 0]} castShadow receiveShadow>
-        <boxGeometry args={[2.6, 0.55, 2.6]} />
-        <meshStandardMaterial color="#b5ada1" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 8.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.64, 1.02, 14.1, 4]} />
-        <meshStandardMaterial color="#c6bdb0" roughness={0.76} />
-      </mesh>
-      <mesh position={[0, 16.63, 0]} rotation={[0, Math.PI / 4, 0]} castShadow receiveShadow>
-        <coneGeometry args={[0.64, 1.95, 4]} />
-        <meshStandardMaterial color="#c6bdb0" roughness={0.76} />
-      </mesh>
-    </group>
-  )
-}
-
 export function SundialPlaza({night=false}:{night?:boolean}){
  const map=useMemo(dialTexture,[])
  return <group name="sundial-surveyed-plaza">
@@ -150,7 +124,7 @@ export function SundialPlaza({night=false}:{night?:boolean}){
    <mesh rotation={[-Math.PI/2,0,0]} position={[0,dialDeckY,0]} receiveShadow>
     <circleGeometry args={[dialRadius,128]}/><meshStandardMaterial map={map} roughness={.94}/>
    </mesh>
-   <SundialObelisk/>
+   <SundialMonument/>
   </group>
  </group>
 }

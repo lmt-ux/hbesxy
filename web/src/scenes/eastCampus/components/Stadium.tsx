@@ -1,3 +1,4 @@
+import { dais, daisSteps, wings, aisleHalf, rearDoor, arcadePosts, southPosts, crossWalk, frontWalk, tiers, standSteps, rearWellCopingTop } from '../../../config/standPlan'
 import { scooterHoods } from './CourtyardVehicles'
 import { addNorthCourts, NorthCourtDetails } from './NorthCourtDetails'
 import { NorthStandLawn } from './NorthStandLawn'
@@ -27,7 +28,11 @@ import { Parking, StreetParking } from '../../../engine/components/StreetParking
 import { strip, surface } from '../../../service/landscapeGeometry'
 import { terrainService } from '../../../service/terrainService'
 import { eastDormWallSection } from '../../../config/eastDormPlan'
-import { fieldPaint, northPaintArea, paintArea } from '../fieldPaint'
+import { fieldPaint, northPaintArea, paintArea,southPaintArea } from '../fieldPaint'
+import { southCourtFloor,southCourtOutline,southCourtEnd,southCourtEast,southBadmintonNorth,southCourtFenceFloor,southCourtStair,southCourtStepY } from '../../../config/southCourtPlan'
+import { clipPolygons2D } from '../../../service/planarGeometry'
+import type { Point } from '../../../config/sitePlan'
+import type { Polygon } from 'polygon-clipping'
 import { local } from '../../../config/planScale'
 import { arcadeY, terraceLift } from '../../../config/axisLevels'
 import {
@@ -41,7 +46,6 @@ import {
   northEntry,
   floor,
   tables,
-  westStand,
   nwWallCurve,
   westRoadX,
   westSlopeFoot,
@@ -50,11 +54,26 @@ import {
   bankHeight,
 } from '../../../config/sportsPlan'
 
+const courtRect=(a:number,b:number,c:number,d:number):Polygon=>[[[a,b],[c,b],[c,d],[a,d],[a,b]]]
+const courtFootprint:Polygon=[southCourtOutline]
+const accessCut=courtRect(southCourtStair.x-southCourtStair.half-.02,southCourtStair.start,southCourtStair.x+southCourtStair.half+.02,southCourtStair.landingEnd+.02)
+const southLowDeck=surface([courtFootprint],()=>southCourtFloor-.025,.60)
+const cutHigh=(shape:Polygon,y:number,trim=false)=>{
+ const rest=trim?clipPolygons2D('difference',shape,courtFootprint,accessCut,courtRect(483.95,southCourtEnd,southCourtEast+.01,122.35)):
+   clipPolygons2D('difference',shape,courtFootprint,accessCut)
+ return surface(rest,()=>y,.90)
+}
+const retainedHighPads=[
+ [cutHigh(courtRect(493,-41,609,82),floor-.03),'#c1bdb2'],
+ [cutHigh(courtRect(484,40.5,558,121.5),floor-.032,true),'#367c70'],
+ [cutHigh(courtRect(484,34.5,500,63.5),floor-.023),'#c0574c'],
+ [cutHigh(courtRect(499.7,69.2,567.5,122),floor-.04,true),'#b5b4a9'],
+] as const
 const sportsParking = new Parking()
 const eastNorthPad=(()=>{
   const north:[number,number][]=[],south:[number,number][]=[]
-  for(let i=0;i<=112;i++){
-    const x=556+i*.5
+  for(let i=0;i<=124;i++){
+    const x=550+i*.5
     north.push([x,Math.max(-80.30,eastDormWallSection(x).crestZ+.015)])
     south.push([x,-51])
   }
@@ -108,7 +127,7 @@ const chainMesh = (() => {
     const d = Math.hypot(u - x, v - z)
     const pane = new PlaneGeometry(d, 4.05)
     pane.rotateY(Math.atan2(u - x, v - z) + Math.PI / 2)
-    pane.translate((x + u) / 2, floor + 2.12, (z + v) / 2)
+    pane.translate((x+u)/2,southCourtFenceFloor(x,z,u,v,floor)+2.12,(z+v)/2)
     const uv = pane.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (d / 0.42), uv.getY(i) * (4.05 / 0.42))
     panes.push(pane)
@@ -181,7 +200,7 @@ const badmintonNetMesh = (() => {
     const bw = 5.8,
       bh = 0.78
     const pane = new PlaneGeometry(bw, bh)
-    pane.translate(bx, floor + 1.53 - bh / 2, bz)
+    pane.translate(bx,southCourtFloor+1.53-bh/2,bz)
     const uv = pane.getAttribute('uv')
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (bw / 0.14), uv.getY(i) * (bh / 0.14))
     panes.push(pane)
@@ -470,7 +489,7 @@ const rainHoods = scooterHoods(northScooters
 function northArcade(k: Parking['pieces'], cream: string) {
   // North arcade, viewed from the lawn. Keep the stair mouth open below the fascia.
   const charcoal = '#353c40'
-  const bays = [-42.45, -37.85, -33.22, -29.22, -23.05, -18.92, -14.75]
+  const bays = arcadePosts
   k.boxes.push([502.3, floor + 4.99, -28.6, 0.24, 2.78, 28.8, '#ece8da'])
   for (const height of [3.72, 4.73, 6.32]) {
     k.boxes.push([502.1, floor + height, -28.6, 0.24, 0.09, 28.86, charcoal])
@@ -485,7 +504,8 @@ function northArcade(k: Parking['pieces'], cream: string) {
     k.boxes.push([502.05, floor + 5.41, mid, 0.28, 0.095, 0.19, '#7b8080', 0, 0, 0.24])
     k.boxes.push([501.98, floor + 5.35, mid, 0.17, 0.04, 0.16, '#fff3d7'])
   }
-  for (const door of [-41.26, -36.86, -32.35, -20.34, -17.78]) {
+  // The central former decorative door is the photographed yellow-stair entry.
+  for (const door of [-36.86, -32.35, -20.34, -17.78]) {
     k.boxes.push([504.81, floor + 1.22, door, 0.18, 2.38, 1.18, '#303635'])
     k.boxes.push([504.71, floor + 1.2, door, 0.05, 2.28, 1.04, '#454c4b'])
     k.boxes.push([504.67, floor + 1.54, door, 0.04, 1.39, 0.84, '#243236'])
@@ -538,6 +558,9 @@ export function makeStadium(night: boolean) {
   k.foliage.length = 0
   k.disks.length = 0
   k.cylinders.length = 0
+  k.steel.length = 0
+  k.rails.length = 0
+  k.solids.length = 0
   sportsParking.round.length = 0
   sportsParking.wheels.length = 0
   for (const group of Object.values(sportsParking.vehicles)) group.length = 0
@@ -562,14 +585,10 @@ export function makeStadium(night: boolean) {
   // clipped along the surveyed lawn shoulder instead of hovering over it.
   // Leave the stairwell open all the way to its top riser. Stop the west
   // strip behind the new fence line instead of cantilevering over the bank.
-  for(const [a,b,edge] of [[521.8,523.5,-78.69],[523.5,534.5,northEntry.top],[534.5,556,-80.30]]){
+  for(const [a,b,edge] of [[521.8,523.5,-78.69],[523.5,534.5,northEntry.top],[534.5,550,-80.30]]){
     k.slab([(a+b)/2,(edge-51)/2,b-a,-51-edge], '#1a5644', floor-.025, .14)
   }
   k.slab([(standBank.curb + 612) / 2, -45.9, 612 - standBank.curb, 10.2], '#1a5644', floor - 0.025, 0.14)
-  k.slab([551, 20.5, 116, 123], '#c1bdb2', floor - 0.03, 0.12)
-  k.slab([521, 81, 74, 81], '#367c70', floor - 0.032, 0.14)
-  k.slab([492, 49.0, 16, 29], '#c0574c', floor - 0.023, 0.15)
-  k.slab([533.6, 95.6, 67.8, 52.8], '#b5b4a9', floor - 0.04, 0.2)
   k.slab([575, 95, 55, 40], '#b5b4a9', floor - 0.03, 0.16)
 
   // Dark rectangular stone tiles on the west grandstand promenade (reference image / 211708)
@@ -600,6 +619,9 @@ export function makeStadium(night: boolean) {
   }
   k.slab([483.35, standBank.fence, 19.2, 0.16], '#707874', floor + 0.05, 0.21)
   for (const z of northCourtsZ) {
+    // The woven plane is rendered separately from the posts. Keep its
+    // actual sagging mesh band solid at walking height (no full court box).
+    k.solid([courtX, z, 2 * halfCourt, 0.025], tapeY(0) - 0.76, tapeY(1) - (tapeY(0) - 0.76))
     for (const side of [-1, 1]) {
       const x = courtX + halfCourt * side
       k.cylinders.push([x, floor + 0.79, z, 0.043, 1.58, 0.043, '#e6bd24'])
@@ -690,14 +712,12 @@ export function makeStadium(night: boolean) {
   }
 
   // Flagpole Dais (国旗台) inside north D-zone (x=560, z=-64.5) (reference image / 144943)
-  const fx = 560,
-    fz = -64.5
+  const { x: fx, z: fz } = dais
   k.slab([fx, fz, 5.8, 3.4], '#a9a79d', floor + 1.15, 1.15)
-  k.slab([fx, fz, 6.0, 3.6], '#c8c6bd', floor + 1.22, 0.12)
-  // Granite steps facing south toward the pitch
-  for (let i = 0; i < 5; i++) {
-    const h = 0.23 * (i + 1)
-    k.slab([fx, fz + 2.45 - i * 0.28, 2.6, 0.3], '#b9b7ad', floor + h, h)
+  k.slab([fx, fz, 6, dais.halfDepth * 2], '#c8c6bd', floor + dais.y, 0.12)
+  for (const { z, y } of daisSteps) {
+    k.slab([fx, z, dais.width, dais.run], '#b9b7ad', floor + y, y)
+    k.slab([fx, z + dais.run / 2 - 0.03, dais.width, 0.05], '#908d85', floor + y + 0.002, 0.02)
   }
   // Carved pale-grey balustrades around the dais perimeter
   for (const s of [-1, 1]) {
@@ -728,6 +748,44 @@ export function makeStadium(night: boolean) {
     }
   }
 
+  // Inferred safe stepped connection from retained high promenade to low courts.
+  const sc=southCourtStair
+  for(let i=0;i<sc.count;i++){
+    const run=(sc.end-sc.start)/sc.count,z=sc.start+(i+.5)*run,h=southCourtStepY(z)
+    k.pave([sc.x,z,sc.half*2,run],'#c5c3b9',h,Math.max(.22,h-southCourtFloor+.12))
+    k.slab([sc.x,z+run*.47,sc.half*2,.028],'#ddd8c9',h+.004,.014)
+  }
+  k.pave([sc.x,(sc.end+sc.landingEnd)/2,sc.half*2,sc.landingEnd-sc.end],'#c5c3b9',southCourtFloor,.18)
+  for(const side of [-1,1]){
+    const x=sc.x+side*(sc.half+.12)
+    for(let i=0;i<=sc.count;i+=2){
+      const z=sc.start+(sc.end-sc.start)*i/sc.count,h=southCourtStepY(z)
+      k.cylinders.push([x,h+.46,z,.055,.92,.055,steel])
+    }
+    const mid=(sc.start+sc.end)/2,h=(sc.top+sc.bottom)/2
+    k.boxes.push([x,h+.94,mid,.055,.055,Math.hypot(sc.end-sc.start,sc.top-sc.bottom),steel,0,Math.atan((sc.top-sc.bottom)/(sc.end-sc.start))])
+  }
+  const top=floor,bottom=southCourtFloor-.08
+  function upperEdge(a:Point,b:Point){
+    const [x,z]=a,[u,v]=b,d=Math.hypot(u-x,v-z)
+    if(d<.05)return
+    const yaw=Math.atan2(u-x,v-z),mx=(x+u)/2,mz=(z+v)/2
+    k.boxes.push([mx,(top+bottom)/2,mz,.19,top-bottom,d+.012,'#a5a7a1',yaw])
+    k.boxes.push([mx,top+.045,mz,.27,.09,d+.012,'#aeb1aa',yaw])
+    k.boxes.push([mx,top+.94,mz,.045,.044,d+.02,steel,yaw])
+    k.boxes.push([mx,top+.48,mz,.041,.04,d+.02,steel,yaw])
+    for(let i=0;i<=Math.ceil(d/.95);i++){
+      const t=i/Math.max(1,Math.ceil(d/.95))
+      k.cylinders.push([x+(u-x)*t,top+.48,z+(v-z)*t,.042,.96,.042,steel])
+    }
+  }
+  upperEdge([484,58.6],[sc.x-sc.half-.02,58.6])
+  upperEdge([sc.x+sc.half+.02,58.6],[498.65,58.6])
+  upperEdge([498.65,58.6],[498.65,southBadmintonNorth])
+  upperEdge([498.65,southBadmintonNorth],[516.2,southBadmintonNorth])
+  upperEdge([516.2,southBadmintonNorth],[516.2,58.6])
+  const edge=southCourtOutline.slice(4,-3)
+  for(let i=1;i<edge.length;i++)upperEdge(edge[i-1],edge[i])
   // Basketball hoops
   addNorthCourts(k)
   for (const [x, z] of southCourts) {
@@ -735,23 +793,23 @@ export function makeStadium(night: boolean) {
       const post = z + s * local(15.18),
         board = z + s * local(12.8),
         rim = z + s * local(12.425)
-      k.slab([x, post, 0.68, 0.91], rack, floor + 0.28, 0.28)
-      k.slab([x, post, 0.2, 0.24], rack, floor + 3.44, 3.44)
-      k.slab([x, (post + board) / 2, 0.2, Math.abs(post - board)], rack, floor + 3.52, 0.19)
-      k.boxes.push([x, floor + 2.44, (post + board) / 2, 0.1, 0.13, 2.55, rack, 0, Math.atan(0.85) * s])
-      k.glass.push([x, floor + 3.475, board, local(1.8), 1.05, 0.065, '#96b5bc'])
+      k.slab([x, post, 0.68, 0.91], rack, southCourtFloor + 0.28, 0.28)
+      k.slab([x, post, 0.2, 0.24], rack, southCourtFloor + 3.44, 3.44)
+      k.slab([x, (post + board) / 2, 0.2, Math.abs(post - board)], rack, southCourtFloor + 3.52, 0.19)
+      k.boxes.push([x, southCourtFloor + 2.44, (post + board) / 2, 0.1, 0.13, 2.55, rack, 0, Math.atan(0.85) * s])
+      k.glass.push([x, southCourtFloor + 3.475, board, local(1.8), 1.05, 0.065, '#96b5bc'])
       for (const a of [-1, 1]) {
-        k.slab([x + a * 0.73, board, 0.057, 0.103], white, floor + 4, 1.06)
-        k.slab([x, board, 1.5, 0.103], white, floor + 3.5 + a * 0.5, 0.062)
-        k.slab([x + a * 0.246, board - s * 0.046, 0.03, 0.026], white, floor + 3.49, 0.45)
-        k.slab([x, board - s * 0.046, 0.52, 0.026], white, floor + 3.27 + a * 0.215, 0.032)
+        k.slab([x + a * 0.73, board, 0.057, 0.103], white, southCourtFloor + 4, 1.06)
+        k.slab([x, board, 1.5, 0.103], white, southCourtFloor + 3.5 + a * 0.5, 0.062)
+        k.slab([x + a * 0.246, board - s * 0.046, 0.03, 0.026], white, southCourtFloor + 3.49, 0.45)
+        k.slab([x, board - s * 0.046, 0.52, 0.026], white, southCourtFloor + 3.27 + a * 0.215, 0.032)
       }
       for (let j = 0; j < 16; j++) {
         const a = (Math.PI * j) / 8,
           u = x + 0.192 * Math.cos(a),
           v = rim + 0.192 * Math.sin(a)
-        k.slab([u, v, 0.032, 0.086, -a], '#d44a27', floor + 3.066, 0.032)
-        if (j % 2 === 0) k.slab([u, v, 0.018, 0.018], white, floor + 3.039, 0.35)
+        k.slab([u, v, 0.032, 0.086, -a], '#d44a27', southCourtFloor + 3.066, 0.032)
+        if (j % 2 === 0) k.slab([u, v, 0.018, 0.018], white, southCourtFloor + 3.039, 0.35)
       }
     }
   }
@@ -777,25 +835,32 @@ export function makeStadium(night: boolean) {
     [volley, 2.38, 8.55, 0.98],
   ] as const) {
     for (const [x, z] of points) {
+      const netBase=points===badminton?southCourtFloor:floor
       const cross = x === 482,
         a = cross ? Math.PI / 2 : 0
       const postColor = points === volley ? '#d4b43a' : steel
       for (const s of [-1, 1])
         k.cylinders.push([
           x + (cross ? 0 : (s * w) / 2),
-          floor + h / 2,
+          netBase + h / 2,
           z + (cross ? (s * w) / 2 : 0),
           0.072,
           h,
           0.072,
           postColor,
         ])
-      k.slab([x, z, w, 0.024, a], white, floor + h, 0.052)
-      k.slab([x, z, w, 0.018, a], '#3d4848', floor + h - bandH, 0.022)
+      k.slab([x, z, w, 0.024, a], white, netBase + h, 0.052)
+      k.slab([x, z, w, 0.018, a], '#3d4848', netBase + h - bandH, 0.022)
     }
   }
   // Tennis courts: white-taped nets inside tall black netting cages with yellow corner & green mid posts.
   for (const [x, z] of tennis) {
+    // Mesh-only cage planes are otherwise absent from SiteKit collision.
+    // Match the existing four closed panels, not the entire playing area.
+    for (const s of [-1, 1]) {
+      k.solid([x + s * CAGE_HX, z, 0.025, 2 * CAGE_HZ], floor, CAGE_H)
+      k.solid([x, z + s * CAGE_HZ, 2 * CAGE_HX, 0.025], floor, CAGE_H)
+    }
     for (const sx of [-1, 1])
       for (const sz of [-1, 1])
         k.boxes.push([x + sx * CAGE_HX, floor + CAGE_H / 2, z + sz * CAGE_HZ, 0.13, CAGE_H, 0.13, '#d8b93a'])
@@ -821,18 +886,19 @@ export function makeStadium(night: boolean) {
   // Perimeter posts and rails; diamond mesh is drawn as textured planes in Stadium().
   function fence(x: number, z: number, endX: number, endZ: number) {
     const d = Math.hypot(endX - x, endZ - z), yaw = Math.atan2(endX - x, endZ - z)
+    const base=southCourtFenceFloor(x,z,endX,endZ,floor)
     const north = z < 0 && x <= 523.5
     const n = Math.ceil(d / (north ? 3.2 : 3.05))
     for (let i = 0; i <= n; i++) {
       const u = x + ((endX - x) * i) / n, v = z + ((endZ - z) * i) / n
-      if (north) k.cylinders.push([u, floor + 2.11, v, 0.078, 4.22, 0.078, '#25483f'])
-      else k.slab([u, v, 0.07, 0.07], steel, floor + 4.22, 4.22)
+      if (north) k.cylinders.push([u, base + 2.11, v, 0.078, 4.22, 0.078, '#25483f'])
+      else k.slab([u, v, 0.07, 0.07], steel, base + 4.22, 4.22)
     }
     const midX = (x + endX) / 2, midZ = (z + endZ) / 2
     if (north && (x < 474 || z < -75 || endZ < -75))
-      k.slab([midX, midZ, 0.2, d + 0.02, yaw], '#888781', floor + 0.26, 0.44)
-    k.slab([midX, midZ, 0.04, d, yaw], steel, floor + 4.2, 0.05)
-    k.slab([midX, midZ, 0.035, d, yaw], steel, floor + 0.18, 0.04)
+      k.slab([midX, midZ, 0.2, d + 0.02, yaw], '#888781', base + 0.26, 0.44)
+    k.slab([midX, midZ, 0.04, d, yaw], steel, base + 4.2, 0.05)
+    k.slab([midX, midZ, 0.035, d, yaw], steel, base + 0.18, 0.04)
   }
   for (const [x, z, u, v] of fences) fence(x, z, u, v)
 
@@ -981,7 +1047,6 @@ export function makeStadium(night: boolean) {
 
   // === Authentic West Grandstand & Central Red-Brick Rostrum (NO central ground-floor tunnel!) ===
   // Matches reference image–145048, 145141–145244 and user screenshots 1–3.
-  const [, , ,] = westStand
   // Helper: dark navy-blue vertical-bar steel guardrail segment along X or Z
   const addNavyRailZ = (rx: number, zA: number, zB: number, baseY: number, h = 0.85) => {
     const len = Math.abs(zB - zA),
@@ -996,7 +1061,7 @@ export function makeStadium(night: boolean) {
     }
   }
   // Helper: continuous sloped dark navy-blue vertical-bar handrail running STRAIGHT along X between (x1, y1) and (x2, y2)
-  const addSlopedNavyRailX = (rz: number, x1: number, y1: number, x2: number, y2: number, h = 1.15) => {
+  const addSlopedNavyRailX = (rz: number, x1: number, y1: number, x2: number, y2: number, h = 1.15, spacing = 0.28, color = navy) => {
     const xA = x1 <= x2 ? x1 : x2,
       yA = x1 <= x2 ? y1 : y2
     const xB = x1 <= x2 ? x2 : x1,
@@ -1014,40 +1079,24 @@ export function makeStadium(night: boolean) {
       [h * 0.52, 0.04],
       [0.14, 0.048],
     ] as [number, number][]) {
-      k.boxes.push([midX, midY + rh, rz, thick, thick, len + 0.08, navy, Math.PI / 2, pitch])
+      k.boxes.push([midX, midY + rh, rz, thick, thick, len + 0.08, color, Math.PI / 2, pitch])
     }
-    const bars = Math.max(2, Math.round(dx / 0.28))
+    const bars = Math.max(2, Math.round(dx / spacing))
     for (let i = 0; i <= bars; i++) {
       const t = i / bars
       const bx = xA + dx * t,
         by = yA + dy * t
-      k.boxes.push([bx, by + h / 2, rz, 0.042, h, 0.042, navy])
+      k.boxes.push([bx, by + h / 2, rz, 0.042, h, 0.042, color])
     }
   }
-  // Helper: straight east-west (X-running) exterior concrete staircase descending straight to the track apron
-  const addStraightTrackStair = (
-    zCenter: number,
-    wStair: number,
-    startX: number,
-    topH: number,
-    steps = 12,
-  ) => {
-    const totalRun = 3.0,
-      stepRun = totalRun / steps
-    for (let i = 0; i < steps; i++) {
-      const stTop = topH * (1 - (i + 0.5) / steps)
-      const sx = startX + (i + 0.5) * stepRun
-      k.boxes.push([sx, floor + stTop / 2, zCenter, stepRun + 0.02, stTop, wStair, '#b9b7b0'])
-    }
-    for (const s of [-1, 1] as const) {
-      const wz = zCenter + s * (wStair / 2 + 0.12)
-      for (let i = 0; i < 6; i++) {
-        const t = (i + 0.5) / 6
-        const ch = topH * (1 - t) + 0.32
-        k.boxes.push([startX + t * totalRun, floor + ch / 2, wz, totalRun / 6 + 0.04, ch, 0.22, weathered])
-      }
-      addSlopedNavyRailX(wz, startX, floor + topH + 0.32, startX + totalRun, floor + 0.32, 0.96)
-    }
+  // Each solid riser shares its exact upper face with the walking surface.
+  for (const { left, right, z, width, y } of standSteps) {
+    const rear = right <= crossWalk.back + 1e-6 && wings.some(wing => wing.rear === z)
+    const x = (left + right) / 2
+    k.slab([x, z, right - left, width], rear ? '#be9029' : '#aba9a3', floor + y, y + 0.05)
+    k.slab([x, z, right - left, width + 0.012], rear ? '#dfa92d' : '#c5c3bb', floor + y + 0.002, 0.036)
+    k.steel.push([x + (rear ? -1 : 1) * ((right - left) / 2 - 0.036),
+      floor + y + 0.004, z, 0.023, 0.005, width - 0.08, rear ? '#815c23' : '#797871'])
   }
 
   // --- 1. Central Red-Brick Rostrum (主席台, z = -12.75 .. +4.75) — SOLID GROUND FLOOR, NO TUNNEL ---
@@ -1126,7 +1175,10 @@ export function makeStadium(night: boolean) {
   // Flanking north & south red-brick piers on east side + tall 4-pane dark windows
   for (const s of [-1, 1] as const) {
     const pierZ = rMidZ + s * 7.6
-    k.boxes.push([510.5, floor + 6.25, pierZ, 10.6, 5.6, 2.3, redBrick])
+    // Full-height masonry behind a short side entrance onto the stage.
+    k.boxes.push([508.425, floor + 5.75, pierZ, 6.45, 6.6, 2.3, redBrick])
+    k.boxes.push([513.725, floor + 7.15, pierZ, 4.15, 3.8, 2.3, redBrick])
+    k.boxes.push([514.35, floor + 3.85, pierZ, 2.9, 2.8, 2.3, redBrick])
     k.boxes.push([515.92, floor + 6.35, pierZ, 0.14, 2.62, 1.2, '#2b2d2e'])
     k.glass.push([515.84, floor + 6.35, pierZ, 0.08, 2.44, 1.06, '#314654'])
     for (let m = 0; m < 3; m++)
@@ -1137,7 +1189,7 @@ export function makeStadium(night: boolean) {
   for (const dz of [rMidZ - 4.2, rMidZ + 2.2, rMidZ + 4.1])
     k.boxes.push([505.52, floor + 3.55, dz, 0.08, 2.15, 0.95, '#3c2a24'])
   for (const s of [-1, 1] as const)
-    k.boxes.push([510.5, floor + 5.74, rMidZ + s * 6.42, 10.4, 6.36, 0.2, '#eeede7'])
+    k.boxes.push([508.45, floor + 5.74, rMidZ + s * 6.42, 6.4, 6.36, 0.2, '#eeede7'])
   for (let b = -2; b <= 2; b++)
     k.boxes.push([510.5, floor + 8.72, rMidZ + b * 2.4, 10.4, 0.22, 0.24, '#e2e1da'])
   // Flat rostrum roof with white metal fascia and dark top trim
@@ -1145,53 +1197,41 @@ export function makeStadium(night: boolean) {
   k.boxes.push([501.82, floor + 9.18, rMidZ, 0.14, 0.34, rLen + 0.56, '#8f9391'])
   k.boxes.push([501.78, floor + 9.39, rMidZ, 0.16, 0.1, rLen + 0.58, '#555b5c'])
   // Dark navy-blue front railing across the open stage lip
-  addNavyRailZ(515.75, rMidZ - 6.4, rMidZ + 6.4, floor + 2.48, 0.96)
-  // Symmetric STRAIGHT east-west side staircases descending from rostrum terrace down to track apron
-  addStraightTrackStair(-13.6, 2.0, 515.4, 2.45, 12)
-  addStraightTrackStair(5.6, 2.0, 515.4, 2.45, 12)
-
-  // --- 2. Continuous North & South Grandstand Seating Wings + Straight X-Running Yellow Stairwells & Track Stairs ---
-  const wingConfigs = [
-    { side: -1 as const, zA: -43.0, zB: -14.2, aisles: [-40.5, -27.5], midAisle: -27.5, bannerZ: -28.0 },
-    { side: 1 as const, zA: 6.2, zB: 31.0, aisles: [18.5, 29.0], midAisle: 18.5, bannerZ: 18.2 },
-  ]
-  const wellHalfZ = 1.5,
-    wellXBot = 504.8,
-    wellXTop = 513.2
-  for (const wing of wingConfigs) {
-    const { side, zA, zB, aisles, midAisle } = wing
+  addNavyRailZ(515.75, rMinZ, rMaxZ, floor + 2.48, 0.96)
+  // West entry is tucked under the rear rows. Both wings meet the podium.
+  const wellHalfZ = rearDoor.half
+  for (const { side, zA, zB, rear, oldRear, midAisle, outer, stage } of wings) {
     const len = zB - zA,
       mid = (zA + zB) / 2
     // Two-storey west colonnade: square columns, gallery lights, ground-floor doors and windows
     k.slab([503.65, mid, 3.3, len + 0.2], '#3a3834', floor + 0.05, 0.1)
-    // Split west colonnade back wall cleanly at midAisle ± 1.55 so you walk STRAIGHT east from colonnade onto step 1
+    // Leave a doorway between the two stretches of the rear wall.
     for (const [segA, segB] of [
-      [zA, midAisle - wellHalfZ - 0.05],
-      [midAisle + wellHalfZ + 0.05, zB],
+      [zA, rear - wellHalfZ - 0.05],
+      [rear + wellHalfZ + 0.05, zB],
     ]) {
       if (segB - segA > 0.3) {
         k.boxes.push([505.15, floor + 1.72, (segA + segB) / 2, 0.44, 3.44, segB - segA, '#d8d0be'])
         k.boxes.push([505.2, floor + 5.05, (segA + segB) / 2, 0.36, 2.7, segB - segA, '#cfc6b4'])
       }
     }
-    const numPillars = Math.max(3, Math.floor(len / 4.6))
-    for (let j = 0; side > 0 && j <= numPillars; j++) {
-      const pz = zA + 0.55 + j * ((len - 1.1) / numPillars)
-      // Avoid placing a column right inside the yellow stairwell doorway
-      if (Math.abs(pz - midAisle) < wellHalfZ + 0.2) continue
+    if (side > 0) for (const pz of southPosts)
       k.boxes.push([502.15, floor + 3.2, pz, 0.62, 6.4, 0.62, cream])
-    }
     k.boxes.push([502.15, floor + 3.42, mid, 0.7, 0.28, len + 0.2, '#3e4246'])
     k.slab([503.55, mid, 3.5, len + 0.2], '#cfc8b8', floor + 3.62, 0.16)
     k.boxes.push([503.7, floor + 6.42, mid, 3.3, 0.22, len + 0.25, '#3a3e42'])
     k.slab([503.55, mid, 3.55, len + 0.3], '#d5d0c4', floor + 6.38, 0.14)
     // Ground-floor doors, windows and gallery wall lights along each bay
     for (let bay = zA + 2.3; side > 0 && bay < zB - 1.2; bay += 4.6) {
-      if (Math.abs(bay - midAisle) < wellHalfZ + 1.1) continue
+      if (Math.abs(bay - rear) < wellHalfZ + 1.1) continue
       k.boxes.push([504.9, floor + 1.2, bay, 0.14, 2.2, 1.35, '#2a2c2e'])
       k.glass.push([504.82, floor + 1.2, bay, 0.08, 2.0, 1.18, '#2c3a42'])
-      k.glass.push([504.84, floor + 1.62, bay + 1.55, 0.08, 1.2, 0.9, '#314049'])
-      k.boxes.push([504.78, floor + 1.62, bay + 1.55, 0.06, 1.28, 0.98, '#5c564c'])
+      // Retain adjacent service doors but do not project their window into
+      // the newly opened central stair mouth.
+      if (Math.abs(bay + 1.55 - rear) >= wellHalfZ + 0.52) {
+        k.glass.push([504.84, floor + 1.62, bay + 1.55, 0.08, 1.2, 0.9, '#314049'])
+        k.boxes.push([504.78, floor + 1.62, bay + 1.55, 0.06, 1.28, 0.98, '#5c564c'])
+      }
       ;(night ? k.lit : k.boxes).push([
         504.7,
         floor + 5.2,
@@ -1205,121 +1245,92 @@ export function makeStadium(night: boolean) {
     for (const dz of side > 0 ? [zA + 4.5, zB - 4.5] : []) {
       k.boxes.push([504.55, floor + 2.62, dz + 1.2, 0.42, 0.64, 0.8, '#d5d1c6'])
     }
-    // 11 uninterrupted tiered concrete seating rows, EXCAVATED cleanly straight along X for the 3.0 m × 8.4 m yellow stairwell!
-    const rowCount = 11,
-      rowDepth = 0.9,
-      rowRise = 0.38
-    for (let j = 0; j < rowCount; j++) {
-      const u = 514.95 - j * rowDepth,
-        top = floor + 1.85 + j * rowRise
-      const cutsWell = u >= 505.0 && u <= 513.5
-      if (cutsWell) {
-        for (const [segA, segB] of [
-          [zA, midAisle - wellHalfZ - 0.05],
-          [midAisle + wellHalfZ + 0.05, zB],
-        ]) {
-          if (segB - segA > 0.2)
-            k.boxes.push([
-              u,
-              floor + (top - floor) / 2,
-              (segA + segB) / 2,
-              rowDepth + 0.02,
-              top - floor,
-              segB - segA,
-              '#b7b6b0',
-            ])
+    const gaps = [outer, midAisle, stage].sort((a, b) => a - b)
+    const bands = (skip: number[], fn: (z0: number, z1: number) => void) => {
+      let cursor = zA
+      for (const z of skip) {
+        const half = z === rear ? wellHalfZ : aisleHalf
+        if (z - half > cursor) fn(cursor, z - half)
+        cursor = z + half
+      }
+      if (cursor < zB) fn(cursor, zB)
+    }
+    // The photographed rear-access stair is an OPEN well in the centre of
+    // the eight upper tiers, not a second flight over the yellow treads.
+    // Restore the old lateral well to ordinary supported seats, preserving the
+    // two genuine plain upper aisles and the lower spectator stairs.
+    for (const row of tiers) {
+      const { x, y, depth } = row
+      const skip = row.front > crossWalk.front ? gaps : [outer, stage, rear].sort((a,b)=>a-b)
+      bands(skip, (l, r) => {
+        k.slab([x, (l + r) / 2, depth, r - l], '#aaa9a0', floor + y, y + 0.04)
+        const count = Math.floor((r - l - 0.28) / 0.55)
+        for (let j = 0; j < count; j++) {
+          const z = (l + r) / 2 + (j - (count - 1) / 2) * 0.55
+          if (z < zA + 0.74 || z > zB - 0.74) continue
+          const color = side < 0 ? (z < midAisle ? '#c45540' : '#408457') : z > midAisle ? '#2662a5' : '#dba932'
+          k.steel.push([x, floor + y + 0.064, z, 0.26, 0.128, 0.34, '#444b4c'])
+          k.boxes.push([x, floor + y + 0.167, z, 0.43, 0.083, 0.49, color, 0, 0, 0.055])
+          k.boxes.push([x - 0.202, floor + y + 0.325, z, 0.073, 0.38, 0.49, color, 0, 0, 0.14])
+          k.cylinders.push([x - 0.228, floor + y + 0.507, z, 0.075, 0.47, 0.075, color, 0, Math.PI / 2])
         }
-      } else {
-        k.boxes.push([u, floor + (top - floor) / 2, mid, rowDepth + 0.02, top - floor, len, '#b7b6b0'])
-      }
-      // Intermediate half-riser concrete aisle steps on outer aisles (midAisle has the full yellow stairwell)
-      for (const az of aisles) {
-        if (az === midAisle && cutsWell) continue
-        k.boxes.push([
-          u + rowDepth * 0.25,
-          top + rowRise * 0.5,
-          az,
-          rowDepth * 0.48,
-          rowRise * 0.5,
-          2.15,
-          '#a3a29c',
-        ])
-      }
-      // Molded individual seats along the row, skipping aisles & excavated yellow stairwell trench
-      const seatPitch = 0.58
-      const seatsInWing = Math.floor((len - 0.6) / seatPitch)
-      for (let st = 0; st < seatsInWing; st++) {
-        const sz = zA + 0.3 + (st + 0.5) * seatPitch
-        if (aisles.some((az) => Math.abs(sz - az) < (az === midAisle ? wellHalfZ + 0.15 : 1.25))) continue
-        const color =
-          side < 0 ? (sz <= midAisle ? '#c45540' : '#4a8560') : sz >= midAisle ? '#2662a5' : '#e2ad32'
-        k.slab([u, sz, 0.42, 0.5], color, top + 0.16, 0.15)
-        k.slab([u - 0.2, sz, 0.084, 0.5], color, top + 0.51, 0.42)
-      }
+      })
     }
-
-    // === Full-Scale STRAIGHT East–West (X-running) 16-Step Golden-Yellow Concrete Stairwell ===
-    // Climbs straight east from west colonnade doorway (x=504.8, floor) to open row-2 landing (x=513.2, floor+2.65)
-    // Matches media_1798019952513_512f71a9.jpg & media_1798019938355_0d4126b1.png
-    const stairSteps = 16,
-      wellRunX = wellXTop - wellXBot, // 8.4 m
-      stepX = wellRunX / stairSteps,
-      wellTopH = 2.65
-    for (let st = 0; st < stairSteps; st++) {
-      const tTop = (st + 1) / stairSteps
-      const sh = tTop * wellTopH
-      const sx = wellXBot + (st + 0.5) * stepX
-      k.boxes.push([sx, floor + sh / 2, midAisle, stepX + 0.02, sh, wellHalfZ * 2 - 0.05, '#b5841a'])
-      k.boxes.push([sx, floor + sh - 0.035, midAisle, stepX + 0.02, 0.07, wellHalfZ * 2 - 0.05, '#d49f22'])
-    }
-    // Tall sloped dark-grey concrete cheek walls + smooth sloped cap + navy railings (cleared below slogan text!)
-    for (const s of [-1, 1] as const) {
-      const wz = midAisle + s * (wellHalfZ + 0.08)
-      const wStartX = 505.2,
-        wEndX = 513.5,
-        wSpan = wEndX - wStartX,
-        yWest = floor + 5.35,
-        yEast = floor + 2.7
-      const wSegs = 12
-      for (let i = 0; i < wSegs; i++) {
-        const t = (i + 0.5) / wSegs
-        const sx = wStartX + t * wSpan
-        const ch = (yWest - floor) * (1 - t) + (yEast - floor) * t
-        k.boxes.push([sx, floor + ch / 2, wz, wSpan / wSegs + 0.05, ch, 0.22, '#6c7073'])
+    // The original rear entrance approach stays usable from the continuous
+    // west colonnade (x=503.15). The genuine open flight now enters at the
+    // central bay, so the former side well has no remaining exposed guard.
+    // Close the rear facade above the arcade doorway, including the strip
+    // between the uppermost row and the sign. No daylight through the rows.
+    k.boxes.push([502.12, floor + 1.75, oldRear, 0.32, 3.5, 2.95, cream])
+    k.boxes.push([502.31, floor + 0.32, oldRear, 0.075, 0.55, 2.95, graniteDark])
+    k.boxes.push([502.3, floor + 2.73, oldRear, 0.09, 0.095, 1.48, '#fff7de'])
+    k.slab([505.39, mid, 0.23, len], '#d0cbbe', floor + 6.49, 2.95)
+    k.slab([505.15, rear, 0.45, 2.18], '#c6c1b7', floor + 3.62, 0.34)
+    k.slab([(crossWalk.back + crossWalk.front) / 2, mid, crossWalk.front - crossWalk.back, len],
+      '#888983', floor + crossWalk.y, crossWalk.y + 0.04)
+    k.slab([514.25, stage, 2.3, 2.2], '#adaea7', floor + crossWalk.y, crossWalk.y + 0.04)
+    // Return wall on the stage side. The opening starts beyond the return.
+    k.boxes.push([514.35, floor + 3.875, stage - side * 1.14, 2.9, 2.79, 0.14, cream])
+    k.boxes.push([510.53, floor + 5.68, stage - side * 1.14, 10.5, 0.86, 0.17, cream])
+    const cheek = stage + side * aisleHalf
+    addSlopedNavyRailX(cheek, 513.1, floor + crossWalk.y, 515.4, floor + crossWalk.y, 0.87)
+    bands([stage], (l, r) => {
+      k.slab([514.95, (l+r)/2, 0.9, r-l], '#9e9e97', floor + frontWalk.y, frontWalk.y + 0.04)
+    })
+    // Photo reference image: tall grey side walls rise beside the
+    // yellow rear staircase, open to the sky; dense dark vertical bars top
+    // their entire incline, seen between the two seat colours from the field.
+    const wellBack = tiers[9].back, wellFront = crossWalk.back
+    const sideSegments = 48
+    for (const sign of [-1, 1]) {
+      const z = rear + sign * (wellHalfZ + 0.085)
+      const dx = (wellFront - rearDoor.x) / sideSegments
+      for (let i = 0; i < sideSegments; i++) {
+        const x = rearDoor.x + (i + 0.5) * dx
+        const top = rearWellCopingTop(x)
+        k.slab([x, z, dx + 0.008, 0.16], '#828480', floor + top, top + 0.035)
       }
-      // Smooth continuous sloped coping beam concealing stepped segment edges inside the stairwell
-      const capLen = Math.hypot(wSpan, yEast - yWest)
-      const capPitch = -Math.atan2(yEast - yWest, wSpan)
-      k.boxes.push([
-        (wStartX + wEndX) / 2,
-        (yWest + yEast) / 2,
-        wz,
-        0.26,
-        0.16,
-        capLen + 0.1,
-        '#626669',
-        Math.PI / 2,
-        capPitch,
-      ])
-      addSlopedNavyRailX(wz, wStartX, yWest, wEndX, yEast, 1.12)
+      const y0 = floor + rearWellCopingTop(wellBack), y1 = floor + rearWellCopingTop(wellFront)
+      const run = wellFront - wellBack, rise = y1 - y0
+      k.boxes.push([(wellBack+wellFront)/2, (y0+y1)/2, z, 0.17, 0.12,
+        Math.hypot(run,rise), '#777b79', Math.PI/2, -Math.atan2(rise,run)])
+      addSlopedNavyRailX(z, wellBack, y0 + 0.055, wellFront, y1 + 0.055,
+        0.94, 0.145, '#222930')
     }
-
-    // Front weathered cream-concrete retaining wall (x=515.6) & dark navy front railing, broken cleanly at straight aisle stairs
-    const sortedAisles = [...aisles].sort((a, b) => a - b)
-    let cursorZ = zA
-    for (const az of [...sortedAisles, zB + 1.25]) {
-      const segEnd = Math.min(zB, az - 1.25)
-      if (segEnd - cursorZ > 0.3) {
-        const sLen = segEnd - cursorZ,
-          sMid = (cursorZ + segEnd) / 2
-        k.boxes.push([515.6, floor + 0.925, sMid, 0.36, 1.85, sLen, weathered])
-        addNavyRailZ(515.6, cursorZ, segEnd, floor + 1.85, 0.82)
+    bands(gaps, (l, r) => {
+      k.slab([515.6, (l+r)/2, 0.4, r-l], weathered, floor + frontWalk.y, frontWalk.y + 0.05)
+      addNavyRailZ(515.6, l, r, floor + frontWalk.y, 0.94)
+    })
+    for (const z of gaps) {
+      const h = z === stage ? crossWalk.y : frontWalk.y
+      for (const sign of [-1, 1]) {
+        const rz = z + sign * (aisleHalf + 0.12)
+        for (let i = 0; i < 12; i++) {
+          const height = h * (1 - i / 12) + 0.18
+          k.slab([515.525 + 0.25 * i, rz, 0.25, 0.22], weathered, floor + height, height + 0.05)
+        }
+        addSlopedNavyRailX(rz, 515.4, floor + h + 0.25, 518.4, floor + 0.25, 0.93)
       }
-      cursorZ = az + 1.25
-    }
-    // Straight east-west exterior concrete staircases descending straight down from every aisle to the track apron
-    for (const az of aisles) {
-      addStraightTrackStair(az, 2.4, 515.4, 1.85, 12)
     }
     // Grey dual-compartment trash bin tucked neatly beside each mid-stair foot
     const binZ = midAisle + (side < 0 ? 2.15 : -2.15)
@@ -1327,8 +1338,8 @@ export function makeStadium(night: boolean) {
     k.boxes.push([516.58, floor + 0.55, binZ, 0.04, 0.82, 0.94, '#b0b3b0'])
     // Deep-red slogan backwall strictly along North/South seating wing (NO bleed behind west rostrum!)
     // Backed on west side by clean cream-stucco upper facade (reference image / 145244)
-    const wallZA = side < 0 ? zA + 0.15 : zA - 1.2
-    const wallZB = side < 0 ? zB + 1.2 : zB - 0.15
+    const wallZA = zA
+    const wallZB = zB
     const wallLen = wallZB - wallZA,
       wallMid = (wallZA + wallZB) / 2
     k.boxes.push([504.55, floor + 7.15, wallMid, 0.32, 1.35, wallLen, bannerRed])
@@ -1481,6 +1492,7 @@ export function Stadium() {
   useMemo(() => makeStadium(night), [night])
   const texture = useMemo(fieldPaint, [])
   const northSurface = useMemo(() => fieldPaint(true), [])
+  const southSurface=useMemo(()=>fieldPaint(false,true),[])
   const tiles = useMemo(promenadeTileTexture, [])
   const northTiles = useMemo(northTileTexture, [])
   const meshMap = useMemo(chainLinkTexture, [])
@@ -1489,19 +1501,27 @@ export function Stadium() {
     () => () => {
       texture.dispose()
       northSurface.dispose()
+      southSurface.dispose()
       meshMap.dispose()
       tiles.dispose()
       northTiles.dispose()
       netMap.dispose()
     },
-    [texture, northSurface, meshMap, tiles, northTiles, netMap],
+    [texture, northSurface,southSurface, meshMap, tiles, northTiles, netMap],
   )
   const [x, z, w, d] = paintArea
   const [nx, nz, nw, nd] = northPaintArea
+  const [sx,sz,sw,sd]=southPaintArea
   return (
     <>
       <StreetParking layout={sportsParking} />
       <NorthCourtDetails />
+      {retainedHighPads.map(([geometry,color],i)=><mesh key={i} geometry={geometry} receiveShadow><meshStandardMaterial color={color} roughness={.87}/></mesh>)}
+      <mesh geometry={southLowDeck} receiveShadow><meshStandardMaterial color="#367c70" roughness={.91}/></mesh>
+      <mesh receiveShadow position={[sx+sw/2,southCourtFloor,sz+sd/2]} rotation={[-Math.PI/2,0,0]}>
+        <planeGeometry args={[sw,sd]}/>
+        <meshStandardMaterial map={southSurface} alphaTest={.52} roughness={.83}/>
+      </mesh>
       <mesh receiveShadow position={[nx + nw / 2, floor - 0.006, nz + nd / 2]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[nw, nd]} />
         <meshStandardMaterial map={northSurface} alphaTest={0.5} roughness={0.38} />

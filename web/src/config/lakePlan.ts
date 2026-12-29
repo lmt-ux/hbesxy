@@ -134,6 +134,24 @@ export function deckHalfAt(d:(typeof decks)[number], z:number) {
   if(b-a<.001)return deckHalf
   return deckHalf*Math.hypot(1,(deckX(d,b)-deckX(d,a))/(b-a))
 }
+// Both the rendered rail and its continuous narrow collision use these exact
+// row positions. Ends remain open at the real landing connections.
+export function boardwalkRailPoint(d:(typeof decks)[number],i:number,side:-1|1):Point{
+  const z=d.from+(d.to-d.from)*i/160
+  return [deckX(d,z)+side*.92*deckHalfAt(d,z),z]
+}
+// The sculpted six central treads on either bridge approach. Horizontals
+// are unchanged; the walk sampler uses the same top faces as the renderer.
+export function bridgeTreadSpans(a:number,b:number){
+  const parts:{from:number;to:number;highX:number;index:number}[]=[]
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    const t0=.04+i*.34/6,t1=.04+(i+1)*.34/6
+    const x0=side<0?a+(b-a)*t0:b-(b-a)*t0
+    const x1=side<0?a+(b-a)*t1:b-(b-a)*t1
+    parts.push({from:Math.min(x0,x1),to:Math.max(x0,x1),highX:x1,index:i})
+  }
+  return parts
+}
 // Four broad seating tiers face the water. Two ordinary walking risers per tier
 // at the west end, with a second flight down the path beside the pavilion.
 export const northSteps = {
