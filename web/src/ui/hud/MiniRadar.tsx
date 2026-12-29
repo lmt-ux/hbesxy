@@ -58,6 +58,7 @@ export function MiniRadar() {
           <LiveCoords />
         </div>
       </div>
+      <div className="px-1.5 pb-0.5 pt-1 text-[9px] leading-tight text-white/80">© OpenStreetMap contributors</div>
     </motion.button>
   )
 }

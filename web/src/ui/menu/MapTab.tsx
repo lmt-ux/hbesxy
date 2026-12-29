@@ -343,6 +343,12 @@ export function MapTab() {
           </div>
         </div>
 
+        <div className="relative z-30 shrink-0 px-3 pb-2 text-[11px] leading-tight text-white/90">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="inline-block rounded-sm bg-black/40 px-2 py-1 underline-offset-2 hover:underline">
+            © OpenStreetMap contributors · ODbL
+          </a>
+        </div>
+
         {/* Floating Apple Landmark Detail Card */}
         {focusCard && (
           <div className="map-info liquid-glass-pill absolute bottom-4 right-4 z-20 w-[min(340px,calc(100%-32px))] rounded-sm p-4">
