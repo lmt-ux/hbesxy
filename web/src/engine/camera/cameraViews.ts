@@ -1,9 +1,11 @@
 import { CAMERA_CONFIG } from '../../config/campusConfig'
+import { shore } from '../../config/axisLevels'
 import { slope } from '../../config/sitePlan'
 
 type XYZ = readonly [number, number, number]
 
 export const LIGHT_VIEWS = {
+  lake: [[297, shore.water + 1.78, 23], [311, shore.water + 1.82, -4]],
   grove: [
     [54, 0.08, -17.8],
     [32, 3, -21],
@@ -15,7 +17,6 @@ export const LIGHT_VIEWS = {
 } as const
 const AVENUE_VIEW_PRESETS: Record<string, readonly [XYZ, XYZ]> = {
   ...LIGHT_VIEWS,
-  lake: [[297, -2.34, 23], [311, -2.3, -4]],
   ruqin: [[310.83, 3, -74.17], [310.83, -4.15, -44.17]],
   southBasin: [[316, 19, 43], [316, -4.1, 28]],
   campus: [[144, 181, 197], [270, 0, -14]],

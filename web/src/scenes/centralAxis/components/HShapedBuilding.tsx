@@ -217,10 +217,27 @@ for (const x of [-28, 28]) {
     for (let i = 0; i < 5; i++)
       mullionsNorthOnly.boxes.push([x + side * 8.19, 2 + i * 3.61, -26.51, 1.03, 2.03, 0.07, '#435666'])
   }
-  for (let i = -3; i <= 3; i++)
-    mullionsNorthOnly.boxes.push([x + 1.94 * i, 9.5, -26.26, 0.11, 16, 0.16, '#869ba4'])
-  for (let i = -2; i <= 2; i++)
-    mullionsNorthOnly.boxes.push([x, 9.5 + i * 3.2, -26.26, 12, 0.14, 0.18, '#a7b0ad'])
+  // Real north-facing curtain-wall atrium: narrow charcoal mullions and
+  // two glazed bands per storey, full height to the stone sill.
+  const w=10.72,h=15.55,bottom=.48,nx=8,ny=10,dx=w/nx,dy=h/ny
+  mullionsNorthOnly.boxes.push([x,bottom+h/2,-26.09,w+.30,h+.31,.20,'#414946'])
+  for(let row=0;row<ny;row++)for(let j=0;j<nx;j++){
+   const xx=x-w/2+(j+.5)*dx, yy=bottom+(row+.5)*dy
+   const tile=['#637d86','#80979d','#4e6c78','#738b92','#90a1a2'][((j*13+row*7+Math.round(x))%5+5)%5]
+   mullionsNorthOnly.glass.push([xx,yy,-26.24,dx-.068,dy-.068,.075,tile])
+   if((j*11+row*7+Math.abs(x))%17===3&&row>1&&row<9){
+    mullionsNorthOnly.boxes.push([xx,yy+.24,-26.35,dx-.13,.70,.045,'#42565b',0,.22])
+    mullionsNorthOnly.glass.push([xx,yy+.24,-26.39,dx-.25,.58,.045,'#8ba1a5',0,.22])
+   }
+  }
+  for(let j=0;j<=nx;j++)mullionsNorthOnly.boxes.push([x-w/2+j*dx,bottom+h/2,-26.29,.068,h+.13,.11,'#445157'])
+  for(let row=0;row<=ny;row++)mullionsNorthOnly.boxes.push([x,bottom+dy*row,-26.29,w+.10,.067,.105,'#48565b'])
+  // Match the shallow dark clerestory beneath the original overhanging roof.
+  for(let j=-7;j<=7;j++){
+   mullionsNorthOnly.glass.push([x+j*1.27,17.65,-26.15,1.22,1.20,.10,'#4f656d'])
+   mullionsNorthOnly.boxes.push([x+(j+.5)*1.27,17.65,-26.24,.061,1.28,.08,'#3f4d50'])
+  }
+
   mullionsNorthOnly.slab([x, 0, 24.1, 55.8], '#b9af9b', 20.08, 0.17)
   mullionsNorthOnly.slab([x, 0, 22.3, 53.3], '#6e7473', 19.21, 0.22)
 }
@@ -247,6 +264,30 @@ for (let i = -8; i <= 8; i++) {
 }
 entrance.slab([0, 0, 11.8, 4.2], '#394954', 4.16, 0.39)
 for (const s of [-1, 1]) entrance.boxes.push([s * 5.13, 2, 0, 0.51, 4, 2.61, '#d9c9ae'])
+
+// Refine only the front linking facade of Zhishan that the video pans
+// across. Preserve the shell, main entrance and the north block's detailing.
+const zhishanSundialLink=new Kit()
+for(let i=-8;i<=8;i++){
+ const x=i*2.0, col='#d6c7ac'
+ zhishanSundialLink.boxes.push([x,8.1,-.09,.36,16.2,.32,col])
+ for(let f=0;f<4;f++){
+  const y=2.06+3.8*f
+  if(f===0&&Math.abs(i)<2)continue
+  for(const dx of [.47,1.14]){
+   const xx=x+dx
+   zhishanSundialLink.boxes.push([xx,y,-.12,.60,3.07,.20,'#34474e'])
+   zhishanSundialLink.glass.push([xx,y,-.24,.49,2.91,.07,(i+f)%3===0?'#81979b':'#56747f'])
+   zhishanSundialLink.boxes.push([xx,y+.52,-.29,.56,.06,.075,'#3e4b50'])
+  }
+ }
+ if(i<8)zhishanSundialLink.glass.push([x+1,16.82,-.17,1.57,1.66,.11,'#4b616b'])
+}
+for(const y of [3.85,7.66,11.44,15.66])zhishanSundialLink.boxes.push([0,y,-.14,35.5,.13,.17,'#c4baa4'])
+zhishanSundialLink.boxes.push([0,1.84,-.10,7.0,3.53,.13,'#4c5d61'])
+for(const x of [-2.4,-1.2,0,1.2,2.4])zhishanSundialLink.glass.push([x,1.83,-.20,1.10,3.35,.10,'#546e77'])
+zhishanSundialLink.slab([0,-.49,11.7,3.65],'#666967',4.16,.27)
+for(const s of [-1,1])zhishanSundialLink.boxes.push([s*5.13,1.99,-.44,.53,4.0,2.24,'#d9c9ae'])
 
 export function HShapedBuilding({
   position,
@@ -522,7 +563,7 @@ export function HShapedBuilding({
           Outer gable ends (Zhijing north z=-82 & Zhishan south z=82) are stone facades detailed in
           ZhijingNorth.tsx & ZhishanSouth.tsx. */}
       {[-28, 28].map((wx) =>
-        (position[2] > 0 ? [-26.1] : [26.1]).map((wz) => (
+        (position[2] > 0 ? [] : [26.1]).map((wz) => (
           <mesh key={`${wx}_${wz}`} position={[wx, 9.5, wz]}>
             <boxGeometry args={[12, 16, 0.2]} />
             <meshBasicMaterial color={isNight ? '#ffd98a' : '#355470'} />
@@ -535,7 +576,7 @@ export function HShapedBuilding({
       {position[2] > 0 && <ZhishanEast night={isNight} />}
       <SiteKit kit={position[2] > 0 ? mullionsNorthOnly : mullionsSouthOnly} />
       <group position={[0, 0, -21.15 * Math.sign(position[2])]}>
-        <SiteKit kit={entrance} />
+        <SiteKit kit={position[2] > 0 ? zhishanSundialLink : entrance} />
       </group>
       {showLabels && (
         <Html zIndexRange={[12, 1]} position={[0, 24, 0]} center style={{ pointerEvents: 'none' }}>

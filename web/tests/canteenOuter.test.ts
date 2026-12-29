@@ -50,7 +50,7 @@ near(walk(350, -140), CANTEEN_LEVELS.roadY)
 assert.ok(walk(344, -140) - walk(350, -140) >= 0.11, 'west sidewalk curb must rise cleanly above plazaLane')
 assert.ok(walk(355, -140) - walk(350, -140) >= 0.06, 'east sidewalk curb must rise cleanly above plazaLane')
 
-// 4. Verify sweeping SE quarter-circle corner curve (authorized reference image)
+// 4. Verify sweeping SE quarter-circle corner curve (reference image)
 const { cx, cz, r } = SE_PLAZA_CURVE
 // Inside arc -> positive inset, height = 0.24; outside arc -> negative inset, road height
 assert.ok(canteenPlazaSignedInset(cx + r * 0.5, cz + r * 0.5) > 0)

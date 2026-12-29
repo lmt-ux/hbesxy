@@ -1,5 +1,7 @@
+import { NorthPavilionStructure } from './NorthPavilionStructure'
+import { NorthPavilionGarden } from './NorthPavilionGarden'
+import { bambooWind } from './lakeGust'
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import {
   BufferGeometry,
   CanvasTexture,
@@ -7,10 +9,8 @@ import {
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
-  Group,
   InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
   SRGBColorSpace,
@@ -21,7 +21,7 @@ import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { PathLighting } from '../../../engine/components/PathLighting'
 import { Streetscape } from '../../../engine/components/Streetscape'
 import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
-import { bridgeHeight, dormFrontBase, shore, shoreGrade } from '../../../config/axisLevels'
+import { landingY, arcadeY, bridgeHeight, dormFrontBase, shore, shoreGrade } from '../../../config/axisLevels'
 import type { XYZ } from '../../../config/planScale'
 
 function createBambooLeafTexture(): CanvasTexture {
@@ -90,7 +90,7 @@ function BambooGroves({ night }: { night: boolean }) {
 
   const { culms, nodes, leaves } = useMemo(() => {
     const groves: { x: number; z: number; rx: number; rz: number; count: number; baseH: number }[] = [
-      { x: 298.8, z: -45.5, rx: 0.72, rz: 1.45, count: 38, baseH: 4.5 }, // West bank north grove facing timber pavilion (Night Photo 3)
+      { x: 298.8, z: -45.5, rx: 0.73, rz: 1.12, count: 21, baseH: 2.95 }, // West bank north grove facing timber pavilion (Night Photo 3)
       { x: 299.1, z: -21.8, rx: 0.65, rz: 1.25, count: 32, baseH: 4.2 }, // West bank overlooking central island
       { x: 323.2, z: 15.8, rx: 0.68, rz: 1.15, count: 28, baseH: 3.9 }, // South-east bank lawn (reference image)
     ]
@@ -100,14 +100,14 @@ function BambooGroves({ night }: { night: boolean }) {
     const dummy = new Object3D()
 
     for (const [gi, g] of groves.entries()) {
-      const gy = shoreGrade(g.x, g.z) - 0.06
       for (let i = 0; i < g.count; i++) {
         const a = i * 2.399963 + gi * 1.3
         const rad = Math.sqrt((i + 0.5) / g.count)
         const bx = g.x + Math.cos(a) * g.rx * rad
         const bz = g.z + Math.sin(a) * g.rz * rad
-        const h = g.baseH + 1.35 * Math.abs(Math.sin(i * 1.73 + gi))
-        const tilt = 0.04 + 0.11 * rad
+        const gy = shoreGrade(bx, bz) - 0.045
+        const h = g.baseH + 1.35 * Math.abs(Math.sin(i * 1.73 + gi)) - (gi < 2 ? 0.40 * Math.sin(i * 2.7) : 0)
+        const tilt = 0.04 + 0.11 * rad + (gi < 2 ? 0.035 * Math.sin(i * 1.2) : 0)
         const dirX = Math.cos(a)
         const dirZ = Math.sin(a)
 
@@ -129,14 +129,14 @@ function BambooGroves({ night }: { night: boolean }) {
 
         // Delicate lanceolate bamboo leaf sprays ONLY on upper half (y = 52%..100% of height)
         for (let lv = 0; lv < 3; lv++) {
-          const frac = 0.54 + lv * 0.21
+          const frac = 0.54 + lv * 0.21 + (gi < 2 ? 0.045 * Math.sin(i * 7.1 + lv) : 0)
           const ly = frac * h
           const lx = bx + dirX * Math.sin(tilt) * ly
           const lz = bz + dirZ * Math.sin(tilt) * ly
           for (const cross of [0, Math.PI / 2]) {
             dummy.position.set(lx, gy + ly, lz)
             dummy.rotation.set((lv - 1) * 0.24, a + cross + lv * 0.7, (lv % 2 ? 1 : -1) * 0.18)
-            const sc = 0.85 + 0.35 * (1 - lv * 0.2)
+            const sc = 0.85 + 0.35 * (1 - lv * 0.2) + (gi < 2 ? 0.14 * Math.cos(i * 2.53 + lv) : 0)
             dummy.scale.set(sc, sc, 1)
             dummy.updateMatrix()
             lList.push(dummy.matrix.clone())
@@ -187,6 +187,8 @@ function BambooGroves({ night }: { night: boolean }) {
       <instancedMesh ref={leafRef} args={[leafGeo, undefined, leaves.length]} castShadow>
         <meshStandardMaterial
           map={leafTex}
+          onBeforeCompile={bambooWind}
+          customProgramCacheKey={()=>"ruqin-bamboo-gust-v1"}
           alphaTest={0.35}
           side={DoubleSide}
           color={night ? '#c28d62' : '#eef5e4'}
@@ -253,87 +255,6 @@ function createHuatuSignTexture(): CanvasTexture {
 }
 
 /**
- * Subtle animated red silk wishing ribbons swaying gently inside the east-bank
- * wishing tree canopy (Photo 5). Uses a single shared geometry & material to
- * avoid draw-call bloat and eliminate artificial floating green frond strips.
- */
-function BreathingFoliage({ night }: { night: boolean }) {
-  const groupRef = useRef<Group>(null!)
-
-  const ribbons = useMemo(() => {
-    const r: { pos: XYZ; len: number; phase: number }[] = []
-    const [rx, rz] = [328.8, -62.5]
-    const ry = shoreGrade(rx, rz)
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + 0.3
-      const rad = 0.85 + 0.95 * (((i * 3) % 4) / 3)
-      const len = 0.48 + 0.28 * Math.abs(Math.sin(i * 2.1))
-      r.push({
-        pos: [rx + Math.cos(a) * rad, ry + 2.55 + 0.35 * Math.cos(i * 1.7), rz + Math.sin(a) * rad],
-        len,
-        phase: i * 0.85,
-      })
-    }
-    return r
-  }, [])
-
-  const sharedGeo = useMemo(() => new PlaneGeometry(0.044, 1), [])
-  const sharedMat = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: '#d43528',
-        emissive: night ? '#5a120a' : '#000000',
-        side: DoubleSide,
-        roughness: 0.5,
-      }),
-    [night],
-  )
-
-  useEffect(() => {
-    return () => {
-      sharedGeo.dispose()
-    }
-  }, [sharedGeo])
-
-  useEffect(() => {
-    return () => {
-      sharedMat.dispose()
-    }
-  }, [sharedMat])
-
-  useFrame(({ camera, clock }) => {
-    if (!groupRef.current) return
-    // Skip per-ribbon wind sway when camera is far from Zhiyin Bridge
-    const dx = camera.position.x - 372
-    const dz = camera.position.z
-    if (dx * dx + dz * dz > 115 * 115) return
-    const t = clock.elapsedTime
-    const children = groupRef.current.children
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i]
-      const phase = child.userData.phase ?? 0
-      child.rotation.z = Math.sin(t * 0.95 + phase) * 0.085
-      child.rotation.x = Math.cos(t * 0.72 + phase * 1.3) * 0.055
-    }
-  })
-
-  return (
-    <group ref={groupRef}>
-      {ribbons.map((rb, idx) => (
-        <mesh
-          key={`r${idx}`}
-          position={rb.pos}
-          scale={[1, rb.len, 1]}
-          geometry={sharedGeo}
-          material={sharedMat}
-          userData={{ phase: rb.phase }}
-        />
-      ))}
-    </group>
-  )
-}
-
-/**
  * Refined architectural craft for Ruqin Lake & Zhiyin Bridge (湖到桥修正).
  * Replaces boxy placeholders with beveled stone plinths, fluted twin-pier walnut
  * timber pavilions, weeping willows, red-ribbon wishing tree, Huatu storefront,
@@ -345,103 +266,12 @@ function buildCraftLayout() {
   const detail = new Streetscape(k)
   const heads: XYZ[] = []
 
-  // 1. Refined Dark-Walnut Twin-Pier Timber Pavilion near Block 12 (Photos 2 & 3: x=336.4, z=-90.25)
-  {
-    const cx = 336.4,
-      cz = -90.25,
-      baseY = 0.14
-    const walnut = '#472c21'
-    const walnutDark = '#331e16'
-    const stoneShaft = '#bfb6a2'
-    const stoneCap = '#d2cab6'
-    const stoneBase = '#9e9788'
-
-    k.pave([cx, cz, 7.6, 6.6], '#7a7c7a', baseY, 0.18)
-    k.slab([cx, cz, 7.9, 6.9], '#626464', baseY - 0.03, 0.14)
-
-    const sx = 2.65,
-      sz = 2.15
-    for (const dx of [-1, 1]) {
-      for (const dz of [-1, 1]) {
-        const px = cx + dx * sx
-        const pz = cz + dz * sz
-        const plinthY = baseY
-        k.boxes.push([px, plinthY + 0.11, pz, 1.38, 0.22, 1.08, stoneBase])
-        k.boxes.push([px, plinthY + 0.56, pz, 1.24, 0.68, 0.94, stoneShaft])
-        k.boxes.push([px, plinthY + 0.94, pz, 1.36, 0.12, 1.06, stoneCap])
-        for (const sub of [-0.34, 0.34]) {
-          k.boxes.push([px + sub, plinthY + 1.06, pz, 0.44, 0.14, 0.52, walnutDark])
-          k.boxes.push([px + sub, plinthY + 2.38, pz, 0.36, 2.52, 0.44, walnut])
-          for (const fl of [-0.11, 0, 0.11]) {
-            k.boxes.push([px + sub + fl, plinthY + 2.38, pz + dz * 0.23, 0.04, 2.5, 0.03, walnutDark])
-          }
-        }
-      }
-    }
-
-    const friezeY = baseY + 3.24
-    for (const dz of [-1, 1]) {
-      const fz = cz + dz * sz
-      k.boxes.push([cx, friezeY - 0.26, fz, sx * 2 - 1.1, 0.09, 0.26, walnutDark])
-      k.boxes.push([cx, friezeY + 0.26, fz, sx * 2 - 1.1, 0.09, 0.26, walnutDark])
-      for (let u = -sx + 0.72; u <= sx - 0.72; u += 0.16) {
-        k.boxes.push([cx + u, friezeY, fz, 0.045, 0.46, 0.14, walnut])
-      }
-    }
-    for (const dx of [-1, 1]) {
-      const fx = cx + dx * sx
-      k.boxes.push([fx, friezeY - 0.26, cz, 0.26, 0.09, sz * 2 - 0.9, walnutDark])
-      k.boxes.push([fx, friezeY + 0.26, cz, 0.26, 0.09, sz * 2 - 0.9, walnutDark])
-      for (let v = -sz + 0.62; v <= sz - 0.62; v += 0.16) {
-        k.boxes.push([fx, friezeY, cz + v, 0.14, 0.46, 0.045, walnut])
-      }
-    }
-
-    for (let cIdx = 0; cIdx < 4; cIdx++) {
-      const w = 6.95 + cIdx * 0.18
-      const d = 5.95 + cIdx * 0.18
-      k.slab([cx, cz, w, d], cIdx % 2 ? walnut : walnutDark, baseY + 3.68 + cIdx * 0.11, 0.115)
-    }
-
-    const roofY = baseY + 4.14
-    k.slab([cx, cz, 8.95, 7.85], walnutDark, roofY + 0.14, 0.18)
-    k.slab([cx, cz, 8.2, 7.1], '#2b2421', roofY + 0.28, 0.16)
-    k.slab([cx, cz, 7.1, 6.0], '#25201e', roofY + 0.4, 0.14)
-    for (let rx = -3.4; rx <= 3.4; rx += 0.68) {
-      k.boxes.push([cx + rx, roofY - 0.04, cz, 0.07, 0.1, 6.8, walnut])
-    }
-    for (let rz = -2.8; rz <= 2.8; rz += 0.7) {
-      k.boxes.push([cx, roofY - 0.04, cz + rz, 7.8, 0.1, 0.07, walnut])
-    }
-    glow.lit.push([cx, roofY - 0.1, cz - 1.65, 3.6, 0.04, 0.14, '#eaf3ff'])
-    glow.lit.push([cx, roofY - 0.1, cz + 1.65, 3.6, 0.04, 0.14, '#fff2d2'])
-    heads.push([cx, roofY - 0.35, cz])
-
-    for (const dx of [-1, 1]) {
-      const bx = cx + dx * 2.25
-      k.boxes.push([bx, baseY + 0.44, cz, 0.46, 0.06, 1.78, '#2b221e'])
-      k.boxes.push([bx + dx * 0.2, baseY + 0.74, cz, 0.06, 0.56, 1.78, '#2b221e'])
-      for (const lz of [-0.72, 0.72]) {
-        k.boxes.push([bx, baseY + 0.22, cz + lz, 0.46, 0.44, 0.06, '#232629'])
-      }
-      const tx = bx - dx * 0.72
-      k.boxes.push([tx, baseY + 0.74, cz, 0.52, 0.04, 1.25, '#dcdad0'])
-      for (const lz of [-0.54, 0.54]) {
-        k.boxes.push([tx, baseY + 0.37, cz + lz, 0.04, 0.74, 0.04, '#c4c9cc'])
-        k.boxes.push([tx, baseY + 0.04, cz + lz, 0.46, 0.04, 0.04, '#c4c9cc'])
-      }
-    }
-    k.boxes.push([cx - sx - 0.85, baseY + 0.54, cz + sz - 0.15, 0.54, 1.08, 0.96, '#383d44'])
-    k.boxes.push([cx - sx - 0.85, baseY + 1.12, cz + sz - 0.15, 0.58, 0.08, 1.0, '#272b30'])
-  }
-
+  // The red pavilion is now surveyed beside the north stair and the bridge head.
   // 2. Lush Lakeside Weeping Willows (rendered via organic TreeStand, zero bare stick-forks) & Golden Uplights
   const willowPlants: Plant[] = [
-    [327.85, shoreGrade(327.85, -68.5), -68.5, 7.2, 5.2, 11],
     [324.4, shoreGrade(324.4, -45.5), -45.5, 6.8, 4.9, 23],
   ]
   for (const [wx, wz] of [
-    [327.85, -68.5],
     [324.4, -45.5],
   ] as [number, number][]) {
     const wy = shoreGrade(wx, wz)
@@ -460,30 +290,7 @@ function buildCraftLayout() {
     heads.push([gx, gy + 1.4, gz])
   }
 
-  // East-bank Wishing Tree ("祈福红丝带树") with twin warm golden uplights (Photo 5)
-  {
-    const [rx, rz] = [328.8, -62.5]
-    const ry = shoreGrade(rx, rz)
-    k.cylinders.push([rx, ry + 0.68, rz, 0.24, 1.36, 0.24, '#e9e7dc'])
-    detail.stem([rx, ry + 1.32, rz], [rx, ry + 2.4, rz], 0.11, 0.08, '#534334')
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2
-      k.foliage.push([
-        rx + Math.cos(a) * 1.35,
-        ry + 3.35 + 0.45 * Math.sin(i * 2.1),
-        rz + Math.sin(a) * 1.35,
-        1.55,
-        1.35,
-        1.55,
-        i % 2 ? '#5d7c35' : '#4a6b2c',
-      ])
-    }
-    for (const dz of [-0.8, 0.8]) {
-      glow.lit.push([rx + 0.45, ry + 0.14, rz + dz, 0.22, 0.08, 0.22, '#ffdf7e'])
-    }
-    heads.push([rx, ry + 2.9, rz])
-  }
-
+  // The north pavilion garden now includes the actual live wishing tree.
   // The entrance, planting beds and approach share the same stair profile.
   heads.push([341.8, dormFrontBase + 3.76, -57])
 
@@ -629,10 +436,11 @@ function buildCraftLayout() {
     }
     // Soft luminous warm under-arch reflection strip beneath Zhiyin Bridge crown (Photo 20)
     for (let bx = 303; bx <= 317; bx += 2.0) {
-      glow.lit.push([bx, -2.85, -3.22, 1.35, 0.05, 0.08, '#fff0c8'])
-      glow.lit.push([bx, -2.85, 3.22, 1.35, 0.05, 0.08, '#fff0c8'])
+      const underside = bridgeHeight(bx) - 0.32
+      glow.lit.push([bx, underside, -3.22, 1.35, 0.05, 0.08, '#fff0c8'])
+      glow.lit.push([bx, underside, 3.22, 1.35, 0.05, 0.08, '#fff0c8'])
     }
-    heads.push([310, -2.6, -2.5], [310, -2.6, 2.5])
+    heads.push([310, bridgeHeight(310) - 0.15, -2.5], [310, bridgeHeight(310) - 0.15, 2.5])
 
     // Glowing warm-gold circular recessed step lights along Zhiyin Bridge central stairway (Photo 26)
     for (const side of [-1, 1]) {
@@ -657,17 +465,18 @@ function buildCraftLayout() {
     // Warm recessed cheek-wall step sconces & cantilevered lit stone bench strips on Shiguang grand stairs (Photo 25)
     for (let i = 0; i < 8; i++) {
       const sx = 333.8 + i * 1.18
-      const sy = -3.75 + i * 0.72
+      const sy = landingY + (arcadeY - landingY) * (sx - shore.east) / (shore.crest - shore.east) + 0.10
       for (const sz of [-10.05, 10.05]) {
         glow.lit.push([sx, sy, sz, 0.12, 0.1, 0.18, '#ffde8a'])
       }
     }
-    for (const [lx, ly, lz, w] of [
-      [334.6, -3.55, 5.2, 5.8],
-      [338.2, -1.25, -4.5, 4.4],
-      [341.8, 1.55, -3.2, 5.6],
-      [340.2, 0.55, 1.2, 3.4],
-    ] as [number, number, number, number][]) {
+    for (const [lx, lz, w] of [
+      [334.6, 5.2, 5.8],
+      [338.2, -4.5, 4.4],
+      [341.8, -3.2, 5.6],
+      [340.2, 1.2, 3.4],
+    ] as [number, number, number][]) {
+      const ly = landingY + (arcadeY - landingY) * (lx - shore.east) / (shore.crest - shore.east)
       k.boxes.push([lx, ly + 0.16, lz, 0.56, 0.24, w, '#b5b4ad'])
       glow.lit.push([lx - 0.26, ly + 0.02, lz, 0.08, 0.07, w - 0.15, '#ffda78'])
       heads.push([lx - 0.4, ly + 0.35, lz])
@@ -680,7 +489,7 @@ function buildCraftLayout() {
     // (Matches Daytime Photos 1–3 & Night Photo 3).
     const eastDetail = new Detail(false)
     {
-      const ey = shore.level + 0.14 // -4.02 m, flush with westTrail & Zhiyin Bridge
+      const ey = landingY // flush with the promenade and the bridgehead
       // Central flat granite entrance plaza extending from Main Library east wall (x=276) across to westTrail (x=295.4)
       k.pave([285.8, 0, 19.4, 15.6], '#c6c5bd', ey, 0.14)
       // Darker textured cobble-stone rectangular inlay centered directly outside Library East Entrance (Night Photo 3)
@@ -714,7 +523,7 @@ function buildCraftLayout() {
         k.foliage.push([279.6 + i * 1.15, ey + 0.46, 14.8 + (i % 2) * 0.4, 1.15, 0.82, 1.1, i % 2 ? '#315427' : '#3d6630'])
       }
       // Neatly parked electric scooters / campus e-bikes along the north grass-grid & NE Annex apron (Daytime Photos 2 & 3)
-      // Note: eastDetail is rendered inside <group position={[0, shore.level, 0]}> so local y = 0.14 -> world -4.02 m.
+      // eastDetail is parented at the shared shore datum, so use local y here.
       for (let i = 0; i < 12; i++) {
         eastDetail.scooter(292.6, 0.14, -17.5 - i * 1.45, Math.PI / 2, i + 2)
       }
@@ -774,13 +583,14 @@ function buildCraftLayout() {
         const putB = (u: number, yOff: number, v: number, w: number, h: number, d: number, pitch = 0) => {
           k.boxes.push([bx + u * bc + v * bs, vy + yOff, bz - u * bs + v * bc, w, h, d, '#2a2d30', byaw, pitch])
         }
-        putB(0, 0.44, 0, 0.46, 0.055, 1.82)
-        putB(-0.22, 0.78, 0, 0.05, 0.56, 1.82, 0.15)
+        for (const u of [-0.18, -0.09, 0, 0.09, 0.18]) putB(u, 0.44, 0, 0.061, 0.045, 1.82)
+        for (const h of [0.52, 0.97]) putB(-0.2, h, 0, 0.041, 0.04, 1.82)
         for (let s = -0.82; s <= 0.82; s += 0.15) {
           putB(-0.2, 0.78, s, 0.04, 0.52, 0.045, 0.15)
         }
         for (const end of [-0.84, 0.84]) {
-          putB(0, 0.24, end, 0.48, 0.44, 0.05)
+          for (const u of [-0.18, 0.18]) putB(u, 0.21, end, 0.045, 0.42, 0.05)
+          putB(0, 0.416, end, 0.46, 0.048, 0.05)
           putB(0, 0.58, end, 0.44, 0.045, 0.05)
         }
       }
@@ -820,7 +630,7 @@ function buildCraftLayout() {
     [298.8, -46.5],
     [298.6, -56.5],
     [323.5, -52.0],
-    [324.2, -64.0],
+    // Old (324.2,-64) uplight was inside the reconstructed walkway.
     [323.0, -34.0],
     [306.8, -29.0],
   ] as [number, number][]) {
@@ -937,7 +747,8 @@ export function LakeBridgeCraft() {
       <mesh geometry={layout.lowerCurvedWallGeo} castShadow receiveShadow>
         <meshStandardMaterial color="#b9bab4" roughness={0.68} side={DoubleSide} />
       </mesh>
-      <BreathingFoliage night={night} />
+      <NorthPavilionStructure />
+      <NorthPavilionGarden />
       {/* Illuminated "华图教育 HUATU.COM" sign on dormLink west face (Photo 6) */}
       <mesh position={[342.68, dormFrontBase + 3.85, -57.0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[3.6, 0.76]} />

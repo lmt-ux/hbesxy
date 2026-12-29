@@ -1,0 +1,986 @@
+{
+  "format": 1,
+  "source": "vetted runtime assets under web/public; raw capture media are not required",
+  "files": [
+    {
+      "path": "assets/architecture/manifest.json",
+      "bytes": 7986,
+      "sha256": "99b76f52749738032ebdef2ec8e55eca6e36431bd529f8285bd7a7c65bd209e4"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/ao.jpg",
+      "bytes": 7432835,
+      "sha256": "38243046d3c132c2a6b6a577ae895fe6730734ecae88ec611a6975a40688ae2b"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/diffuse.jpg",
+      "bytes": 3963468,
+      "sha256": "60f785eb438c4966c686c059a7da227c084afaeb75401d963c2d95a1290073a1"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/disp.jpg",
+      "bytes": 5189273,
+      "sha256": "57bd7d83ceab9c42c435fc69f18ade3bb22dfb918f15c90a7c3e0ffe602591f5"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/nor_gl.jpg",
+      "bytes": 11045298,
+      "sha256": "d9cd5ad83400615e8497ff98f087615a54b64e0223199e58cf862d283a26347a"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/rough.jpg",
+      "bytes": 9114424,
+      "sha256": "eefa824c8055a72835af193c35fcf2d101acc216031f7d23581ce8ebca34017b"
+    },
+    {
+      "path": "assets/architecture/materials/beige_wall_001/source.json",
+      "bytes": 2029,
+      "sha256": "ab6454ef422e34215b64047d758347094be71d482f733a725083e15c6f21392b"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/model.gltf",
+      "bytes": 39131,
+      "sha256": "d61e52de53483b2ebafbffe72eba737a74d9639bcae5869bf51e4c81bea44a7f"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/modular_airduct_rectangular_01.bin",
+      "bytes": 1795116,
+      "sha256": "9cd2aef6a787922571a9b4830dd3fd57ba5b535db88b9980ecf9a255a59aa2a6"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/source.json",
+      "bytes": 3892,
+      "sha256": "abf03507778f30252e25edeee59f120452c914ec7d19a9a520b6191f014d6c08"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts01_arm_1k.jpg",
+      "bytes": 247732,
+      "sha256": "8225a69b7a5cb20e0e091899955b5765c82cdea781ffd28da51d7a5cc3d12ddd"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts01_diff_1k.jpg",
+      "bytes": 187245,
+      "sha256": "b86936922be53c2a4591bbdd88a0d63fcc7583bb534ce9fc569d5be3fb9306c0"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts01_nor_gl_1k.jpg",
+      "bytes": 63936,
+      "sha256": "e659e0dbe8ec88e33d2578fdb59af3b5aec308957914a6847ce076fe16e8c3c5"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts02_arm_1k.jpg",
+      "bytes": 188686,
+      "sha256": "718ee754ffb882cff87d3470b641b94d6c09ed62a51fe81575149321cf104278"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts02_diff_1k.jpg",
+      "bytes": 158760,
+      "sha256": "e17a732494acf18dc4f1d9518a1297758d1437acad7d98110a4550a537428b17"
+    },
+    {
+      "path": "assets/architecture/models/modular_airduct_rectangular_01/textures/modular_airduct_rectangular_01_parts02_nor_gl_1k.jpg",
+      "bytes": 88121,
+      "sha256": "b41b75e92307d9c37433dd27766eb3328aa09394bf4bf501e6a42da80bbf3010"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/model.gltf",
+      "bytes": 21637,
+      "sha256": "c11d4e5c0c0140aa64ebc5cc6b0df51bbe1a8287340b734d889ed9a4b10c2eb8"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/modular_metal_gutter.bin",
+      "bytes": 469948,
+      "sha256": "f0b31f937f4295182e0b0920c43d1f925d411461aa53a85d125c1c770d2eca05"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/source.json",
+      "bytes": 2812,
+      "sha256": "db67bda65d795d6fc54164a1bcf3fb2a12b93aa2751f730241f64ae0c004a64c"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/textures/modular_metal_gutter_arm_1k.jpg",
+      "bytes": 651054,
+      "sha256": "8501be1fc4f6092caed475fc08a31f69699f44fb28760734fd69ae2df2818277"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/textures/modular_metal_gutter_diff_1k.jpg",
+      "bytes": 532828,
+      "sha256": "458152e55e2256477b62088515e40fa17e5cc7dd050e99f959535943b9ba2b58"
+    },
+    {
+      "path": "assets/architecture/models/modular_metal_gutter/textures/modular_metal_gutter_nor_gl_1k.jpg",
+      "bytes": 538980,
+      "sha256": "83bd6f51d1ed46991f4cfffae0e7f73b683b3f49daf1456831b7f2d47e637c19"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/model.gltf",
+      "bytes": 285592,
+      "sha256": "9d977c369aea40d4b6fd737a40f5b40588be1a47a1cbb3a0156d282fa4227aa4"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/modular_urban_apartments_facade.bin",
+      "bytes": 8168772,
+      "sha256": "f041e71b6bd31864f20dd64d3a82519454a603c300686161e0349ff44f838bf2"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/source.json",
+      "bytes": 5931,
+      "sha256": "fb554034c3c6c29aaa08f606f1b6e692e2d0ab8d8d4dade30ff57457c5d11fb6"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_arm_1k.jpg",
+      "bytes": 790231,
+      "sha256": "16c23388d22461b5fc8f2a879e5549bc1591d99e0da4f0c057fe2a49c458da38"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_diff_1k.jpg",
+      "bytes": 576336,
+      "sha256": "038083f96e63d92e6a30685f1a7f5b5b01a6448118dfecd6ed364d31088db7df"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_nor_gl_1k.jpg",
+      "bytes": 544638,
+      "sha256": "e5bac0355cbacb09d4400398f7e5f159624fb0519d5c007b639da75e59137030"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_arm_1k.jpg",
+      "bytes": 533411,
+      "sha256": "71c2ab6cfe97411f0111e99658b88cd22946abc96a3ed67051e06dab8dde5cb8"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_diff_1k.jpg",
+      "bytes": 519200,
+      "sha256": "aac6cb79d9a3f73ad360077a439e1b81b1e919d6ace658a27225b20858bcad3c"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg",
+      "bytes": 1003277,
+      "sha256": "79cebca9b98dcb62efc5474a2d236c98a34b7260b58a65db24e501acf60de66c"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_arm_1k.jpg",
+      "bytes": 651756,
+      "sha256": "b3fe0aa9389d827afa4a29e15842209a6d8dadb86eca9a0b462c2c9fe4f58987"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg",
+      "bytes": 553769,
+      "sha256": "62510c9e167363da1ff101b03d0c7705c74cb0e20bb02fc7bc0596f9da26ac8c"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_nor_gl_1k.jpg",
+      "bytes": 850037,
+      "sha256": "65cf274a67914590329b67eb6d926377d5aa45fa326afb91caa8781a30c99160"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_arm_1k.jpg",
+      "bytes": 706292,
+      "sha256": "45a49a17b19b7d579237ec343b56ebee79ce1b06cb9d1179af8609d64ee1c27f"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_diff_1k.jpg",
+      "bytes": 499399,
+      "sha256": "10097392fa107eb3723fff229f1f9522dedd2f91e4bdc3eaac884325d42ddf8e"
+    },
+    {
+      "path": "assets/architecture/models/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_nor_gl_1k.jpg",
+      "bytes": 820776,
+      "sha256": "8a87d143725ec32951061b55935ffcef426755b0d11236d93e8b18cf94612498"
+    },
+    {
+      "path": "assets/campus/library-front.webp",
+      "bytes": 17406,
+      "sha256": "d8e8ff96f22767f1b9efb1b4a77dafeecc3ea143340ed11f5c6d8152fadab0fd"
+    },
+    {
+      "path": "assets/campus/motto.png",
+      "bytes": 291502,
+      "sha256": "e7f0d2c65af7cdc969bb2f034b39dea8f10118f06284c704a50b7aad73327648"
+    },
+    {
+      "path": "assets/hdri/sources.json",
+      "bytes": 1671,
+      "sha256": "92913bb81e3deddf6290fadb5b97d3496ec1e6481e81c3d4a89cb2690a814590"
+    },
+    {
+      "path": "assets/hdri/summer_overcast.hdr",
+      "bytes": 4440438,
+      "sha256": "c06fa0591d19a8b601692506062bad04f2b4199754122cd6576a174ff43e6a0e"
+    },
+    {
+      "path": "assets/light/BASIS.md",
+      "bytes": 1494,
+      "sha256": "e9223776af0e36685d7ebf926df1f7e1844565ec29b64a0b4b10e671b0f3c228"
+    },
+    {
+      "path": "assets/light/basis_transcoder.js",
+      "bytes": 57548,
+      "sha256": "9042facffa0b63ec1c897919c5db43f000c3dee03d9698b6b2465bb06446d298"
+    },
+    {
+      "path": "assets/light/basis_transcoder.wasm",
+      "bytes": 527333,
+      "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a"
+    },
+    {
+      "path": "assets/light/cloud.ktx2",
+      "bytes": 1093756,
+      "sha256": "92d74b5a59d5fd6fd1f53f9258187ea952160cad4913e67e00c4e651a42db985"
+    },
+    {
+      "path": "assets/light/cloud.png",
+      "bytes": 1940455,
+      "sha256": "c5ad92f9ea4835b14f86f916b4eaa6343306f7c4f1b387831a10006fc09a3cbc"
+    },
+    {
+      "path": "assets/light/cumulus.ktx2",
+      "bytes": 2866886,
+      "sha256": "223eaa6d6f087c3ef7e4c8e0559bb4e9cfd1ffbcbb294dd2a2ddeb0f5259335e"
+    },
+    {
+      "path": "assets/light/cumulus.png",
+      "bytes": 3809688,
+      "sha256": "e9d8b9e2db0a34ff90a7646cd1a64fffeb7ce32feacf0c72a07b58bdc0e3bcac"
+    },
+    {
+      "path": "assets/light/day.hdr",
+      "bytes": 4015707,
+      "sha256": "8bc3ee6f17d0fc196e200e149a110bb47a9824554ecf0213690cd078838fc291"
+    },
+    {
+      "path": "assets/light/irradiance.ktx2",
+      "bytes": 474686,
+      "sha256": "6e7740a6f8698248c0299843196df9bffa7bec4009f1a3dc7adea9dff6c9d273"
+    },
+    {
+      "path": "assets/light/irradiance.png",
+      "bytes": 975081,
+      "sha256": "af65f27070810cac5db2b0db7a774bea76d51a3ced1a3f1a2a75d015dcae119a"
+    },
+    {
+      "path": "assets/light/jitter.png",
+      "bytes": 16609,
+      "sha256": "20d65a305d64a4e6c358bb837feff3b8efd3eb71356d1cdd20b418276a06691d"
+    },
+    {
+      "path": "assets/light/LICENSE-Apache-2.0.txt",
+      "bytes": 11560,
+      "sha256": "47b2b7375318c574ef44d0def1e28d296e8bac5940d24d2694f5d99e7053b780"
+    },
+    {
+      "path": "assets/light/local.ktx2",
+      "bytes": 160601,
+      "sha256": "1fbf914fe6ef467966970df941d17b22c95058b69ae3cbea1d72ac65ab18eff1"
+    },
+    {
+      "path": "assets/light/local.png",
+      "bytes": 367325,
+      "sha256": "1a36cb2e86234cdfd678c0bfd5f9201f2e7ff8aa19b73af3554d6ef5f65fde67"
+    },
+    {
+      "path": "assets/light/sunset.hdr",
+      "bytes": 3938170,
+      "sha256": "f18a7474bda9bae6bea853d3b026fb77afd38f4d4f608d86f7313c573eea0042"
+    },
+    {
+      "path": "assets/pbr/pebble_ground/diffuse.jpg",
+      "bytes": 384822,
+      "sha256": "80875c0d1c6ee998ec68bfa9884aacbca3778ceb412b4249a890a7427575766e"
+    },
+    {
+      "path": "assets/pbr-1k/asphalt_02/ao.jpg",
+      "bytes": 67656,
+      "sha256": "3a78e1d7b6cef5a3bf5bb5a7660036db38da91cdea53496d7c16cd689745181d"
+    },
+    {
+      "path": "assets/pbr-1k/asphalt_02/diffuse.jpg",
+      "bytes": 320661,
+      "sha256": "1c1ab49fe7f2cca3d0eb5ad1231f28adbf236b9110e30a368a108cb9be82f20e"
+    },
+    {
+      "path": "assets/pbr-1k/asphalt_02/nor_gl.jpg",
+      "bytes": 436591,
+      "sha256": "08a062c7662555aca4ec2824be74bfa7a588df41735e84e1999576e9afef7371"
+    },
+    {
+      "path": "assets/pbr-1k/asphalt_02/rough.jpg",
+      "bytes": 61243,
+      "sha256": "c24bb0c9bdd52a875cf6a78118b5ff847a9d313153a9cb2b40c57fcf1def49dd"
+    },
+    {
+      "path": "assets/pbr-1k/bark_camphor/ao.jpg",
+      "bytes": 46055,
+      "sha256": "cf85f23e0785bd80ec589595a4abe014e86c342a280560fbbc11c25d4a23b760"
+    },
+    {
+      "path": "assets/pbr-1k/bark_camphor/diffuse.jpg",
+      "bytes": 231436,
+      "sha256": "dc7d3eae5c3c90beb918b16b6d69d07a03422e1c6f9e36b342b07d49ab04e23b"
+    },
+    {
+      "path": "assets/pbr-1k/bark_camphor/nor_gl.jpg",
+      "bytes": 530450,
+      "sha256": "7e08284ea7cab85b9340cc840ca06c8ac647811f13857dc5117d93d7e997b06f"
+    },
+    {
+      "path": "assets/pbr-1k/bark_camphor/rough.jpg",
+      "bytes": 13034,
+      "sha256": "4bc562785e35ee5f8f5b81665a31bde19671fecfb6990f7bb0a4db6484ec1b37"
+    },
+    {
+      "path": "assets/pbr-1k/bark_platanus/ao.jpg",
+      "bytes": 46055,
+      "sha256": "cf85f23e0785bd80ec589595a4abe014e86c342a280560fbbc11c25d4a23b760"
+    },
+    {
+      "path": "assets/pbr-1k/bark_platanus/diffuse.jpg",
+      "bytes": 231436,
+      "sha256": "dc7d3eae5c3c90beb918b16b6d69d07a03422e1c6f9e36b342b07d49ab04e23b"
+    },
+    {
+      "path": "assets/pbr-1k/bark_platanus/nor_gl.jpg",
+      "bytes": 530450,
+      "sha256": "7e08284ea7cab85b9340cc840ca06c8ac647811f13857dc5117d93d7e997b06f"
+    },
+    {
+      "path": "assets/pbr-1k/bark_platanus/rough.jpg",
+      "bytes": 13034,
+      "sha256": "4bc562785e35ee5f8f5b81665a31bde19671fecfb6990f7bb0a4db6484ec1b37"
+    },
+    {
+      "path": "assets/pbr-1k/bark_sycamore/ao.jpg",
+      "bytes": 46055,
+      "sha256": "cf85f23e0785bd80ec589595a4abe014e86c342a280560fbbc11c25d4a23b760"
+    },
+    {
+      "path": "assets/pbr-1k/bark_sycamore/diffuse.jpg",
+      "bytes": 231436,
+      "sha256": "dc7d3eae5c3c90beb918b16b6d69d07a03422e1c6f9e36b342b07d49ab04e23b"
+    },
+    {
+      "path": "assets/pbr-1k/bark_sycamore/nor_gl.jpg",
+      "bytes": 530450,
+      "sha256": "7e08284ea7cab85b9340cc840ca06c8ac647811f13857dc5117d93d7e997b06f"
+    },
+    {
+      "path": "assets/pbr-1k/bark_sycamore/rough.jpg",
+      "bytes": 13034,
+      "sha256": "4bc562785e35ee5f8f5b81665a31bde19671fecfb6990f7bb0a4db6484ec1b37"
+    },
+    {
+      "path": "assets/pbr-1k/beige_wall_001/ao.jpg",
+      "bytes": 12636,
+      "sha256": "082d3fcd30af58145e67b4c753d10ff6c699c1676b81fd451ca834162cfd4c42"
+    },
+    {
+      "path": "assets/pbr-1k/beige_wall_001/diffuse.jpg",
+      "bytes": 9054,
+      "sha256": "8d2fcf99b070eee7339934f987e3124d518fecf0a185a307cfe8055b27b7500b"
+    },
+    {
+      "path": "assets/pbr-1k/beige_wall_001/nor_gl.jpg",
+      "bytes": 191625,
+      "sha256": "4a183bba9cfc0428efcdf6450bcbedf5d54c1ff0e791ff17b83dfedfd65eddf2"
+    },
+    {
+      "path": "assets/pbr-1k/beige_wall_001/rough.jpg",
+      "bytes": 18154,
+      "sha256": "dfd5cb1f67bc97041e6364ade063f2a00268624472738830125114e43bb41847"
+    },
+    {
+      "path": "assets/pbr-1k/brown_mud/ao.jpg",
+      "bytes": 65694,
+      "sha256": "52a803946f26cc7390acc0fa0112483a2a1d7daaadf9f1a59e107dcbb4565d1e"
+    },
+    {
+      "path": "assets/pbr-1k/brown_mud/diffuse.jpg",
+      "bytes": 233771,
+      "sha256": "7f645546eee3e876e6458f39750144d2467098a90dc391c668d4b739d7bf64f8"
+    },
+    {
+      "path": "assets/pbr-1k/brown_mud/nor_gl.jpg",
+      "bytes": 542119,
+      "sha256": "e674e02b5dca315fc0f5c2b12ca9eafcf1438d2795d41f021b0d4fc595c96c7e"
+    },
+    {
+      "path": "assets/pbr-1k/brown_mud/rough.jpg",
+      "bytes": 41647,
+      "sha256": "b929681c098f3241657ee0d563949fb6216a24c323f26fdd89146869edea3468"
+    },
+    {
+      "path": "assets/pbr-1k/brown_soil/ao.jpg",
+      "bytes": 65694,
+      "sha256": "52a803946f26cc7390acc0fa0112483a2a1d7daaadf9f1a59e107dcbb4565d1e"
+    },
+    {
+      "path": "assets/pbr-1k/brown_soil/diffuse.jpg",
+      "bytes": 233771,
+      "sha256": "7f645546eee3e876e6458f39750144d2467098a90dc391c668d4b739d7bf64f8"
+    },
+    {
+      "path": "assets/pbr-1k/brown_soil/nor_gl.jpg",
+      "bytes": 542119,
+      "sha256": "e674e02b5dca315fc0f5c2b12ca9eafcf1438d2795d41f021b0d4fc595c96c7e"
+    },
+    {
+      "path": "assets/pbr-1k/brown_soil/rough.jpg",
+      "bytes": 41647,
+      "sha256": "b929681c098f3241657ee0d563949fb6216a24c323f26fdd89146869edea3468"
+    },
+    {
+      "path": "assets/pbr-1k/ceramic_roof_01/ao.jpg",
+      "bytes": 45556,
+      "sha256": "b09fa18d3d8d14c8421888f08723fe0c7c92053f1cb0af47ffc924348577ec8b"
+    },
+    {
+      "path": "assets/pbr-1k/ceramic_roof_01/diffuse.jpg",
+      "bytes": 225151,
+      "sha256": "2daa3bb10749a15eb87aba3e009c3b9cf3c772cfb4e68dfe677de83c1376b520"
+    },
+    {
+      "path": "assets/pbr-1k/ceramic_roof_01/nor_gl.jpg",
+      "bytes": 321765,
+      "sha256": "42434bd83b355d137c7af7ec7ccdafdbcf0b1d17b198797f012f0f43100e35f1"
+    },
+    {
+      "path": "assets/pbr-1k/ceramic_roof_01/rough.jpg",
+      "bytes": 39312,
+      "sha256": "8a4354ae28df3dc6f7778f7771d877a71e3390953b39f1b823f4060356f01c0d"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavement/ao.jpg",
+      "bytes": 46102,
+      "sha256": "ff9cf5d011ad4365a26e27b3afeffd185d116eb700bbafb324c69d3847dd6e10"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavement/diffuse.jpg",
+      "bytes": 222564,
+      "sha256": "839f1ee7e8c28121879247006010aeb65eaf5fe96208ef6bcc5f4a57c88cef72"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavement/nor_gl.jpg",
+      "bytes": 459016,
+      "sha256": "6be0e5dfa32fe0a744d0799f4387e1736cbe1b7a41bf6389d120d631ba0b1346"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavement/rough.jpg",
+      "bytes": 7434,
+      "sha256": "571fe0d85e8eb649299fb1eb2721131cdf440eb04680c6c7e3b23ff4f47be741"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavers/ao.jpg",
+      "bytes": 50526,
+      "sha256": "d1d3a9f0d09e9eed8f140d9f2b6b7327a7354be095f634d15110ab3adae70c36"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavers/diffuse.jpg",
+      "bytes": 206887,
+      "sha256": "c3ad57bd5febf8ac4a2a7f6178b2fe7f1797c8fffcc1176b386a93b7ecef7ca7"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavers/nor_gl.jpg",
+      "bytes": 160817,
+      "sha256": "20bb699fb774ede9d6d92da547b915cdb1602c0f9d9ae587089370cd0f74ea7c"
+    },
+    {
+      "path": "assets/pbr-1k/concrete_pavers/rough.jpg",
+      "bytes": 3244,
+      "sha256": "a49bd841ef8dfd52c39b6070ba7e4104abef3e783e57c88d2a24401b5832c672"
+    },
+    {
+      "path": "assets/pbr-1k/dirty_concrete/ao.jpg",
+      "bytes": 23949,
+      "sha256": "624828d5d2f5cc707e9828f32c6a9fa7e6dda9890b986e5afc8c06230080f8dd"
+    },
+    {
+      "path": "assets/pbr-1k/dirty_concrete/diffuse.jpg",
+      "bytes": 235052,
+      "sha256": "dd339997444bcc6af5eb9afed05de0d0a6c7f74f58f8378c416b6e501bac2039"
+    },
+    {
+      "path": "assets/pbr-1k/dirty_concrete/nor_gl.jpg",
+      "bytes": 445985,
+      "sha256": "be7665195fda603c2164ddd9fb5bfbda7fffc43d1c432f567f376602b82b76c0"
+    },
+    {
+      "path": "assets/pbr-1k/dirty_concrete/rough.jpg",
+      "bytes": 22902,
+      "sha256": "f936acdb60a2d4997407b8caf2e39deb2d43d1fe2e3fbbea8937c277371989a3"
+    },
+    {
+      "path": "assets/pbr-1k/flower_mulch/ao.jpg",
+      "bytes": 54331,
+      "sha256": "90e18d5c62737b3fc48c413020f9ea71cea3c3f7d7569c8f05871593baf88fac"
+    },
+    {
+      "path": "assets/pbr-1k/flower_mulch/diffuse.jpg",
+      "bytes": 400296,
+      "sha256": "ab69d923bc5d10517e0f8b378f7a8f431e1653ff7388196f1c994cdc44eb61a7"
+    },
+    {
+      "path": "assets/pbr-1k/flower_mulch/nor_gl.jpg",
+      "bytes": 579751,
+      "sha256": "352de4546b2a1e6239327055dc0a1c7f2da24aa0fc196afaa22631f1859c199c"
+    },
+    {
+      "path": "assets/pbr-1k/flower_mulch/rough.jpg",
+      "bytes": 37263,
+      "sha256": "645b41d370de4d5887747f3b57af718ee7e3c4b58c646de808987bfb7ca1bb9c"
+    },
+    {
+      "path": "assets/pbr-1k/forest_floor/ao.jpg",
+      "bytes": 54331,
+      "sha256": "90e18d5c62737b3fc48c413020f9ea71cea3c3f7d7569c8f05871593baf88fac"
+    },
+    {
+      "path": "assets/pbr-1k/forest_floor/diffuse.jpg",
+      "bytes": 400296,
+      "sha256": "ab69d923bc5d10517e0f8b378f7a8f431e1653ff7388196f1c994cdc44eb61a7"
+    },
+    {
+      "path": "assets/pbr-1k/forest_floor/nor_gl.jpg",
+      "bytes": 579751,
+      "sha256": "352de4546b2a1e6239327055dc0a1c7f2da24aa0fc196afaa22631f1859c199c"
+    },
+    {
+      "path": "assets/pbr-1k/forest_floor/rough.jpg",
+      "bytes": 37263,
+      "sha256": "645b41d370de4d5887747f3b57af718ee7e3c4b58c646de808987bfb7ca1bb9c"
+    },
+    {
+      "path": "assets/pbr-1k/grass_ground/ao.jpg",
+      "bytes": 86015,
+      "sha256": "ddbe7638d51ca1313ac2148d55c9c067735970e0ed749e2e40fcf84311d01429"
+    },
+    {
+      "path": "assets/pbr-1k/grass_ground/diffuse.jpg",
+      "bytes": 312096,
+      "sha256": "bf54d038af48ebafb61920b490204780f3e3af48c75299edbcd5f9f34c96c041"
+    },
+    {
+      "path": "assets/pbr-1k/grass_ground/nor_gl.jpg",
+      "bytes": 464692,
+      "sha256": "3ad4113ce86c09506fdddaf3d82cdee95cb4f61aca56a7a04fdddef6c1ef51fc"
+    },
+    {
+      "path": "assets/pbr-1k/grass_ground/rough.jpg",
+      "bytes": 64535,
+      "sha256": "1aa14cf4b2d7912f1b2d7bdce3f8ea372b64a4b730dee24d598db2add69433ea"
+    },
+    {
+      "path": "assets/pbr-1k/grass_worn/ao.jpg",
+      "bytes": 77245,
+      "sha256": "33533b0d1bfea4f4cce605de6b5a786d0da486738b8ee02c511d03d91e7834ee"
+    },
+    {
+      "path": "assets/pbr-1k/grass_worn/diffuse.jpg",
+      "bytes": 226635,
+      "sha256": "ae1a076fda290e8e4ad8753239921f8b21ca7737e48c293803cb15c9320276b9"
+    },
+    {
+      "path": "assets/pbr-1k/grass_worn/nor_gl.jpg",
+      "bytes": 613544,
+      "sha256": "62fe0d6e2e8cf36f031ca6cc6131e2276e87711ea3ab726b89b68af5afdc6db8"
+    },
+    {
+      "path": "assets/pbr-1k/grass_worn/rough.jpg",
+      "bytes": 16488,
+      "sha256": "87f180f543257d02b497f959cf77f9dbde16070cb6ce486984ed388abad79c20"
+    },
+    {
+      "path": "assets/pbr-1k/grey_roof_tiles/ao.jpg",
+      "bytes": 35825,
+      "sha256": "4de440a8e4b7e25c4c332681498569867cb702a8ed9b055cfad2bb5a5f233836"
+    },
+    {
+      "path": "assets/pbr-1k/grey_roof_tiles/diffuse.jpg",
+      "bytes": 254809,
+      "sha256": "96c49effb15e500de911e84b53e4c83de1bc180c29ef946c8634f51c98b65abc"
+    },
+    {
+      "path": "assets/pbr-1k/grey_roof_tiles/nor_gl.jpg",
+      "bytes": 221517,
+      "sha256": "c266a2f527a49e539035bdc0eacac2d4cf0c77970a54042fdc37c8b0848b4beb"
+    },
+    {
+      "path": "assets/pbr-1k/grey_roof_tiles/rough.jpg",
+      "bytes": 26969,
+      "sha256": "0d58ecb73228806bf2d5934f4b9f6394153a934f3cf278609e80f8ad26b8c696"
+    },
+    {
+      "path": "assets/pbr-1k/large_square_paving/ao.jpg",
+      "bytes": 37503,
+      "sha256": "8f3c43ed274477a6b16a20979b300da5a1df073dea8cfd75bef15fe3ad33d1c4"
+    },
+    {
+      "path": "assets/pbr-1k/large_square_paving/diffuse.jpg",
+      "bytes": 153046,
+      "sha256": "f3f1176b87ed40995aeeb59ad5dded1cc634992a57c36b2df1fdf0c09e693b02"
+    },
+    {
+      "path": "assets/pbr-1k/large_square_paving/nor_gl.jpg",
+      "bytes": 194939,
+      "sha256": "7242e26cda4bcdab410770b47eaa41672e2f665047f874bd5295ef94739fab9e"
+    },
+    {
+      "path": "assets/pbr-1k/large_square_paving/rough.jpg",
+      "bytes": 16947,
+      "sha256": "963a5730de59c8eb02d3af784e74073f94f505b1e3c3ec3a5d7564555058e17b"
+    },
+    {
+      "path": "assets/pbr-1k/leafy_grass/ao.jpg",
+      "bytes": 79490,
+      "sha256": "2f0720ad0dc5fc62ced66d380c53c99a95505c96048e4a7ad4a5a3b64d77474c"
+    },
+    {
+      "path": "assets/pbr-1k/leafy_grass/diffuse.jpg",
+      "bytes": 343142,
+      "sha256": "54bd0443789e1228ff6b23dca53bb66b61583191b0a83028712afe3562c6c790"
+    },
+    {
+      "path": "assets/pbr-1k/leafy_grass/nor_gl.jpg",
+      "bytes": 626448,
+      "sha256": "a1f24ed9ff812bcf05eb5ed7d87f54845e126f8bf0385bca31a68cb220006703"
+    },
+    {
+      "path": "assets/pbr-1k/leafy_grass/rough.jpg",
+      "bytes": 15532,
+      "sha256": "0a6c25402d1020a85be45a53d58344ebf3795185b9b68b6e97e13c433af32b3f"
+    },
+    {
+      "path": "assets/pbr-1k/metal_plate/ao.jpg",
+      "bytes": 31982,
+      "sha256": "67ddb59af38132d4081dcec204f2e239b7b5663f43e06efb6a617fc8a3e29800"
+    },
+    {
+      "path": "assets/pbr-1k/metal_plate/diffuse.jpg",
+      "bytes": 137851,
+      "sha256": "a2b8b3c3712b896ac88eea67889da5790e59eedbb1985c56244bc3f399f3cce9"
+    },
+    {
+      "path": "assets/pbr-1k/metal_plate/nor_gl.jpg",
+      "bytes": 252718,
+      "sha256": "7250d735ad7d566d335ce62f328c90e8846a2d02838f7125ab7053d7bcde66d0"
+    },
+    {
+      "path": "assets/pbr-1k/metal_plate/rough.jpg",
+      "bytes": 59985,
+      "sha256": "2c84128741c133594fb41fbc2c3aa9e6ef5569bb1e0d7589c1b66d297830ce53"
+    },
+    {
+      "path": "assets/pbr-1k/mossy_cobblestone/ao.jpg",
+      "bytes": 46804,
+      "sha256": "13b0067e79c2f8e83638706a4741d48417941521f6672d6ef045d9728b14023c"
+    },
+    {
+      "path": "assets/pbr-1k/mossy_cobblestone/diffuse.jpg",
+      "bytes": 301518,
+      "sha256": "d8d9b1db5e294f62d7ea50a6023b11dbb273a42a1240bb71f2c76eb7ab241d8c"
+    },
+    {
+      "path": "assets/pbr-1k/mossy_cobblestone/nor_gl.jpg",
+      "bytes": 346956,
+      "sha256": "11f9bd30ecc139136674b74876047ec1a58ccf9e13758632b06beed4c383d270"
+    },
+    {
+      "path": "assets/pbr-1k/mossy_cobblestone/rough.jpg",
+      "bytes": 18960,
+      "sha256": "99252be76f1c7b2fa49a798d105b9ca7d6e1bf5858e0aac093290f7b80a16922"
+    },
+    {
+      "path": "assets/pbr-1k/pebble_ground/ao.jpg",
+      "bytes": 94960,
+      "sha256": "258e22f0cb6a21c944ef26d81ccd59a0fb683131cf999a44e6fa3e69b6a3fc96"
+    },
+    {
+      "path": "assets/pbr-1k/pebble_ground/diffuse.jpg",
+      "bytes": 384822,
+      "sha256": "80875c0d1c6ee998ec68bfa9884aacbca3778ceb412b4249a890a7427575766e"
+    },
+    {
+      "path": "assets/pbr-1k/pebble_ground/nor_gl.jpg",
+      "bytes": 638406,
+      "sha256": "c8ce588b3d540ae65c0e3801aeac133505e26d70f2ffa7815b02fdc801b466c3"
+    },
+    {
+      "path": "assets/pbr-1k/pebble_ground/rough.jpg",
+      "bytes": 17271,
+      "sha256": "bdbbd1a931a8891655cc07c7ff0c42204ac6c3c8e102bfcab504a0e3912251b8"
+    },
+    {
+      "path": "assets/pbr-1k/precast_stone_paving/ao.jpg",
+      "bytes": 37503,
+      "sha256": "8f3c43ed274477a6b16a20979b300da5a1df073dea8cfd75bef15fe3ad33d1c4"
+    },
+    {
+      "path": "assets/pbr-1k/precast_stone_paving/diffuse.jpg",
+      "bytes": 153046,
+      "sha256": "f3f1176b87ed40995aeeb59ad5dded1cc634992a57c36b2df1fdf0c09e693b02"
+    },
+    {
+      "path": "assets/pbr-1k/precast_stone_paving/nor_gl.jpg",
+      "bytes": 194939,
+      "sha256": "7242e26cda4bcdab410770b47eaa41672e2f665047f874bd5295ef94739fab9e"
+    },
+    {
+      "path": "assets/pbr-1k/precast_stone_paving/rough.jpg",
+      "bytes": 16947,
+      "sha256": "963a5730de59c8eb02d3af784e74073f94f505b1e3c3ec3a5d7564555058e17b"
+    },
+    {
+      "path": "assets/pbr-1k/red_brick/ao.jpg",
+      "bytes": 51629,
+      "sha256": "725c9b08ac5ff47a05d7e07d56e9e0b5e0a31b86a9aa3208903ca580f84c50c1"
+    },
+    {
+      "path": "assets/pbr-1k/red_brick/diffuse.jpg",
+      "bytes": 160798,
+      "sha256": "a5f64627ed341e251eceabebeab4228f7c908b61ad79925a05a7b72c537d4a10"
+    },
+    {
+      "path": "assets/pbr-1k/red_brick/nor_gl.jpg",
+      "bytes": 392548,
+      "sha256": "59bf222e24d6747282e71f5b9080fd93be40e3adf2318c01b24991739b97ec4e"
+    },
+    {
+      "path": "assets/pbr-1k/red_brick/rough.jpg",
+      "bytes": 9015,
+      "sha256": "bad50b2d85d015a72ae906926c741c21117f06d500ce51778e5ba81f6c285c32"
+    },
+    {
+      "path": "assets/pbr-1k/red_earth/ao.jpg",
+      "bytes": 65694,
+      "sha256": "52a803946f26cc7390acc0fa0112483a2a1d7daaadf9f1a59e107dcbb4565d1e"
+    },
+    {
+      "path": "assets/pbr-1k/red_earth/diffuse.jpg",
+      "bytes": 233771,
+      "sha256": "7f645546eee3e876e6458f39750144d2467098a90dc391c668d4b739d7bf64f8"
+    },
+    {
+      "path": "assets/pbr-1k/red_earth/nor_gl.jpg",
+      "bytes": 542119,
+      "sha256": "e674e02b5dca315fc0f5c2b12ca9eafcf1438d2795d41f021b0d4fc595c96c7e"
+    },
+    {
+      "path": "assets/pbr-1k/red_earth/rough.jpg",
+      "bytes": 41647,
+      "sha256": "b929681c098f3241657ee0d563949fb6216a24c323f26fdd89146869edea3468"
+    },
+    {
+      "path": "assets/pbr-1k/red_slate_roof/ao.jpg",
+      "bytes": 35825,
+      "sha256": "4de440a8e4b7e25c4c332681498569867cb702a8ed9b055cfad2bb5a5f233836"
+    },
+    {
+      "path": "assets/pbr-1k/red_slate_roof/diffuse.jpg",
+      "bytes": 254809,
+      "sha256": "96c49effb15e500de911e84b53e4c83de1bc180c29ef946c8634f51c98b65abc"
+    },
+    {
+      "path": "assets/pbr-1k/red_slate_roof/nor_gl.jpg",
+      "bytes": 221517,
+      "sha256": "c266a2f527a49e539035bdc0eacac2d4cf0c77970a54042fdc37c8b0848b4beb"
+    },
+    {
+      "path": "assets/pbr-1k/red_slate_roof/rough.jpg",
+      "bytes": 26969,
+      "sha256": "0d58ecb73228806bf2d5934f4b9f6394153a934f3cf278609e80f8ad26b8c696"
+    },
+    {
+      "path": "assets/pbr-1k/rocky_gravel/ao.jpg",
+      "bytes": 94960,
+      "sha256": "258e22f0cb6a21c944ef26d81ccd59a0fb683131cf999a44e6fa3e69b6a3fc96"
+    },
+    {
+      "path": "assets/pbr-1k/rocky_gravel/diffuse.jpg",
+      "bytes": 384822,
+      "sha256": "80875c0d1c6ee998ec68bfa9884aacbca3778ceb412b4249a890a7427575766e"
+    },
+    {
+      "path": "assets/pbr-1k/rocky_gravel/nor_gl.jpg",
+      "bytes": 638406,
+      "sha256": "c8ce588b3d540ae65c0e3801aeac133505e26d70f2ffa7815b02fdc801b466c3"
+    },
+    {
+      "path": "assets/pbr-1k/rocky_gravel/rough.jpg",
+      "bytes": 17271,
+      "sha256": "bdbbd1a931a8891655cc07c7ff0c42204ac6c3c8e102bfcab504a0e3912251b8"
+    },
+    {
+      "path": "assets/pbr-1k/sparse_grass/ao.jpg",
+      "bytes": 77245,
+      "sha256": "33533b0d1bfea4f4cce605de6b5a786d0da486738b8ee02c511d03d91e7834ee"
+    },
+    {
+      "path": "assets/pbr-1k/sparse_grass/diffuse.jpg",
+      "bytes": 226635,
+      "sha256": "ae1a076fda290e8e4ad8753239921f8b21ca7737e48c293803cb15c9320276b9"
+    },
+    {
+      "path": "assets/pbr-1k/sparse_grass/nor_gl.jpg",
+      "bytes": 613544,
+      "sha256": "62fe0d6e2e8cf36f031ca6cc6131e2276e87711ea3ab726b89b68af5afdc6db8"
+    },
+    {
+      "path": "assets/pbr-1k/sparse_grass/rough.jpg",
+      "bytes": 16488,
+      "sha256": "87f180f543257d02b497f959cf77f9dbde16070cb6ce486984ed388abad79c20"
+    },
+    {
+      "path": "assets/pbr-1k/stone_tiles/ao.jpg",
+      "bytes": 40039,
+      "sha256": "952c2d3a7719a54d6a77e6092fcb14d087f94bf64bf22b48aa7c62ff1fa3a9bb"
+    },
+    {
+      "path": "assets/pbr-1k/stone_tiles/diffuse.jpg",
+      "bytes": 388559,
+      "sha256": "0f855cc75edabaa2653d5578b2493a699a5a6ae139d848837865f10b85b15fe5"
+    },
+    {
+      "path": "assets/pbr-1k/stone_tiles/nor_gl.jpg",
+      "bytes": 442032,
+      "sha256": "c353941dc5c32db6c498a6abb8445c3fc1189314248b408d858d8b7dfb38744c"
+    },
+    {
+      "path": "assets/pbr-1k/stone_tiles/rough.jpg",
+      "bytes": 22339,
+      "sha256": "594936519dc3a2fff167233cdd2ca6222155de64126ce9d89e3a24119d68a667"
+    },
+    {
+      "path": "assets/summer/avenue.glb",
+      "bytes": 3161564,
+      "sha256": "a5d8f61c7280dbf172defea349e5c707c411290381c13306239e5bfcf6f3af15"
+    },
+    {
+      "path": "assets/summer/avenue.webp",
+      "bytes": 87098,
+      "sha256": "571c675c35573c1e00d26d5754704652110cf1e5d7d68c5b95dc41179944f1cc"
+    },
+    {
+      "path": "assets/summer/ez-tree-LICENSE.txt",
+      "bytes": 1094,
+      "sha256": "dfcc723b09e99427663fb35ad5a86a39667255d3d6ea35a1efe0d8235d24cb40"
+    },
+    {
+      "path": "assets/summer/garden.glb",
+      "bytes": 3269500,
+      "sha256": "0eb001d94bfe0f635a9705f472288188f540ee987a381227b192f54eefbff912"
+    },
+    {
+      "path": "assets/summer/garden.webp",
+      "bytes": 66142,
+      "sha256": "b3ddd53966e30f198f34b4fdd1d81a17c2ead2c2fd359525dc6ee6d320288039"
+    },
+    {
+      "path": "assets/summer/lakeside.glb",
+      "bytes": 3161564,
+      "sha256": "0519f875e7a160430a4ef6aca77bea2e94cf4512b0d6350d6035ec9c8230c849"
+    },
+    {
+      "path": "assets/summer/lakeside.webp",
+      "bytes": 79544,
+      "sha256": "e3fd0586e344bd704fc433fe6f2f932ffcf6de10cea72ad783cda59296ce475a"
+    },
+    {
+      "path": "assets/summer/models/celandine_01.glb",
+      "bytes": 78412,
+      "sha256": "bcf538e2942b35fc33703c8775feb27d5de9fcd84e5a79ad7b79a76180518648"
+    },
+    {
+      "path": "assets/summer/models/dandelion_01.glb",
+      "bytes": 731124,
+      "sha256": "756d229a23848688ee32f3f8b9bae3b8e0af1df64500c0aa070390242e080882"
+    },
+    {
+      "path": "assets/summer/models/fern_02.glb",
+      "bytes": 136432,
+      "sha256": "96af6708a467085e613f3f3c6e685c78986568b47179563aefba8721d7f584ca"
+    },
+    {
+      "path": "assets/summer/models/fir_low.glb",
+      "bytes": 355600,
+      "sha256": "17f12b82bb68b67b09a353109aa0039ea22d46c27c0799a32c88212bfd3a880e"
+    },
+    {
+      "path": "assets/summer/models/flower_gazania.glb",
+      "bytes": 374340,
+      "sha256": "5c76c6777bede4ef2e64efef153e12d56d4d217cb47bc4a51436280eab70fddf"
+    },
+    {
+      "path": "assets/summer/models/flower_ursinia.glb",
+      "bytes": 356556,
+      "sha256": "831973ef3a090d9f2faf98a0c78814675029b3e44f3d2d34c3ed2db56b464027"
+    },
+    {
+      "path": "assets/summer/models/grass_medium_02.glb",
+      "bytes": 80812,
+      "sha256": "56abb5cfd32d347b07127af6e97f179dafe7c8bd639326adea9cfd5acc9b5910"
+    },
+    {
+      "path": "assets/summer/models/nettle_plant.glb",
+      "bytes": 455056,
+      "sha256": "100344ec16640311c9978df32d7d2a932cda76249553eebf0ee02c1bff673c88"
+    },
+    {
+      "path": "assets/summer/models/pine_low.glb",
+      "bytes": 336880,
+      "sha256": "364ebfd5765b9963af760a448ad5983926cf8f115c7de77eb9a34a371da39553"
+    },
+    {
+      "path": "assets/summer/models/rock_shore.glb",
+      "bytes": 128424,
+      "sha256": "1f3d12c31b844b6483067f66977a5c5852066bab15e36275e53e3d2d90768680"
+    },
+    {
+      "path": "assets/summer/models/shrub_03.glb",
+      "bytes": 184592,
+      "sha256": "6670a9664ef9e82eaebbe3e68e2f6c7a77d649a2505fb130d5b58093fd0d77b3"
+    },
+    {
+      "path": "assets/summer/models/shrub_04.glb",
+      "bytes": 399696,
+      "sha256": "f81d741acd865069e99a2cf44de2740b52a9a0e37a60852ad1758a4902f826ab"
+    },
+    {
+      "path": "assets/summer/models/sources.json",
+      "bytes": 4001,
+      "sha256": "2ea0eed3b75576410d3f57cadf3c0c982d5668dc7c5d468e3fb0dabd605ccffe"
+    },
+    {
+      "path": "assets/summer/periwinkle_plant.glb",
+      "bytes": 2917324,
+      "sha256": "7a6037ee842b2dd0c100c2d0cc925fe91ddac64b02d51bca916d2df15a15b8e4"
+    },
+    {
+      "path": "assets/summer/plant-lod.bin",
+      "bytes": 181950,
+      "sha256": "98b81ab376482a18c3d9b884162dfa9b0daa17a9ae5ed143dcc0f37e0ca8b046"
+    },
+    {
+      "path": "assets/summer/README.md",
+      "bytes": 968,
+      "sha256": "7fc8f4ab6ffd39e0f491bc7cd4d4b3377b18f96a053b7ce4e8136320453684bc"
+    },
+    {
+      "path": "assets/summer/rock_07.glb",
+      "bytes": 2182932,
+      "sha256": "a52cc4ceecbc3d14bd57d54d0d1bc8c7532284a0ae3a08d69d77da9b70bb64ab"
+    },
+    {
+      "path": "assets/summer/shrub_02.glb",
+      "bytes": 1962912,
+      "sha256": "3114ea63ed592aed5ed85094caadd8f3fa874e4262ea78a927640fce68ddf1c2"
+    },
+    {
+      "path": "assets/summer/structure-lod.bin",
+      "bytes": 41856,
+      "sha256": "f1d00f28a75f3377c0c921fd1bfb9878917015eb87b3af5068df8550d97e9688"
+    },
+    {
+      "path": "assets/water/waternormals.jpg",
+      "bytes": 77286,
+      "sha256": "9348f7ba4c00f3e50a335eafc8e8d5901c579384ba9fea2e5192756d74d91b26"
+    }
+  ]
+}

@@ -31,6 +31,7 @@ export function CascadedSunLight({
   const { camera, scene, gl } = useThree()
   const tier = useShaderPackStore((s) => s.renderTier)
   const ultra = captureUltra && tier === 'ultra'
+  const softness = useShaderPackStore(s => s.lighting.softness)
   const initialSun = useRef({ sunPos, sunColor, intensity })
   const last = useMemo(
     () => ({
@@ -38,6 +39,7 @@ export function CascadedSunLight({
       fov: -1,
       aspect: -1,
       near: -1,
+      far: -1,
       scanTime: 0,
       farPos: new THREE.Vector3(Infinity, Infinity, Infinity),
       scansDone: 0,
@@ -168,6 +170,11 @@ export function CascadedSunLight({
     })
   }, [tier, gl, last, ultra])
 
+  // PCF filters the existing depth texture. A radius edit needs no new shadow map.
+  useLayoutEffect(() => {
+    csmRef.current?.lights.forEach(light => { light.shadow.radius = softness / 35 })
+  }, [softness, ultra, gl, camera, scene])
+
   useEffect(() => {
     const csm = csmRef.current
     if (!csm) return
@@ -184,7 +191,7 @@ export function CascadedSunLight({
     gl.shadowMap.needsUpdate = true
     last.shadowDirty = true
     last.fov = -1
-  }, [sunPos, sunColor, intensity, last, camera, gl])
+  }, [sunPos[0], sunPos[1], sunPos[2], sunColor, intensity, last, camera, gl, ultra])
 
   useFrame(() => {
     const csm = csmRef.current
@@ -215,10 +222,10 @@ export function CascadedSunLight({
         shadow.bias = aerial ? -0.09 / 1320 : -0.036 / 720
       }
     }
-    const { fov, aspect, near } = camera as THREE.PerspectiveCamera
-    if (last.fov !== fov || last.aspect !== aspect || last.near !== near) {
+    const { fov, aspect, near, far: clipFar } = camera as THREE.PerspectiveCamera
+    if (last.fov !== fov || last.aspect !== aspect || last.near !== near || last.far !== clipFar) {
       csm.updateFrustums()
-      Object.assign(last, { fov, aspect, near })
+      Object.assign(last, { fov, aspect, near, far: clipFar })
       last.shadowDirty = true
     }
 

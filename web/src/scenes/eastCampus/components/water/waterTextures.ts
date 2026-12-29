@@ -7,7 +7,7 @@ import {
   Texture,
   TextureLoader,
 } from 'three'
-import { islet, northTip, section, southTip } from '../../../../config/lakePlan'
+import { islet, islandSignedDistance, northTip, section, southTip } from '../../../../config/lakePlan'
 
 let wavePackCache: DataTexture | null = null
 let shoreFieldCache: DataTexture | null = null
@@ -96,10 +96,9 @@ export function getLakeShoreField(): DataTexture {
     for (let i = 0; i < w; i++) {
       const x = 296 + (32 * (i + 0.5)) / w
       const shoreDist = Math.min(x - left, right - x, z - northTip, southTip - z)
-      const dz = (z - islet.z) / islet.rz
-      const dxIso = (x - islet.x - 0.6 * dz) / islet.rx
-      const isoR = Math.hypot(dxIso, dz)
-      const islandDist = (isoR - 1) * islet.rx
+      const dxIso = (x-islet.x)/islet.rx
+      const isoR = Math.hypot(dxIso,(z-islet.z)/islet.rz)
+      const islandDist = -islandSignedDistance(x,z)
       const minDist = Math.max(0, Math.min(shoreDist, islandDist))
 
       const depth = Math.min(1, minDist / 4.2)

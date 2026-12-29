@@ -1,7 +1,8 @@
-import { northLanding, section, northTip, southTip, decks, deckHalf, deckX } from '../../config/lakePlan'
+import { northLanding, section, northTip, southTip, decks, deckHalfAt, deckX } from '../../config/lakePlan'
 import { terraceDeckCrossings, terraceSeats } from '../../config/southTerrace'
 import { shore } from '../../config/axisLevels'
 import { bounds } from '../../config/sitePlan'
+import { pavilionPierCenters, pavilionBaseSize, pavilionFurniture, pavilionPoint, pavilionTrees, northPavilion } from '../../config/northPavilionPlan'
 
 // Continuous 45-degree zig-zag brick arcade enclosing the courtyard on West, North, and South.
 const westRun = 30 / 7
@@ -69,8 +70,8 @@ for (let z = northTip; z < southTip; z += 0.25) {
   if (mid <= northLanding.end) add(left, Math.min(right, northLanding.inner))
   else if (deck) {
     const x = deckX(deck, mid)
-    add(left, Math.min(right, x - deckHalf + 0.14))
-    add(Math.max(left, x + deckHalf - 0.14), right)
+    add(left, Math.min(right, x - deckHalfAt(deck,mid) + 0.14))
+    add(Math.max(left, x + deckHalfAt(deck,mid) - 0.14), right)
   } else {
     // Only the low slab projects over water. The narrow south neck and the
     // eastern deck must leave the channel between them impassable.
@@ -85,6 +86,10 @@ for (let z = northTip; z < southTip; z += 0.25) {
 }
 export const waterfrontColliders = [
   ...water,
+  ...Object.values(pavilionTrees).flatMap(({x,z})=>bounds([x,z,.25,.25])),
+  ...pavilionPierCenters.flatMap(([x,z])=>bounds([x,z,pavilionBaseSize.width,pavilionBaseSize.depth,northPavilion.yaw])),
+  ...Object.values(pavilionFurniture).flatMap(({u,v,width,depth})=>
+    bounds([...pavilionPoint(u,v),width,depth,northPavilion.yaw])),
   ...terraceSeats.flatMap(({ x, z, yaw }) => bounds([x, z, 1.82, 0.54, yaw])),
   ...bounds([300.68, -30, 0.12, 14.12]),
   ...arcade.flatMap(([x, z, a]) =>

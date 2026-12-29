@@ -113,8 +113,8 @@ export function prepareSurface(
   const lum = PBR_AVERAGE_LUMINANCE[id].toFixed(3)
   const dMix = PBR_DETAIL_MIX[id].toFixed(2)
   const cMix = PBR_CHROMA_MIX[id].toFixed(2)
-  const clampLo = id === 'beige_wall_001' ? '0.84' : lawn ? '0.48' : '0.45'
-  const clampHi = id === 'beige_wall_001' ? '1.16' : lawn ? '1.58' : '1.52'
+  const clampLo = id === 'beige_wall_001' ? '0.79' : lawn ? '0.48' : '0.45'
+  const clampHi = id === 'beige_wall_001' ? '1.21' : lawn ? '1.58' : '1.52'
   const aoMix = surfaceAoMix(id).toFixed(2)
 
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -123,6 +123,14 @@ export function prepareSurface(
  vec3 detail=texture2D(map,vMapUv).rgb;
  mat2 antiRot=mat2(0.819,-0.574,0.574,0.819);
  vec3 macroDetail=texture2D(map,antiRot*vMapUv*0.173+vec2(0.37,0.71)).rgb;
+ ${road ? `
+ // Cross-fade two aggregate orientations over world-space patches.
+ // Preserve fine grains while suppressing regularly spaced deep fissures.
+ vec3 alternate=texture2D(map,antiRot*vMapUv*1.137+vec2(.16,.42)).rgb;
+ float patchMix=smoothstep(.22,.78,roadNoise(vRoadWorld.xz*.28));
+ detail=mix(detail,alternate,.18+.64*patchMix);
+ detail=max(detail,vec3(.045));
+ ` : ''}
  vec3 combined=${PAVING_IDS.has(id) ? 'detail' : 'mix(detail,macroDetail,0.24)'};
  float brightness=dot(combined,vec3(.2126,.7152,.0722))/${lum};
  float shade=mix(1.,clamp(brightness,${clampLo},${clampHi}),${dMix});

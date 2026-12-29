@@ -25,12 +25,13 @@ ${CLOUD_UV}
 ${SKY_RADIANCE_GLSL}
 uniform float uTime;
 uniform float uOpacity;
+uniform float uDiscPower;
 uniform float uLinearOutput;
 varying vec3 vRayDir;
 
 void main() {
   vec3 dir = safeNormalize(vRayDir);
-  vec3 col = skyRadiance(dir, 1.);
+  vec3 col = skyRadiance(dir, uDiscPower);
   if (dir.y > .01 && uOpacity > .001) {
     // Explicit mip avoids the longitude seam from implicit UV derivatives.
     vec3 field = textureLod(uCloudField, cloudUV(cameraPosition,dir,uTime), .22).rgb;
@@ -50,7 +51,9 @@ export function SummerSky({
   timeOfDay: TimeOfDay
   linearOutput?: boolean
 }) {
-  const cloudOpacity = useShaderPackStore((s) => s.cloudOpacity)
+  const cloudOpacity = useShaderPackStore(s => s.lighting.clouds / 100)
+  const preset = useShaderPackStore(s => s.atmosphere)
+  const sunGain = useShaderPackStore(s => s.sunGain)
   const cloud = useLightingAtlas()
 
   const uniforms = useMemo(
@@ -59,13 +62,14 @@ export function SummerSky({
       ...createSkyUniforms(ATMOSPHERE_PRESETS.day, new Vector3()),
       uTime: bakedLight.uCloudTime,
       uOpacity: bakedLight.uCloudOpacity,
+      uDiscPower: new Uniform(1),
       uLinearOutput: new Uniform(linearOutput ? 1 : 0),
     }),
     [cloud],
   )
 
   useEffect(() => {
-    const preset = ATMOSPHERE_PRESETS[timeOfDay]
+    uniforms.uDiscPower.value = sunGain
     uniforms.uHorizon.value.set(...preset.sky.horizon)
     uniforms.uZenith.value.set(...preset.sky.zenith)
     uniforms.uSunGlow.value.set(...preset.sky.glow)
@@ -74,7 +78,7 @@ export function SummerSky({
     uniforms.uLinearOutput.value = linearOutput ? 1 : 0
 
     uniforms.uOpacity.value = cloudOpacity
-  }, [uniforms, timeOfDay, linearOutput, cloudOpacity])
+  }, [uniforms, timeOfDay, linearOutput, cloudOpacity, preset, sunGain])
 
   useFrame(({ clock }) => {
     uniforms.uTime.value = clock.elapsedTime

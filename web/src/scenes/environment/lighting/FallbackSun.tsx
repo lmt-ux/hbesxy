@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from 'react'
 import type { DirectionalLight } from 'three'
 import * as THREE from 'three'
 import type { TimeOfDay } from '../../../domain/scene'
+import { useShaderPackStore } from '../../../engine/shaderPack/shaderPackStore'
 import { useRefreshPulse } from './refreshPulse'
 
 /**
@@ -26,6 +27,7 @@ export function FallbackSun({
   enableLighting: boolean
 }) {
   const [sx, sy, sz] = sunPos
+  const softness = useShaderPackStore(s => s.lighting.softness)
   const light = useRef<DirectionalLight>(null)
   const focus = useMemo(() => {
     const center = new THREE.Object3D()
@@ -52,7 +54,7 @@ export function FallbackSun({
       focus.position.x === x &&
       focus.position.z === z &&
       lens.right === radius &&
-      sun.position.x === x + sx * 2
+      sun.position.x === x + sx * 2 && sun.position.y === sy * 2 && sun.position.z === z + sz * 2 && !sun.shadow.needsUpdate
     )
       return
     focus.position.set(x, 0, z)
@@ -73,8 +75,9 @@ export function FallbackSun({
         key={timeOfDay + String(enableLighting) + String(overcast)}
         position={[348 + sx * 2, sy * 2, sz * 2]}
         target={focus}
-        intensity={overcast ? 1.15 : intensity}
-        color={overcast ? '#f2f5f7' : sunColor}
+        intensity={intensity}
+        shadow-radius={softness / 35}
+        color={overcast && sunColor === '#ffe8c2' ? '#f2f5f7' : sunColor}
         castShadow
         shadow-autoUpdate={enableLighting}
         shadow-needsUpdate

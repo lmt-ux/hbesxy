@@ -1,6 +1,8 @@
 import { local } from './planScale'
 import { arcadeY, plateau } from './axisLevels'
-import { northFenceZ, northWallZ } from './northCurve'
+import { bankY, courtBank, onCourtBank, northFenceZ, northWallZ } from './northCurve'
+import { residenceGrade } from './residenceGrade'
+import { eastDormFenceZ, eastDormTerrainY, eastDormWallBarriers } from './eastDormPlan'
 import type { Footprint, Point } from './sitePlan'
 
 export const lane = local(1.22),
@@ -176,7 +178,8 @@ function curvedNorthFence(x0: number, x1: number, step = 3.15) {
   const segs: [number, number, number, number][] = []
   for (let x = x0; x < x1 - 0.08; x += step) {
     const nx = Math.min(x1, x + step)
-    segs.push([x, northFenceZ(x), nx, northFenceZ(nx)])
+    const at=(p:number)=>p<=556?northFenceZ(p):eastDormFenceZ(p)
+    segs.push([x, at(x), nx, at(nx)])
   }
   return segs
 }
@@ -207,7 +210,8 @@ function fenceRun(points: Point[]) {
 export const fences: [number, number, number, number][] = [
   ...curvedNorthFence(467.2, 523.5),
   ...fenceRun(westCourtEdge),
-  ...curvedNorthFence(534.5, 606),
+  ...curvedNorthFence(534.5, 556),
+  ...curvedNorthFence(556, 606),
   [standBank.court, standBank.fence, standBank.curb, standBank.fence],
   [standBank.curb, standBank.fence, standBank.curb, -51],
   [standBank.curb, -51, 494.8, -51],
@@ -230,10 +234,18 @@ export const fences: [number, number, number, number][] = [
 export const sportsBarriers: Footprint[] = [
   westStand,
   eastHall,
-  ...fences.map(
-    ([x, z, u, v]): Footprint => [(x + u) / 2, (z + v) / 2, Math.abs(x - u) + 0.07, Math.abs(z - v) + 0.07],
-  ),
+  ...fences.flatMap(([x,z,u,v]):Footprint[]=>{
+    // On the grass shoulder a long diagonal AABB can obstruct a large
+    // wedge of the adjoining road, even with a correctly placed wire fence.
+    const n=x>=556&&u<=606.01&&z<-65&&v<-65
+      ? Math.ceil(Math.hypot(u-x,v-z)/.45) : 1
+    return Array.from({length:n},(_,i)=>{
+      const f=(i+.5)/n
+      return [x+(u-x)*f,z+(v-z)*f,Math.abs(u-x)/n+.07,Math.abs(v-z)/n+.07]
+    })
+  }),
   ...tables.map(([x, z]): Footprint => [x, z, local(1.525), local(2.74)]),
+  ...eastDormWallBarriers,
   ...courtBenches,
   ...courts.flatMap(([x, z]) =>
     [-1, 1].map((s): Footprint => [x, z + s * local(15.18), 0.43, 0.46]),
@@ -243,7 +255,7 @@ export const sportsBarriers: Footprint[] = [
   ...volley.map(([x, z]): Footprint => (x === 482 ? [x, z, 0.09, 8.6] : [x, z, 8.6, 0.09])),
 ]
 const ramp = (t: number) => Math.min(1, Math.max(0, t))
-export function sportsGrade(x: number, z: number) {
+function originalSportsGrade(x: number, z: number) {
   if (x <= 454 || x >= 616 || z <= northWallZ(x) - 0.22 || z >= 130) return 0
   // The fine-grained shoulder covers the coarse ground mesh along the diagonal.
   // Keep its long triangles clear of the sidewalk and the foot of the wall.
@@ -284,7 +296,7 @@ export function sportsGrade(x: number, z: number) {
     entry.rise *
     Math.max(north, main, south) *
     ramp((616 - x) / 4) *
-    ramp((z - (northWallZ(x) - 0.27)) / 0.5) *
+    ramp((z - northWallZ(x) + (x>=467.2 && x<courtBank.start ? -.035 : .27)) / .5) *
     ramp((123.6 - z) / 1.6)
   // Grandstand west apron: road & scooter bay stay low, then the lawn climbs smoothly behind the concrete wall.
   const slopeFoot = westSlopeFoot(z),
@@ -320,6 +332,15 @@ export function sportsGrade(x: number, z: number) {
   }
   return h
 }
+export function sportsGrade(x:number,z:number) {
+  // Keep coarse terrain below the recessed soil, including the stair cheek.
+  if(onCourtBank(x)&&z>=courtBank.toe&&z<=courtBank.crest)
+    return bankY(x,z)-.16-residenceGrade(x,z)
+  const original=originalSportsGrade(x,z)
+  if(x<537||x>628||z<-93||z>-65) return original
+  const residence=residenceGrade(x,z)
+  return eastDormTerrainY(x,z,original+residence)-residence
+}
 export function sportsWalk(x: number, z: number) {
   if (z > -70 && z <= standBank.fence && x >= bankWallX(z) && x <= standBank.curb)
     return x >= courtEdgeX(z) ? floor : bankHeight(x, z)
@@ -342,6 +363,6 @@ export function sportsWalk(x: number, z: number) {
       ((floor - arcadeY) * Math.ceil(((x - entry.foot) / (entry.top - entry.foot)) * entry.steps)) /
         entry.steps
     )
-  if (x >= 462 && x <= 612 && z >= northFenceZ(x) && z <= 122 && sportsGrade(x, z) === entry.rise)
+  if (x >= 462 && x <= 612 && z >= (x>=556?eastDormFenceZ(x):northFenceZ(x)) && z <= 122 && sportsGrade(x, z) === entry.rise)
     return floor
 }

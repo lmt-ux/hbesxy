@@ -1,4 +1,4 @@
-import { Box3, InstancedMesh, type Light, type Mesh, Scene, Sphere, Vector3 } from 'three'
+import { Box3, InstancedMesh, type Light, type Mesh, type WebGLRenderTarget, Scene, Sphere, Vector3 } from 'three'
 import { LakeFootprint, LakeScissor } from './reflectionBudget'
 
 // Mirror the live transforms and materials without reparenting or changing
@@ -13,9 +13,11 @@ export function createReflectionScene(ultra = false) {
   const footprint = new LakeFootprint()
   const scissor = new LakeScissor()
   const trimmed = new Map<InstancedMesh, number>()
+  let liveTarget: WebGLRenderTarget | null = null
   mirror.onBeforeRender = (renderer, _, camera) => {
     const target = renderer.getRenderTarget()
     if (!target) return
+    liveTarget = target
     // Water restores the previous target (and its own scissor) after render.
     renderer.state.scissor(scissor.get(camera, lake, target.width, target.height))
     renderer.state.setScissorTest(true)
@@ -108,5 +110,13 @@ export function createReflectionScene(ultra = false) {
     })
     return mirror
   }
-  return Object.assign(select, { restore })
+  return Object.assign(select, {
+    restore,
+    // Water r169 owns its mirror target in a closure. Resize the observed
+    // target only BEFORE the next mirror draw, never while it is bound.
+    resize(width: number) {
+      if (liveTarget && liveTarget.width !== width) liveTarget.setSize(width, Math.round(width * .625))
+    },
+    dispose() { liveTarget?.dispose(); liveTarget = null },
+  })
 }

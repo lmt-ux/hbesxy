@@ -59,7 +59,7 @@ for (const id of [
     assert(declIdx >= 0 && declIdx < mainIdx, 'vRoadWorld must be declared at global scope before main()')
   }
   for (const file of ['diffuse', 'nor_gl', 'rough'])
-    assert(statSync('public/assets/pbr/' + id + '/' + file + '.jpg').size > 1024)
+    assert(statSync('public/assets/pbr-1k/' + id + '/' + file + '.jpg').size > 1024)
 }
 console.log('PASS: ruler, vehicles, gym CSG opening, BVH ray hits, local PBR inputs and shader hooks.')
 const patches = lightPatches(

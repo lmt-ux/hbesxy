@@ -38,7 +38,7 @@ export const PBR_AVERAGE_LUMINANCE: Record<PbrMaterialId, number> = {
 
 export const PBR_DETAIL_MIX: Record<PbrMaterialId, number> = {
   asphalt_02: 0.86,
-  beige_wall_001: 0.26,
+  beige_wall_001: 0.38,
   brown_soil: 0.85,
   ceramic_roof_01: 0.72,
   concrete_pavement: 0.74,
@@ -100,7 +100,7 @@ export const PBR_CHROMA_MIX: Record<PbrMaterialId, number> = {
 
 export const PBR_NORMAL_STRENGTH: Record<PbrMaterialId, number> = {
   asphalt_02: 1.65,
-  beige_wall_001: 0.46,
+  beige_wall_001: 0.55,
   brown_soil: 1.25,
   ceramic_roof_01: 1.28,
   concrete_pavement: 1.12,

@@ -5,15 +5,19 @@ import type { Point } from './sitePlan'
 // the walking boundary, the paths and the map. Values are local plan units.
 const sections = [
   [-75, 310.5, 310.5],
-  [-73.2, 302.0, 319.8],
-  [-68, 300.4, 321.4],
+  // Leave a gravel strip outside the 2.12-unit east path at the north
+  // landing turn; the old outline pinched it to 38 cm at z=-71.2.
+  [-73.2, 302.0, 319.58],
+  [-68, 300.4, 321.18],
   [-65, 300.1, 322.65],
   [-55, 303, 321.7],
   [-47, 302.6, 317.9],
   [-37, 299.3, 322.1],
-  [-25, 299.7, 321],
-  [-16, 303.5, 317.8],
-  [-8, 301.2, 319.4],
+  // Looking north in clip 3, the right forebank noses into the water, then
+  // rolls back in front of the island. Keep the bridge anchors and walks fixed.
+  [-25, 299.7, 321.55],
+  [-16, 304.45, 316.45],
+  [-8, 302.25, 318.7],
   [0, 299.9, 320.8],
   [10, 301, 323.5],
   [18, 303.5, 322.7],
@@ -31,7 +35,7 @@ const knots = sections.map((row) => theta(row[0]))
 export function section(z: number, side: 1 | 2) {
   const u = theta(z)
   const j = sections.findIndex((row) => row[0] >= z)
-  if (j <= 0) return j === 0 ? 312 : 309.5
+  if (j <= 0) return sections[j === 0 ? 0 : sections.length - 1][side]
   const slope = (i: number) => {
     if (!i || i === sections.length - 1) return (side === 1 ? -1 : 1) * (i ? -22 : 23)
     const l = (sections[i][side] - sections[i - 1][side]) / (knots[i] - knots[i - 1])
@@ -50,10 +54,58 @@ export const lake: Point[] = Array.from({ length: 840 }, (_, i) => {
   const z = northTip + (southTip - northTip) * (0.5 - 0.5 * Math.cos((i * Math.PI) / 420))
   return [section(z, i <= 420 ? 2 : 1), z]
 })
-export const islet = { x: 306.8, z: -29, rx: 2.85, rz: 6.15 }
-export const island: Point[] = Array.from({ length: 48 }, (_, i) => {
-  const a = (i * Math.PI) / 24
-  return [islet.x + Math.cos(a) * islet.rx + 0.6 * Math.sin(a), islet.z + Math.sin(a) * islet.rz]
+// Reference clips show a gently tapered planted sandbar, rather than an
+// ellipse. One polar shore definition feeds mesh, map and water-depth falloff.
+// Values are plan-unit radii, measured east then clockwise towards south.
+// Wider southern shoulder, shallower eastern indentation and a narrow north toe.
+export const islet = { x: 306.8, z: -29, rx: 3.45, rz: 6.05 }
+const islandRadii = [
+  3.22, 3.78, 4.27, 5.58, 6.05, 4.62, 4.13, 3.75,
+  3.02, 2.92, 3.12, 4.10, 5.5, 4.28, 3.36, 2.85,
+] as const
+const turn = Math.PI * 2
+const wrapAngle = (a: number) => ((a % turn + turn) % turn) / turn
+function islandRadiusAndSlope(angle: number) {
+  const n = islandRadii.length, k = wrapAngle(angle) * n
+  const i = Math.floor(k), t = k - i
+  const r0 = islandRadii[i], r1 = islandRadii[(i+1)%n]
+  const m0 = (r1-islandRadii[(i-1+n)%n])*0.43
+  const m1 = (islandRadii[(i+2)%n]-r0)*0.43
+  const t2=t*t,t3=t2*t
+  const radius = (2*t3-3*t2+1)*r0+(t3-2*t2+t)*m0+(-2*t3+3*t2)*r1+(t3-t2)*m1
+  const derivative = ((6*t2-6*t)*r0+(3*t2-4*t+1)*m0+(-6*t2+6*t)*r1+(3*t2-2*t)*m1)*n/turn
+  return [radius,derivative] as const
+}
+export function islandRadialRadius(angle: number): number {
+  return islandRadiusAndSlope(angle)[0]
+}
+export function islandSignedDistance(x: number, z: number): number {
+  const dx=x-islet.x, dz=z-islet.z, radial=Math.hypot(dx,dz)
+  if (radial < 0.0001) return islandRadii[15]
+  const [r,dr] = islandRadiusAndSlope(Math.atan2(dz,dx))
+  // Signed perpendicular approximation. Precisely zero at the shared edge,
+  // with sufficient distance fidelity for the gravel shelf and damp margin.
+  return (r-radial)*r/Math.hypot(r,dr)
+}
+const islandSmooth = (a: number, b: number, t: number) => {
+  const u = Math.max(0, Math.min(1,(t-a)/(b-a)))
+  return u*u*(3-2*u)
+}
+export function islandSurfaceOffset(x: number, z: number): number {
+  const dist = islandSignedDistance(x,z)
+  if(dist<0) return 0.008 + Math.max(-0.34,dist*0.32)
+  const dx=x-islet.x,dz=z-islet.z
+  // The irregular shoreline shelf eases out into a shallow raised planting
+  // shoulder. Independent broad mounds break the old symmetrical dome.
+  const mound = 0.11*Math.exp(-((dx+0.85)**2/2.2+(dz+0.5)**2/7.0))
+    +0.075*Math.exp(-((dx-0.95)**2/1.6+(dz-2.45)**2/3.2))
+    +0.023*Math.sin(dx*1.51+dz*0.47)*Math.cos(dz*1.36)
+  return 0.008+0.16*islandSmooth(0,0.8,dist)+
+    (0.20+mound)*islandSmooth(0.43,2.15,dist)
+}
+export const island: Point[] = Array.from({ length: 144 }, (_, i) => {
+  const a = (i*turn)/144,r=islandRadialRadius(a)
+  return [islet.x+Math.cos(a)*r,islet.z+Math.sin(a)*r]
 })
 export const westTrail = (z: number) => 296.9 + 0.54 * Math.cos(z * 0.14)
 export function eastTrail(z: number, offset = 0) {
@@ -69,20 +121,27 @@ export function eastTrail(z: number, offset = 0) {
 }
 // Shallow S-bend wooden boardwalk on the north-east canteen arm only (the south-east bank
 // has an open grassy slope leading into the curved circular-basin amphitheater terrace).
-export const decks = [{ from: -66, to: -50, reach: 8.4 }]
+export const decks = [{ from: -66, to: -53, reach: 5.95 }]
 export function deckX(d: (typeof decks)[number], z: number) {
   const t = (z - d.from) / (d.to - d.from)
   return eastTrail(z) - d.reach * Math.sin(t * Math.PI) ** 2 * (1 + 0.18 * Math.sin(t * Math.PI * 2))
 }
 export const deckHalf = 1.04
-// Eight broad seating tiers face the water. Two ordinary walking risers per tier
+// Correct the cross-sections for the tangent of the S-bend: the usable
+// width is measured perpendicular to the actual walking line.
+export function deckHalfAt(d:(typeof decks)[number], z:number) {
+  const a=Math.max(d.from,z-.05), b=Math.min(d.to,z+.05)
+  if(b-a<.001)return deckHalf
+  return deckHalf*Math.hypot(1,(deckX(d,b)-deckX(d,a))/(b-a))
+}
+// Four broad seating tiers face the water. Two ordinary walking risers per tier
 // at the west end, with a second flight down the path beside the pavilion.
 export const northSteps = {
   approach: -95.2,
   flat: -85.5,
   from: -81.6,
   to: -76.0,
-  count: 8,
+  count: 4,
   rise: 0.30,
   aisle: 2.2,
   pathEnd: -65.6,
@@ -101,15 +160,21 @@ export function onDeck(x: number, z: number) {
   return onNorthLanding(x, z) || southTerraceHeight(x, z) !== undefined || onBoardwalk(x, z)
 }
 export function onBoardwalk(x: number, z: number) {
-  return decks.some((d) => z >= d.from && z <= d.to && Math.abs(x - deckX(d, z)) <= deckHalf)
+  return decks.some((d) => z >= d.from && z <= d.to && Math.abs(x - deckX(d, z)) <= deckHalfAt(d,z))
 }
-// 36 steps arranged in 4 flights separated by 3 wide granite rest landings (steps 9, 18, 27),
-// climbing 6.12 m from lakeside landingY (-4.02 m) up to arcadeY (+2.10 m, matching the 12-step NW stair).
-export const lakeSteps = { count: 36, half: 10, riser: 0.17, landingOffset: 0.14 }
+// Endpoints, not a guessed stair count, establish the section. Horizontals use
+// plan units; heights are metres relative to the north promenade pavement.
+// Four short flights fit the surveyed terrace footprint without excavating the basin.
+export const lakeDatum = { shore: -1.32, freeWater: 0.046, arcade: 2.10, pavilionTurf: -0.78 }
+const landingOffset = 0.14
+// Roughly 24 continuous nosings are visible on the unobstructed side flights in clip 4.
+const count = 24
+export const lakeSteps = { count, half: 10, landingOffset,
+  riser: (lakeDatum.arcade - lakeDatum.shore - landingOffset) / count }
 export const lakeStepTreads: { start: number; end: number; step: number }[] = (() => {
   const east = 333.5
   const crest = 343.0
-  const landingSet = new Set([9, 18, 27])
+  const landingSet = new Set([6, 12, 18])
   const landingRun = 0.85
   const normalRun = (crest - east - landingSet.size * landingRun) / (lakeSteps.count - landingSet.size)
   const list: { start: number; end: number; step: number }[] = []
@@ -129,7 +194,7 @@ export const upperPlaza = { rampStart: 484, rampEnd: 493, north: -19.5, south: 1
 export const terraces = [] as const
 
 // Estimated from the lakeside photos. Both entrances rise to one low forecourt.
-export const linkSteps = { from: 331.5, to: 337.75, center: -49.4, half: 2.125, count: 10, rise: 0.16 }
+export const linkSteps = { from: 331.5, to: 337.75, center: -49.4, half: 2.125, count: 8, rise: 0.15 }
 
 // Block 13 access. The longitudinal path meets the bottom apron before the first riser.
 export const gateSteps = {

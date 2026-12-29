@@ -19,12 +19,35 @@ export function densityFor(tier: RenderTier, width: number, height: number, disp
   return Math.min(Math.max(display, p.minDpr), p.maxDpr, Math.sqrt(p.maxPixels / Math.max(1, width * height)))
 }
 
+// The adaptive controller still sheds secondary effects below this floor. Only
+// the main camera is protected: don't stretch a tiny buffer over a laptop panel.
+export function clarityFloor(tier: RenderTier, baseShortSide: number) {
+  const legacy = (tier === 'performance' || tier === 'balanced') && baseShortSide >= 1152 ? .625 : .7
+  if (tier === 'performance') return legacy
+  const lines = tier === 'balanced' ? 900 : tier === 'high' ? 1080 : 1200
+  return Math.max(legacy, Math.min(1, lines / Math.max(baseShortSide, 1)))
+}
+
+// Atlas sizes for the live planar reflection, independent of the main drawing
+// buffer. Keep the full-size photo preset unchanged. No supersampling the scene.
+export function mirrorWidth(tier: RenderTier, pressure: boolean, capture: boolean) {
+  if (capture) return 1280
+  if (pressure) return tier === 'performance' || tier === 'balanced' ? 640 : 768
+  return tier === 'ultra' ? 1280 : tier === 'high' ? 1024 : 768
+}
+
+export function aoSamplesFor(tier: RenderTier, pressure: boolean, capture: boolean) {
+  return capture ? 24 : pressure ? Math.min(profiles[tier].ao, 6) : profiles[tier].ao
+}
+
 const key = 'campus.renderTier.v1'
 export function initialTier(): RenderTier {
   if (captureUltra) return 'ultra'
-  // A shared lake link may opt into the laptop profile for this visit only.
-  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('preset') === 'performance')
-    return 'performance'
+  // Shared interactive links do not change the visitor's saved preference.
+  if (typeof location !== 'undefined') {
+    const visit = new URLSearchParams(location.search).get('preset')
+    if (visit === 'performance' || visit === 'balanced' || visit === 'high') return visit
+  }
   try {
     const tier = localStorage.getItem(key) as RenderTier
     if (tiers.includes(tier)) return tier

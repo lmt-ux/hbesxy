@@ -1,3 +1,4 @@
+import { pavilionWalkCut } from '../../../config/northPavilionPlan'
 import { southJunction, southTurn } from '../../../config/southTerrace'
 import { SouthBank } from './SouthBank'
 import { LakeBridgeCraft } from './LakeBridgeCraft'
@@ -5,6 +6,7 @@ import {
   linkSteps,
   gateSteps,
   gateTreads,
+  decks,
   westTrail,
   eastTrail,
   island,
@@ -50,10 +52,11 @@ for (const s of [-1, 1]) {
     const u = s < 0 ? 293.35 : z < -25 ? 332.6 : eastTrail(z) + 2.45
     const [tx, tz] = s < 0 ? verge(z, 3.55, 1.1) : [u, z]
     const y = shoreGrade(tx, tz)
-    bankTrees.push([tx, y, tz, 7.75 + Math.cos(u + z), 5.45, z])
+    bankTrees.push([tx, y, tz, s < 0 && z === -43 ? 4.65 : 6.20 + 1.09 * Math.cos(u + z), s < 0 && z === -43 ? 3.65 : 4.95 + 0.75 * Math.sin(z * .54), z])
     // The lights stand on the verge, away from the trunks and walking line.
     const [a, b] = s < 0 ? verge(z + 2.4, 1.73, 0.6) : [eastTrail(z + 2.4) + 1.55, z + 2.4],
       h = shoreGrade(a, b)
+    if(s>0 && z===-72)continue // north pavilion garden supplies the correctly placed lamps
     k.boxes.push(
       [a, h + 1.56, b, 0.078, 3.12, 0.078, '#33393a'],
       [a, h + 3.22, b, 0.27, 0.39, 0.27, '#f8e9c9'],
@@ -71,13 +74,13 @@ for (const s of [-1, 1]) {
       ])
   }
 }
-bankTrees.push([299.16, shore.level, 22.65, 6.84, 4.56, 230])
+bankTrees.push([299.16, shoreGrade(299.16,22.65), 22.65, 6.84, 4.56, 230])
 const shoreTrees: Plant[] = [
   [299, -45],
-  [299, -11],
+  [294.15, -11],
   [322, -42],
   [326.8, 37.5],
-].map(([x, z]) => [x, shoreGrade(x, z), z, 6.2, 5.7, z])
+].map(([x, z]) => [x, shoreGrade(x, z), z, x === 299 && z === -45 ? 3.55 : 6.2, x === 299 && z === -45 ? 2.65 : 5.7, z])
 const { bridgeStart: a, bridgeEnd: b, bridgeHalf: half } = shore
 
 function buildZhiyinBridge() {
@@ -228,12 +231,6 @@ k.boxes.push(
 // Water-edge handrail and platform on the western bank, clear of the bridge axis.
 
 k.pave([300.72, -30, 0.16, 14], '#868175', shore.level + 0.26, 0.55)
-for (let i = 0; i <= 7; i++) {
-  const z = -37 + 2 * i
-  k.boxes.push([300.68, shore.level + 0.78, z, 0.104, 1.06, 0.104, '#705444'])
-}
-for (const h of [0.57, 0.91, 1.31])
-  k.boxes.push([300.68, shore.level + h, -30, 0.097, 0.094, 14.12, '#905d3e'])
 k.path(
   [
     [286, 0],
@@ -296,7 +293,7 @@ const eastLink = strip(
 )
 for (const trail of [westTrail, eastTrail]) {
   const gap = trail === westTrail ? 4.5 : 10
-  const northStart = trail === westTrail ? -90.8 : northSteps.eastSouth
+  const northStart = trail === westTrail ? -90.8 : decks[0].to
   for (const [from, to] of [
     [northStart, -gap],
     [gap, trail === eastTrail ? southJunction.bend : southJunction.center - southJunction.half],
@@ -330,16 +327,28 @@ for (const trail of [westTrail, eastTrail]) {
             : trail === westTrail && start === 0.78
               ? clip('difference', band, lookout)
               : [band]
-      paths.push({
-        geometry: surface(plan, (x, z) => shoreGrade(x, z) + 0.114, 0.72),
-        kind: start === -0.78 ? 'gravel' : 'curb',
-      })
+      const geometry = surface(plan, (x, z) => shoreGrade(x, z) + 0.114, 0.72)
+      if (trail === westTrail && from < 0) {
+        const pos = geometry.attributes.position
+        const rgb = new Float32Array(pos.count * 3)
+        for (let j = 0; j < pos.count; j++) {
+          const z = pos.getZ(j)
+          // Match the reference: quiet grey asphalt and a soft low granite edge.
+          const w = THREE.MathUtils.smoothstep(z, -63.5, -58) * (1 - THREE.MathUtils.smoothstep(z, -37, -32))
+          const t = start === -0.78 ? 0.065 : 0.18
+          rgb[j*3] = 1 - w * t * 1.12
+          rgb[j*3+1] = 1 - w * t
+          rgb[j*3+2] = 1 - w * t * 0.88
+        }
+        geometry.setAttribute('color',new THREE.BufferAttribute(rgb,3))
+      }
+      paths.push({ geometry, kind: start === -0.78 ? 'gravel' : 'curb' })
     }
   }
 }
 for (const [x, z, w, d] of [
-  [330.25, (northSteps.pathEnd + gateSteps.center - gateSteps.half) / 2, 2.5,
-    gateSteps.center - gateSteps.half - northSteps.pathEnd],
+  [330.25, (-51.525 + gateSteps.center - gateSteps.half) / 2, 2.5,
+    gateSteps.center - gateSteps.half + 51.525],
   [(southJunction.left + southJunction.right) / 2, southJunction.center,
     southJunction.right - southJunction.left, 2 * southJunction.half],
 ]) {
@@ -394,7 +403,7 @@ for (const [a, b] of [
       [eastEnd + 5.2, b],
     ],
   )
-  paths.push({ geometry: surface([apron], (x, z) => shoreGrade(x, z) + 0.13, 0.65), kind: 'pave' })
+  paths.push({ geometry: surface(clip('difference',apron,pavilionWalkCut), (x, z) => shoreGrade(x, z) + 0.13, 0.65), kind: 'pave' })
 }
 // East upper promenade terrace flanking the east arm of the L-steps (leading up to walnut pavilion & eastTrail)
 {
@@ -408,7 +417,11 @@ for (const [a, b] of [
       [eastEnd + 5.2, eastSouth],
     ],
   )
-  paths.push({ geometry: surface([eastTerrace], (x, z) => shoreGrade(x, z) + 0.13, 0.65), kind: 'pave' })
+  // The lawn beside the original stone return is visible in the satellite
+  // and the pavilion pan: leave the existing L-treads and narrow grass/stone
+  // strip intact, but remove this old broad duplicate tiled rectangle.
+  const grass: [number,number][][]=[[[329.0,-79.35],[333.91,-79.35],[333.91,-71.2],[329.0,-71.2]]]
+  paths.push({ geometry: surface(clip('difference',eastTerrace,pavilionWalkCut,grass), (x, z) => shoreGrade(x, z) + 0.13, 0.65), kind: 'pave' })
 }
 
 // 3) 45°-Mitered L-Shaped Waterfront Granite Steps (North arm + 90° East return arm, ZERO boxy cheek walls!)
@@ -488,12 +501,7 @@ for (let i = 0; i < linkSteps.count; i++) {
   k.slab([x - linkRun / 2 + 0.025, linkSteps.center, 0.05, linkSteps.half * 2], '#dadad3', top + 0.003, 0.025)
 }
 
-// Connect the pavilion terrace to the lower east walk without draping
-// paving over the return treads or pitching it across a steep grass bank.
-const sideRun = (northSteps.pathEnd - eastSouth) / (count * 2)
-for (let i = 0; i < count * 2; i++) {
-  k.pave([330.25, eastSouth + (i + 0.5) * sideRun, 2.5, sideRun], granite, shelf - i * rise / 2, 0.4)
-}
+// NorthPavilionStructure now builds the continuous dry-side sloped path.
 const foot = eastTrail(gateSteps.center, 0.72)
 k.pave([(foot + gateSteps.from) / 2, gateSteps.center, gateSteps.from - foot, gateSteps.half * 2],
   '#707376', northLandingY, 0.28)
@@ -531,6 +539,8 @@ for (const side of [1, 2] as const) {
   for (let i = 0; i < 338; i++) {
     const z = -71 + i * 0.312
     const density = Math.sin(z * 0.46 + side * 5) + 0.58 * Math.cos(z * 0.88)
+    if(side===2 && z>=-66 && z<=-58)continue // open pebble margin at the northern curve
+    if (z > -51 && z < -9 && !(side === 1 && z < -44 && density > 1.32)) continue
     if (density < 0.42 || Math.abs(z) < 6 || (side === 1 && z >= -38 && z <= -22)) continue
     const x = section(z, side) + (side === 1 ? 1 : -1) * (0.32 + 0.26 * density)
     if (onDeck(x, z) || onDeck(x + 0.7, z) || onDeck(x - 0.7, z)) continue
@@ -568,8 +578,16 @@ export function Lakeside() {
       ))}
       <Waterfront />
       <LakeWater shape={contour} />
+      {Array.from({length: 6}, (_, i) => {
+        const z = -36.9 + i * 2.31
+        return <group key={z} position={[300.68, shore.level + 0.26, z]}>
+          <mesh position={[0, 0.18, 0]} castShadow><cylinderGeometry args={[0.074, 0.082, 0.36, 9]} /><meshStandardMaterial color="#735640" /></mesh>
+          <mesh position={[0, 0.31, 1.13]} rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[0.063, 0.075, 2.28, 10]} /><meshStandardMaterial color="#87694e" /></mesh>
+        </group>
+      })}
+      <mesh position={[300.68, shore.level + 0.44, -23.04]} castShadow><cylinderGeometry args={[0.074, 0.082, 0.36, 9]} /><meshStandardMaterial color="#735640" /></mesh>
       <TreeStand plants={shoreTrees} species="Lakeside" />
-      <TreeStand plants={bankTrees} />
+      <TreeStand plants={bankTrees} limewash />
     </>
   )
 }

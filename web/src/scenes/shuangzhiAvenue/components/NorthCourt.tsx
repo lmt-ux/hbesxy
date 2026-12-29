@@ -15,13 +15,9 @@ export function NorthCourt({ night, enableLighting = false }: { night: boolean; 
     const k = new Kit()
     // 15/16/17 dorms & office in Dorm151617Compound; Box Plaza in BoxPlazaCompound; Canteen in CanteenCompound.
 
-    k.path(
-      [
-        [185, 98],
-        [185, 25],
-      ],
-      6,
-    )
+    // This former generic asphalt strip is now the photograph-fitted
+    // concrete ZhishanParkingLane, ending at the rear road rather than
+    // continuing underneath the plowed field.
 
     // Old stray tree row [107,91]..[173,91] removed (now modeled cleanly in ZhishanSouth.tsx)
 

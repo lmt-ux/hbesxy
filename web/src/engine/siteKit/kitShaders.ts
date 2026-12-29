@@ -1,5 +1,5 @@
 import { GLSL_CORE } from '../shaderPack/glslCore'
-import { BAKED_LIGHT } from '../shaderPack/localLighting'
+import { BAKED_LIGHT, REFLECTED_SKY } from '../shaderPack/localLighting'
 import { SKY_RADIANCE_GLSL } from '../../scenes/environment/atmosphere/skyModel'
 import * as THREE from 'three'
 
@@ -171,6 +171,7 @@ export const boxFrag = /* glsl */ `
   ${GLSL_CORE}
   ${BAKED_LIGHT}
   ${SKY_RADIANCE_GLSL}
+  ${REFLECTED_SKY}
   uniform sampler2D uGrain;
   varying vec3 vWorldP;
   varying vec3 vWorldN;
@@ -275,7 +276,7 @@ export const boxFrag = /* glsl */ `
       csm_FragNormal = safeNormalize(csm_FragNormal + mat3(viewMatrix)*wave*winMask);
       vec3 winR = reflect(-viewDir, winN);
       float winFres = 0.055 + 0.945 * safePow(1.0 - clamp(abs(dot(viewDir, winN)), 0.0, 1.0), 4.5);
-      vec3 winSky = skyRadiance(vec3(winR.x, max(winR.y, 0.015), winR.z), 0.0);
+      vec3 winSky = reflectedSky(vWorldP, winR, 1.6);
       vec4 winProbe = localRadiance(vWorldP, winR, 1.5);
       vec3 winEnv = mix(winSky * 0.72, winProbe.rgb, clamp(winProbe.a * 0.82, 0.0, 1.0));
       // Subtle sunlit glint on glazing catching direct solar reflection
@@ -287,7 +288,10 @@ export const boxFrag = /* glsl */ `
     vec3 bounce = groundIrradiance(vWorldP + wn*.94);
     csm_DiffuseColor.rgb = archCol * mix(vec3(1.), bounce, .38*facadeMask);
     csm_Emissive = archCol * bounce * vec3(.014,.020,.028) * facadeMask * (1.0 - winMask) + winReflect;
-    float baseRough = clamp(0.75 + gFine.g * 0.13 + gMacro.b * 0.08 + seam * stoneMask * 0.20 + eaveDrip * 0.6, 0.52, 0.96);
+    // Weathering follows the exposed lip, away from recessed joints.
+    float wear = bevel * edgeFade * (1. - seam) * (0.5 + gFine.r);
+    csm_DiffuseColor.rgb *= 1. + .065 * wear * stoneMask;
+    float baseRough = clamp(0.75 + gFine.g * 0.13 + gMacro.b * 0.08 + seam * stoneMask * 0.20 + eaveDrip * 0.6 - .09 * wear * stoneMask, 0.52, 0.96);
     csm_Roughness = mix(baseRough, 0.042 + 0.024 * gMacro.r, winMask);
     csm_Metalness = mix(0.02, 0.06, winMask);
   }
@@ -322,6 +326,7 @@ export const glassFrag = /* glsl */ `
   ${GLSL_CORE}
   ${BAKED_LIGHT}
   ${SKY_RADIANCE_GLSL}
+  ${REFLECTED_SKY}
   uniform sampler2D uGrain;
   varying vec3 vWorldP;
   varying vec3 vWorldN;
@@ -382,7 +387,7 @@ export const glassFrag = /* glsl */ `
     vec3 glassN = safeNormalize(wn + glassPerturbW);
     vec3 reflDir = reflect(-viewDir, glassN);
     vec4 probe = localRadiance(vWorldP, reflDir, 1.45);
-    vec3 skyEnv = skyRadiance(vec3(reflDir.x, max(reflDir.y, 0.015), reflDir.z), 0.0);
+    vec3 skyEnv = reflectedSky(vWorldP, reflDir, 1.25);
     // Crisp architectural curtain-wall Fresnel reflecting live sky + surrounding campus probe
     float fresnel = 0.055 + 0.945 * safePow(1.0 - clamp(abs(dot(viewDir, glassN)), 0.0, 1.0), 4.2);
     vec3 envRefl = mix(skyEnv * 0.78, probe.rgb, clamp(probe.a * 0.85, 0.0, 1.0));

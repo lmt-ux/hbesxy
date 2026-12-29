@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect } from 'react'
 import { PerspectiveCamera } from 'three'
+import { shore } from '../config/axisLevels'
 import { LIGHT_VIEWS } from './camera/cameraViews'
 import { world, type XYZ } from '../config/planScale'
 
@@ -12,12 +13,12 @@ const poses: Record<string, [XYZ, XYZ, number]> = {
   entrance: [[-33, 0.1, 14], [0, 2, 2], 56],
   trees: [[25, 0, 23.4], [54, 1, 19], 56],
   crossing: [[281, 22, -59], [296, -4, -49], 46],
-  shore: [[296.65, -2.3, -32], [317, -2.18, -17], 55],
+  shore: [[296.65, shore.water + 1.82, -32], [317, shore.water + 1.94, -17], 55],
   path: [[286, 8, 51], [300, -4, 43], 47],
-  lake: [[297, -2.34, 23], [311, -2.3, -4], 57],
+  lake: [[...LIGHT_VIEWS.lake[0]], [...LIGHT_VIEWS.lake[1]], 57],
   island: [[298.5, 11, -23.5], [306.8, 4.2, -29], 42],
   lakeAir: [[260, 79, 3], [311, -4, -19], 54],
-  deck: [[319, -2.28, -59], [308, -2, -25], 57],
+  deck: [[319, shore.water + 1.84, -59], [308, shore.water + 2.12, -25], 57],
   gate: [[24, 0.02, 9], [105, 0.3, 0], 53],
   lawn: [[11, 13, 0], [92, 1, 0], 46],
   garden: [[263, 32, -63], [295, -3, -48], 50],

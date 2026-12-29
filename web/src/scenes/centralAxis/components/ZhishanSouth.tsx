@@ -3,14 +3,13 @@ import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three'
 import { Detail, DetailMesh, stone, steel, tile } from '../../../engine/components/CampusDetail'
 import { Kit } from '../../../engine/components/SiteKit'
 import { parkingGrade } from '../../../config/westGrade'
+import { rearLane,zhishanLane } from '../../../config/zhishanParkingPlan'
 
 const wallBeige = '#ded1b8'
 const wallJoint = '#bfb299'
 const darkEave = '#2d333b'
 const voidDark = '#23282e'
-const concrete = '#b7bab7'
 const curb = '#a6a8a4'
-const yellow = '#e8be3a'
 
 // Twisted Corten-steel ribbon sculpture in Zhishan south courtyard (reference image/150146/150148)
 function cortenSculptureGeometry() {
@@ -298,17 +297,12 @@ function buildZhishanSouth(night: boolean) {
     addCourtyardTree(l, tx, 0.12, tz, th, ev)
   }
 
-  // 3) Zhishan south rear concrete road (x=95.2..196, z=86.2..92.2, y=0.12)
-  k.pave([145.6, 89.2, 100.8, 6.0], concrete, 0.12, 0.16)
-  // Transverse brushed-concrete expansion joints
-  for (let x = 98; x <= 194; x += 4.5) k.slab([x, 89.2, 0.04, 6.0], '#919490', 0.126, 0.02)
-  // Raised granite curbs north & south
-  k.slab([145.6, 86.05, 100.8, 0.3], curb, 0.23, 0.22)
-  k.slab([145.6, 92.35, 100.8, 0.3], curb, 0.23, 0.22)
-
-  // Continuous yellow non-motorized scooter stall striping along north side (z=86.3..88.3)
-  k.slab([143, 88.3, 82, 0.11], yellow, 0.132, 0.02)
-  for (let x = 102; x <= 184; x += 1.35) k.slab([x, 87.3, 0.085, 2.0], yellow, 0.132, 0.02)
+  // Rear concrete and original yellow parking bays now share the new east
+  // lane surface. Remove the old overlaid road and its north curb across
+  // the opening only; keep the precise steps and field-side kerb.
+  for(const [a,b] of [[rearLane.west,zhishanLane.west-.15],[zhishanLane.east+.15,rearLane.east]])
+    k.slab([(a+b)/2,86.05,b-a,.3],curb,.23,.22)
+  k.slab([145.6,92.35,100.8,.3],curb,.23,.22)
 
   // Rectangular cast-iron drain grates along north curb
   for (let x = 108; x <= 180; x += 18) {
@@ -316,9 +310,8 @@ function buildZhishanSouth(night: boolean) {
     for (let j = -2; j <= 2; j++) k.slab([x + j * 0.1, 86.45, 0.03, 0.36], '#1f2326', 0.141, 0.02)
   }
 
-  // Clustered electric scooters along north lane (reference image/150115/150125)
-  const scooterXs = [118.2, 119.5, 121.0, 122.4, 123.7, 125.1, 126.5, 129.2, 130.6, 132.0, 133.4, 136.1, 137.5, 139.0, 140.4, 141.9]
-  scooterXs.forEach((sx, idx) => l.scooter(sx, 0.125, 87.32, Math.PI * 0.08, idx * 3 + 2))
+  // The real rear parking row is now drawn once by the instanced east-lane
+  // scooter layout, leaving the concrete turn and field-facing side clear.
 
   // Plowed red-brown earth field south of rear road (x=96..188, z=92.5..108.5)
   k.slab([142, 100.5, 92, 16.0], '#8b512c', 0.07, 0.16)

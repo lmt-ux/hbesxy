@@ -170,7 +170,7 @@ export function canteenOuterWalk(x: number, z: number): number | undefined {
 }
 
 /**
- * 10 inspection cameras calibrated 1-to-1 to local authorized reference images
+ * 10 inspection cameras calibrated 1-to-1 to local references
  * Access via ?canteenPhoto=1..10 (filename order).
  */
 export const canteenOuterPhotos: { name: string; eye: XYZ; target: XYZ; fov: number }[] = [

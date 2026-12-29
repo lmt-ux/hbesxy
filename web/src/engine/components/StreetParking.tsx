@@ -25,17 +25,17 @@ function RoundBatch({ items, wheel = false }: { items: RoundPart[]; wheel?: bool
   const ref = useRef<InstancedMesh>(null!)
   const bounds = useRef(new Box3())
   useEffect(() => {
-    return registerCameraLod((cameraPos) => {
+    return registerCameraLod((cameraPos, _alt, detail) => {
       const mesh = ref.current
       if (!mesh?.boundingBox) return
       const d = bounds.current
         .copy(mesh.boundingBox)
         .applyMatrix4(mesh.matrixWorld)
         .distanceToPoint(cameraPos)
-      mesh.visible = d < 175
+      mesh.visible = d < 175 * detail
       if (!mesh.visible) return
       mesh.castShadow = d < 72
-      mesh.geometry = wheel ? (d < 44 ? wheelFine : wheelFar) : d < 44 ? roundFine : roundFar
+      mesh.geometry = wheel ? (d < 44 * detail ? wheelFine : wheelFar) : d < 44 * detail ? roundFine : roundFar
     })
   }, [wheel])
   useLayoutEffect(() => {

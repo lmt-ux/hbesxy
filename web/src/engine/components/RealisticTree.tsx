@@ -49,7 +49,9 @@ function shadeSilhouette(
       float edge=length((leafUV-vec2(.48,.69))*vec2(1.8,2.3));
       float light=.4+.34*leafUV.y+.13*sin(leafUV.y*13.+leafUV.x*8.)+.14*edge;
       float detail=sin(leafUV.x*31.+sin(leafUV.y*45.))*sin(leafUV.y*27.+leafUV.x*7.);
-      diffuseColor.rgb*=vec3(.62,.88,.55)*(light+.16*detail);
+      // Avoid invented high-frequency stipple on subpixel distant crowns.
+      float detailWeight=1.-smoothstep(.55,2.2,max(fwidth(leafUV.x)*31.,fwidth(leafUV.y)*45.));
+      diffuseColor.rgb*=vec3(.62,.88,.55)*(light+.16*detail*detailWeight);
    `,
       )
       .replace(
@@ -167,7 +169,7 @@ function template(root: T.Group, mid: boolean) {
     for (let j = i; j < i + 4; j++) {
       v.fromBufferAttribute(pos, j)
       v.sub(c)
-        .multiplyScalar(mid ? 1.63 : 0.98)
+        .multiplyScalar(mid ? 1.78 : 0.98) // 1/5 * 1.78² ≈ 2/3 * .98²: retain projected leaf area
         .add(c)
       pos.setXYZ(j, v.x, v.y, v.z)
       // Mix a twig-scale normal with the overall crown. Keep the lower
@@ -220,6 +222,9 @@ function styleBark(source: T.MeshStandardMaterial, limewash: boolean) {
         `#include <map_fragment>
       // Organic root-collar ground contact darkening + subtle damp moss near soil
       float rootWave = 0.08 * sin(barkLocalPos.x * 29.0 + barkLocalPos.z * 23.0);
+      float ridge = dot(barkLocalPos.xz,vec2(167.,211.)) + 2.6*sin(barkLocalPos.y*4.+rootWave);
+      float barkFade = 1.-smoothstep(.55,2.6,fwidth(ridge));
+      diffuseColor.rgb *= 1.+.085*barkFade*sin(ridge);
       float rootAO = 0.46 + 0.54 * smoothstep(0.0, 0.92 + rootWave, barkLocalPos.y);
       float mossMask = (1.0 - smoothstep(0.08, 0.72 + rootWave, barkLocalPos.y)) * 0.32;
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.84, 0.62), mossMask) * rootAO;

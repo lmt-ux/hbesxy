@@ -14,6 +14,7 @@ for (const name of [
   'southWalk.test',
   'lakeGrade.test',
   'residenceGrade.test',
+  'chongdeCorridor.test',
   'campus.test',
   'integration.test',
   'courtyard.test',

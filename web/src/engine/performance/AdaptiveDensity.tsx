@@ -1,4 +1,4 @@
-import { densityFor } from './quality'
+import { clarityFloor, densityFor } from './quality'
 import { useUiStore } from '../../store/uiStore'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
@@ -97,6 +97,7 @@ export function AdaptiveDensity({ adaptive = true }: { adaptive?: boolean }) {
   const setDpr = useThree((s) => s.setDpr)
   const size = useThree((s) => s.size)
   const tier = useShaderPackStore((s) => s.renderTier)
+  const dynamic = useShaderPackStore(s => s.dynamicResolution) && adaptive
   const state = useMemo(() => {
     // Don't turn an already-small panel into a sub-720p render.
     const canReduce = (tier === 'performance' || tier === 'balanced') &&
@@ -104,13 +105,20 @@ export function AdaptiveDensity({ adaptive = true }: { adaptive?: boolean }) {
     // Spend spare time on detail in the visual profiles. Keep the fast
     // profile's tighter target and leave fixed-resolution captures alone.
     return new DensityWindow(canReduce ? .625 : .7, tier === 'performance' ? 40 : 30)
-  }, [tier, size.width, size.height])
+  }, [tier, size.width, size.height, dynamic])
   useFrame(({ size, viewport, gl }, dt) => {
     if (!useShaderPackStore.getState().prewarmReady || document.hidden) return
-    if (adaptive && !useUiStore.getState().menuOpen) state.sample(dt * 1000)
-    const target = densityFor(tier, size.width, size.height, window.devicePixelRatio) * state.scale
+    if (dynamic && !useUiStore.getState().menuOpen) state.sample(dt * 1000)
+    const base = densityFor(tier, size.width, size.height, window.devicePixelRatio)
+    const mainScale = Math.max(state.scale, clarityFloor(tier, base * Math.min(size.width, size.height)))
+    const pack = useShaderPackStore.getState()
+    // Hysteresis: settle the mirror and AO first, recover full quality only
+    // after sustained spare time. This changes state only on a transition.
+    const pressure = dynamic && (state.scale <= .8 || (pack.qualityPressure && state.scale < 1))
+    if (pressure !== pack.qualityPressure) useShaderPackStore.setState({ qualityPressure: pressure })
+    const target = base * mainScale
     if (Math.abs(viewport.dpr - target) > 0.005) {
-      gl.domElement.dataset.renderScale = String(state.scale)
+      gl.domElement.dataset.renderScale = String(mainScale)
       setDpr(target)
     }
   }, -1)

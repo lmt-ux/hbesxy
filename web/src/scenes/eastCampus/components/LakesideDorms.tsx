@@ -3,6 +3,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from 'three
 import { dorms, dormLink } from '../../../config/sitePlan'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { CourtyardCars, scooterHoods } from './CourtyardVehicles'
+import { DormEntryConcrete, dormCourtConcrete } from './DormEntryParking'
 import type { Vehicle } from '../../../engine/components/ParkedCar'
 import { Parking, StreetParking } from '../../../engine/components/StreetParking'
 import { Streetscape } from '../../../engine/components/Streetscape'
@@ -174,12 +175,12 @@ const cars: Vehicle[] = []
 const trees: Plant[] = []
 const details = new Streetscape(court)
 court.pave([355.3, -57, 4.6, 19.92], '#b9b09e', 0.132, 0.14)
-court.roads.push([387.7, 0.061, -57.28, 60.6, 0.122, 5.44, '#99958c'])
+// The through lane joins the identical brushed-concrete apron at x=417.6.
 court.pave([387.7, -62.37, 60.6, 4.74], '#656965', 0.119, 0.122)
 court.pave([387.7, -52.88, 60.6, 3.36], '#96928a', 0.119, 0.122)
 for (const z of [-64.78, -51.15]) court.slab([387.7, z, 60.6, 0.17], '#beb6a6', 0.182, 0.2)
 for (const z of [-59.98, -54.58]) court.slab([387.7, z, 60.6, 0.1], '#625d53', 0.129, 0.046)
-for (let i = 0; i <= 11; i++) court.slab([357.7 + i * 5.35, -57.28, 0.019, 5.32], '#636362', 0.132, 0.018)
+for (let i = 0; i <= 11; i++) court.slab([357.7 + i * 5.35, -57.28, 0.009, 5.32], '#a5a9a2', 0.126, 0.012)
 for (const x of [361.2, 369, 377.3, 385.5, 394.6, 403, 411.45, 419, 427.48]) {
   for (const s of [-1, 1]) {
     const z = s < 0 ? -65.57 : -49.44
@@ -301,6 +302,7 @@ export function LakesideDorms() {
     <group name="lakeside-dorms-12-13">
       <SiteKit kit={facade} />
       <SiteKit kit={court} />
+      <mesh geometry={dormCourtConcrete} receiveShadow><DormEntryConcrete /></mesh>
       <TreeStand plants={trees} limewash />
       <StreetParking layout={bikes} />
       <CourtyardCars cars={cars} />

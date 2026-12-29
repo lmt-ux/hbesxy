@@ -193,11 +193,12 @@ export function KitBatch({ items, kind, reflection }: { items: Part[]; kind: Bat
 
   useEffect(() => {
     if (!ordered && shadowCutoff === undefined) return
-    return registerCameraLod((cameraPos) => {
+    return registerCameraLod((cameraPos, _alt, detail) => {
       const mesh = ref.current
       if (!mesh?.boundingBox) return
       const box = ordered ? ordered.box : lodBox
-      const distance = box.copy(mesh.boundingBox).applyMatrix4(mesh.matrixWorld).distanceToPoint(cameraPos)
+      const physicalDistance = box.copy(mesh.boundingBox).applyMatrix4(mesh.matrixWorld).distanceToPoint(cameraPos)
+      const distance = physicalDistance / detail
       if (kind === 'cylinder' || kind === 'disk') {
         const far = kind === 'cylinder' ? distantCylinder : distantDisk
         mesh.geometry = distance > (mesh.geometry === far ? 92 : 104) ? far : geometry
@@ -222,7 +223,7 @@ export function KitBatch({ items, kind, reflection }: { items: Part[]; kind: Bat
       }
 
       if (shadowCutoff !== undefined && castsShadowBase) {
-        mesh.castShadow = distance < shadowCutoff
+        mesh.castShadow = physicalDistance < shadowCutoff
       }
     })
   }, [ordered, shadowCutoff, castsShadowBase, lodBox, kind, geometry])

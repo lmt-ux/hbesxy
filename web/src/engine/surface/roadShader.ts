@@ -1,6 +1,6 @@
 import { type MeshStandardMaterial } from 'three'
 import { GLSL_CORE } from '../shaderPack/glslCore'
-import { CLOUD_UV } from '../shaderPack/localLighting'
+import { REFLECTED_SKY } from '../shaderPack/localLighting'
 import { SKY_RADIANCE_GLSL, sharedSkyUniforms } from '../../scenes/environment/atmosphere/skyModel'
 
 type SurfaceShader = Pick<
@@ -11,23 +11,6 @@ type SurfaceShader = Pick<
 /** Shared reactive uniforms updated by LightingRig & ShaderPackStore. */
 export const mineralDetail = { value: 0.45 }
 export const roadWetnessUniform = { value: 0.58 }
-
-// Project only wet reflections above the horizon. Mip selection is explicit
-// so rough stone doesn't sparkle as the reflected ray crosses a cloud edge.
-const wetSky = /* glsl */ `
-${CLOUD_UV}
-uniform sampler2D uCloudField;
-uniform float uCloudTime;
-uniform float uCloudOpacity;
-vec3 reflectedSky(vec3 point, vec3 ray, float blur) {
-  vec3 sky = skyRadiance(vec3(ray.x, max(ray.y,.015),ray.z),0.);
-  if (ray.y > .045 && uCloudOpacity > .001) {
-    vec3 field = textureLod(uCloudField,cloudUV(point,ray,uCloudTime),blur).rgb;
-    sky = cloudRadiance(sky,field,ray,uSunDir,uCloudOpacity);
-  }
-  return sky;
-}
-`
 
 /**
  * Photorealistic rain-kissed asphalt road surface injection:
@@ -62,7 +45,7 @@ export function injectAsphaltRoadShader(shader: SurfaceShader): void {
       `#include <common>
  ${GLSL_CORE}
  ${SKY_RADIANCE_GLSL}
- ${wetSky}
+ ${REFLECTED_SKY}
  varying vec3 vRoadWorld;
  uniform float uRoadWetness;
  uniform float uMineralDetail;
@@ -201,7 +184,8 @@ export const ASPHALT_ALBEDO_SNIPPET = `
  float crackN = abs(roadNoise(roadP * 1.15 + vec2(roadMid * 1.4, roadMacro * 1.2)+aggregate.y*.067) - 0.5);
  float crackWidth = max(fwidth(crackN),.006);
  float roadCrack = (1.0 - smoothstep(.002,.008+crackWidth,crackN)) * min(.54,.005/crackWidth);
- float bitumenTone = mix(0.96, 1.16, roadMacro) * mix(1.0, 0.90, roadPolish * 0.5);
+ roadCrack *= smoothstep(.32,.73,roadMid*.68+roadFine*.32);
+ float bitumenTone = mix(0.93, 1.14, roadMacro) * mix(1.0, 0.90, roadPolish * 0.5);
  // Filter by projected footprint as well as distance on grazing views.
  vec2 roadDx = dFdx(vRoadWorld.xz), roadDy = dFdy(vRoadWorld.xz);
  float footprint = max(dot(roadDx, roadDx), dot(roadDy, roadDy));
@@ -249,7 +233,7 @@ export function injectPavingSheenShader(shader: SurfaceShader): void {
       `#include <common>
  ${GLSL_CORE}
  ${SKY_RADIANCE_GLSL}
- ${wetSky}
+ ${REFLECTED_SKY}
  varying vec3 vPaveWorld;
  uniform float uRoadWetness;
  uniform float uMineralDetail;

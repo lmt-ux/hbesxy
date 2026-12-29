@@ -5,7 +5,6 @@ import {
   Color,
   CatmullRomCurve3,
   Vector3,
-  CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
   SRGBColorSpace,
@@ -18,6 +17,7 @@ import { PathLighting } from '../../../engine/components/PathLighting'
 import { Streetscape } from '../../../engine/components/Streetscape'
 import { sundialCorner as corner } from '../../../config/sundialCorner'
 import { LibraryVerge } from './LibraryVerge'
+import { ExhibitionBoard, ExhibitionLantern, exhibitionLanternTexture } from './ExhibitionFixtures'
 import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
 import { clipPolygons2D as clip } from '../../../service/planarGeometry'
 import { curveStrip, surface } from '../../../service/landscapeGeometry'
@@ -42,91 +42,6 @@ import {
 } from '../../../config/zhijingOuter'
 import { Parking, StreetParking } from '../../../engine/components/StreetParking'
 
-function createSpiritTotemTexture(title: string): CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 1024
-  const ctx = c.getContext('2d')!
-
-  // Brushed silver-lavender aluminum gradient (Photo 5)
-  const g = ctx.createLinearGradient(0, 0, 512, 0)
-  g.addColorStop(0, '#8d8c98')
-  g.addColorStop(0.35, '#c4c3ce')
-  g.addColorStop(0.75, '#a8a7b4')
-  g.addColorStop(1, '#7e7d8a')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 512, 1024)
-
-  // Subtle horizontal brush sheen
-  ctx.fillStyle = 'rgba(255,255,255,0.06)'
-  for (let y = 0; y < 1024; y += 6) ctx.fillRect(0, y, 512, 2)
-
-  // Header subtitle "中国共产党人精神谱系"
-  ctx.fillStyle = '#383842'
-  ctx.font = 'bold 24px "SimHei", "Microsoft YaHei", sans-serif'
-  ctx.textAlign = 'center'
-  ctx.fillText('中国共产党人精神谱系', 256, 86)
-
-  // Large vertical silver-embossed title (e.g. "脱贫攻坚精神")
-  ctx.fillStyle = '#edeae0'
-  ctx.strokeStyle = '#5c5852'
-  ctx.lineWidth = 3
-  ctx.font = 'bold 54px "SimHei", "Microsoft YaHei", sans-serif'
-  const chars = Array.from(title)
-  const col1 = chars.slice(0, 4)
-  const col2 = chars.slice(4)
-  col1.forEach((ch, idx) => {
-    ctx.strokeText(ch, 210, 175 + idx * 66)
-    ctx.fillText(ch, 210, 175 + idx * 66)
-  })
-  col2.forEach((ch, idx) => {
-    ctx.strokeText(ch, 290, 175 + idx * 66)
-    ctx.fillText(ch, 290, 175 + idx * 66)
-  })
-
-  // Archival B&W photo plate in middle
-  ctx.fillStyle = '#e8e8ea'
-  ctx.fillRect(110, 480, 292, 170)
-  ctx.fillStyle = '#4e5256'
-  ctx.fillRect(120, 490, 272, 150)
-  ctx.fillStyle = '#9aa0a6'
-  ctx.beginPath()
-  ctx.moveTo(120, 620)
-  ctx.lineTo(205, 530)
-  ctx.lineTo(290, 585)
-  ctx.lineTo(392, 520)
-  ctx.lineTo(392, 640)
-  ctx.lineTo(120, 640)
-  ctx.closePath()
-  ctx.fill()
-
-  // Audio guide QR badge + descriptive text lines
-  ctx.strokeStyle = '#3c3d46'
-  ctx.lineWidth = 4
-  ctx.strokeRect(130, 700, 64, 64)
-  ctx.fillStyle = '#3c3d46'
-  ctx.fillRect(142, 712, 18, 18)
-  ctx.fillRect(166, 736, 16, 16)
-  for (let r = 0; r < 5; r++) {
-    ctx.fillRect(216, 706 + r * 14, 170 - (r % 2) * 28, 6)
-  }
-
-  // Lower rows of circular decorative perforations (Photo 5)
-  ctx.fillStyle = '#25262c'
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 11; col++) {
-      ctx.beginPath()
-      ctx.arc(54 + col * 40, 845 + row * 34, 6.5, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  }
-
-  const tex = new CanvasTexture(c)
-  tex.colorSpace = SRGBColorSpace
-  tex.anisotropy = 4
-  return tex
-}
-
 function createPartyHistoryTexture(): CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 2048
@@ -134,7 +49,7 @@ function createPartyHistoryTexture(): CanvasTexture {
   const ctx = c.getContext('2d')!
 
   // Left crimson title monolith (approx 11% of width, matches Video 00:19–00:20)
-  const titleW = 228
+  const titleW = 156
   const grad = ctx.createLinearGradient(0, 0, titleW, 512)
   grad.addColorStop(0, '#a32327')
   grad.addColorStop(1, '#7c181c')
@@ -146,18 +61,18 @@ function createPartyHistoryTexture(): CanvasTexture {
   ctx.font = 'bold 34px "SimHei", "Microsoft YaHei", sans-serif'
   ctx.textAlign = 'center'
   Array.from('中国共产党的').forEach((ch, idx) => {
-    ctx.fillText(ch, 78, 95 + idx * 54)
+    ctx.fillText(ch, 48, 80 + idx * 54)
   })
   ctx.fillStyle = '#fae8c8'
   ctx.font = 'bold 52px "KaiTi", "STKaiti", serif'
   Array.from('光辉历程').forEach((ch, idx) => {
-    ctx.fillText(ch, 152, 130 + idx * 84)
+    ctx.fillText(ch, 104, 120 + idx * 84)
   })
 
   // Main timeline brushed silver-grey vertical panels + bold crimson top header beam (Video 00:20–00:24)
   const bodyX = titleW + 6
   const bodyW = 2048 - bodyX - 186
-  const headerH = 64
+  const headerH = 45
   ctx.fillStyle = '#941d22'
   ctx.fillRect(bodyX, 0, bodyW + 186, headerH)
 
@@ -187,43 +102,25 @@ function createPartyHistoryTexture(): CanvasTexture {
   congresses.forEach(([year, title], i) => {
     const x = bodyX + i * colW
     // Subtle alternating brushed stone-grey panels
-    ctx.fillStyle = i % 2 === 0 ? '#c7c8c1' : '#bcbeb7'
+    ctx.fillStyle = i % 2 === 0 ? '#90979a' : '#868d91'
     ctx.fillRect(x, headerH, colW - 2, 512 - headerH)
     // Vertical seam
-    ctx.fillStyle = '#75766f'
+    ctx.fillStyle = '#484f53'
     ctx.fillRect(x + colW - 2, headerH, 2, 512 - headerH)
 
-    // Large outlined watermark year (alternating top/bottom as in Photo 3)
-    ctx.save()
-    ctx.strokeStyle = 'rgba(72, 74, 68, 0.45)'
-    ctx.lineWidth = 2
-    ctx.font = 'bold 34px Arial, sans-serif'
-    ctx.translate(x + colW * 0.68, i % 2 === 0 ? headerH + 62 : 412)
-    ctx.rotate(Math.PI / 2)
-    ctx.strokeText(year, 0, 0)
-    ctx.restore()
-
-    // Small year + vertical title
-    ctx.fillStyle = '#2d2e2b'
-    ctx.font = 'bold 16px Arial, sans-serif'
+    // Vertical captions and a very small archival-thumbnail band, as on the actual gray panels.
+    ctx.fillStyle = '#292f31'
+    ctx.font = 'bold 15px Arial, sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText(year, x + colW * 0.34, headerH + 34)
-    ctx.font = 'bold 18px "SimHei", "Microsoft YaHei", sans-serif'
-    Array.from(title).forEach((ch, ci) => {
-      ctx.fillText(ch, x + colW * 0.34, headerH + 60 + ci * 20)
-    })
-
-    // Archival photo box
-    ctx.fillStyle = '#3c403e'
-    ctx.fillRect(x + 8, headerH + 178, colW - 18, 62)
-    ctx.fillStyle = '#757975'
-    ctx.fillRect(x + 12, headerH + 184, colW - 26, 26)
-
-    // Dense simulated Chinese history paragraphs
-    ctx.fillStyle = '#4a4c47'
-    for (let r = 0; r < 9; r++) {
-      ctx.fillRect(x + 10, headerH + 256 + r * 12, colW - 22, 4)
-    }
+    ctx.fillText(year, x + colW * .5, 100)
+    ctx.font = 'bold 20px "Microsoft YaHei", sans-serif'
+    Array.from(title).forEach((ch, ci) => ctx.fillText(ch, x + colW * .52, 128 + ci * 22))
+    ctx.fillStyle = '#d0cdba'
+    ctx.fillRect(x + 7, 252, colW - 14, 45)
+    ctx.fillStyle = '#5c6160'
+    ctx.fillRect(x + 10, 255, colW - 20, 36)
+    ctx.fillStyle = '#93978b'
+    ctx.fillRect(x + 13, 260, colW - 26, 13)
   })
 
   // Right-end crimson panel + bright vertical red/white LED poster lightbox (Video 00:21–00:24)
@@ -231,11 +128,11 @@ function createPartyHistoryTexture(): CanvasTexture {
   ctx.fillStyle = '#941d22'
   ctx.fillRect(ledX, headerH, 180, 512 - headerH)
   ctx.fillStyle = '#f7f4ee'
-  ctx.fillRect(ledX + 18, headerH + 38, 92, 290)
+  ctx.fillRect(ledX + 14, headerH + 16, 85, 235)
   ctx.fillStyle = '#c42428'
-  ctx.fillRect(ledX + 26, headerH + 54, 76, 150)
+  ctx.fillRect(ledX + 22, headerH + 23, 69, 165)
   ctx.fillStyle = '#2d3138'
-  ctx.fillRect(ledX + 46, headerH + 104, 36, 90)
+  ctx.fillRect(ledX + 44, headerH + 56, 30, 108)
   // White vertical subtitle lines on right crimson margin
   ctx.fillStyle = 'rgba(250,242,230,0.82)'
   for (let r = 0; r < 6; r++) {
@@ -250,6 +147,22 @@ function createPartyHistoryTexture(): CanvasTexture {
 
 // Local rain covers for the bikes at the end of the row. Sweep the fabric
 // over bowed ribs and carry the two thin struts down to the rear rack.
+function annexEntrySign(): CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width=256; c.height=512
+  const ctx=c.getContext('2d')!
+  ctx.fillStyle='#d8cfaf';ctx.fillRect(0,0,256,512)
+  ctx.fillStyle='#4e4e91';ctx.fillRect(0,0,256,75);ctx.fillRect(0,442,256,70)
+  ctx.textAlign='center';ctx.fillStyle='#e6e2d4';ctx.font='bold 21px "Microsoft YaHei", sans-serif'
+  ctx.fillText('校园服务',128,46)
+  ctx.fillStyle='#44433e';ctx.font='bold 25px "Microsoft YaHei", sans-serif'
+  ctx.fillText('学生事务大厅',128,170);ctx.fillText('就业工作站',128,260)
+  ctx.strokeStyle='#eee6d0';ctx.lineWidth=3
+  for(let i=0;i<8;i++){ctx.strokeRect(10+i*31,452,18,32)}
+  const tex=new CanvasTexture(c);tex.colorSpace=SRGBColorSpace;tex.anisotropy=4
+  return tex
+}
+
 function coveredScooter(lot: Parking, detail: Streetscape, x: number, y: number, z: number, seed: number) {
   const heading = Math.PI / 2 + Math.sin(seed * 13.7) * 0.105
   lot.scooter(x, y, z, Math.PI / 2, seed)
@@ -331,36 +244,11 @@ function buildStaticLayout() {
   )
   const plazaGeo = surface(merged, (x, z) => terrainService.getHeight(x, z) + 0.148, 1.1)
 
-  // Narrow mullions wrap the four frosted faces above a pale stone base.
-  for (const { pos: [x, z], yaw } of outerLightColumns) {
-    const y = terrainService.getHeight(x, z) + 0.147
-    const s = Math.sin(yaw), c = Math.cos(yaw)
-    k.slab([x, z, 0.36, 0.36, yaw], '#777976', y + 0.076, 0.09)
-    k.boxes.push([x, y + 0.45, z, 0.27, 0.77, 0.27, '#c8c6b8', yaw])
-    for (const h of [0.82, 3.36])
-      k.slab([x, z, 0.324, 0.324, yaw], '#53534e', y + h + 0.036, 0.07)
-    k.boxes.push([x, y + 2.09, z, 0.268, 2.48, 0.268, '#ece5d3', yaw])
-    for (const u of [-0.136, 0.136]) for (const v of [-0.136, 0.136])
-      k.steel.push([x + c * u + s * v, y + 2.09, z - s * u + c * v,
-        0.024, 2.52, 0.024, '#484a48', yaw])
-    glow.lit.push([x, y + 2.09, z, 0.27, 2.46, 0.27, '#fff6d8', yaw])
-    heads.push([x, y + 2.15, z])
-  }
-
-  // 3. Protruding crimson backplates, Party emblem badge & bases for the curved Spirit Totems (Video 00:15–00:19)
-  for (const {
-    pos: [x, z],
-    yaw,
-  } of outerDisplayTotems) {
-    const y = terrainService.getHeight(x, z) + 0.12
-    const c = Math.cos(yaw),
-      s = Math.sin(yaw)
-    // Concrete flush base
-    k.boxes.push([x, y + 0.04, z, 0.74, 0.08, 0.36, '#4c4e54', yaw])
-    // Protruding vertical crimson fin/backplate slightly offset behind & taller than the curved cylinder
-    k.boxes.push([x - 0.1 * s - 0.12 * c, y + 1.24, z - 0.1 * c + 0.12 * s, 0.68, 2.44, 0.09, '#982226', yaw])
-    // Golden Party emblem accent on upper exposed crimson corner
-    k.boxes.push([x - 0.04 * s - 0.28 * c, y + 2.26, z - 0.04 * c + 0.28 * s, 0.14, 0.14, 0.11, '#d8b45c', yaw])
+  // The exhibit lamps share the slimmer patterned model with the diagonal path.
+  for (const { pos: [x,z], yaw } of outerLightColumns) {
+    const y=terrainService.getHeight(x,z)+.15
+    glow.lit.push([x,y+1.95,z,.19,2.20,.19,'#ffe8af',yaw])
+    heads.push([x,y+2.04,z])
   }
 
   // 3b. Artistic bronze-brown tree-branch steel pergola ("树枝仿生金属廊架", Photos 5 & 7)
@@ -1021,64 +909,46 @@ function buildStaticLayout() {
     }
   }
 
-  // 3c. Library NW Annex west-side walkway, double-tier Photinia/holly hedge,
-  // cantilevered glass entrance canopy with underside LED, AC units, & corner curved bed (Photos 4 & 6)
+  // West annex entrance shown at the beginning of the current reference clip.
+  // The continuous north connector and low clipped hedge are modeled in ExhibitionWalk.
   {
-    const {
-      walkwayCenter: [wx, wz],
-      walkwayWidth,
-      walkwayLength,
-      hedgeX,
-      hedgeZStart,
-      hedgeZEnd,
-      canopyCenter: [cx, cz],
-      cornerBedCenter: [bx, bz],
-      lawnTrees,
-    } = annexWestZone
-    const baseY = terrainService.getHeight(wx, wz) + 0.15
-    // Dark rectangular stone walkway along NW Annex west face with crisp border curbs
-    k.pave([wx, wz, walkwayWidth, walkwayLength], '#6e706d', baseY + 0.012, 0.06)
-    for (const side of [-1, 1]) {
-      k.slab([wx + side * (walkwayWidth / 2 + 0.09), wz, 0.18, walkwayLength], '#4f514f', baseY + 0.032, 0.07)
+    const { canopyCenter: [cx,cz], cornerBedCenter: [bx,bz], lawnTrees }=annexWestZone
+    const baseY=terrainService.getHeight(cx,cz)+.15
+    const top=baseY+.45
+    for(let i=0;i<3;i++){
+      const h=.15*(i+1),x=225.73+.40*i
+      k.pave([x,cz,.41,2.36],'#c4c7c3',baseY+h,h)
+      k.slab([x-.195,cz,.025,2.37],'#a6aaa7',baseY+h-.018,.022)
     }
-    // Double-tier foundation hedge bed along NW Annex west glass facade (leaving doorway gap at cz)
-    for (let z = hedgeZStart; z <= hedgeZEnd; z += 0.72) {
-      if (Math.abs(z - cz) < 1.35) continue
-      const hy = terrainService.getHeight(hedgeX, z) + 0.12
-      // Front lower dark-purple Photinia trim row
-      k.foliage.push([hedgeX - 0.36, hy + 0.38, z, 0.62, 0.56, 0.68, '#4e2c2e'])
-      // Back taller rounded green holly/boxwood shrubs
-      k.foliage.push([
-        hedgeX + 0.28,
-        hy + 0.74,
-        z,
-        0.92,
-        0.95 + 0.14 * Math.sin(z * 1.7),
-        0.88,
-        Math.round(z) % 2 ? '#36582a' : '#2d4b24',
-      ])
+    // The landing is directly below the two gray aluminum framed glass leaves.
+    k.pave([226.91,cz,.40,2.36],'#c3c5c0',top,.45)
+    for(const d of [-1,1]){
+      const z=cz+d*.48
+      k.glass.push([226.85,top+1.13,z,.085,2.24,.88,'#48616a'])
+      for(const e of [-.46,.46])k.boxes.push([226.78,top+1.13,z+e,.10,2.29,.060,'#555f61'])
+      for(const yy of [.045,2.235])k.boxes.push([226.78,top+yy,z,.10,.055,.92,'#626b6b'])
+      k.boxes.push([226.72,top+1.13,cz+d*.13,.035,.52,.035,'#b2b9b6'])
     }
-    // West entrance cantilevered flat canopy with bright underside LED light strip (Photo 6)
-    const cy = terrainService.getHeight(cx, cz) + 0.12
-    k.boxes.push([cx, cy + 3.45, cz, 1.55, 0.16, 3.1, '#2c333a'])
-    glow.lit.push([cx - 0.12, cy + 3.35, cz, 1.18, 0.04, 2.75, '#fff6df'])
-    heads.push([cx - 0.4, cy + 3.15, cz])
-    // Corner curved shrub bed & dual stacked AC units at NW corner of Library Annex (Photo 4)
-    const cby = terrainService.getHeight(bx, bz) + 0.14
-    k.disk(bx, bz, 2.15, cby + 0.09, '#4c4e4a')
-    k.disk(bx, bz, 1.98, cby + 0.13, '#3b5228')
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4
-      k.foliage.push([
-        bx + Math.cos(a) * 1.15,
-        cby + 0.52,
-        bz + Math.sin(a) * 1.15,
-        0.95,
-        0.78,
-        0.95,
-        i % 2 ? '#3a572a' : '#532d2f',
-      ])
+    // Low L-shaped gray stone planting walls, with a separate coping and soil.
+    for(const [a,b] of [[cz-4.10,cz-1.28],[cz+1.28,cz+3.95]] as const){
+      const mid=(a+b)/2,len=b-a,h=.44
+      k.boxes.push([225.62,baseY+h/2,mid,.19,h,len,'#8c908d'])
+      k.slab([225.62,mid,.28,len+.05],'#a5aaa5',baseY+h+.075,.08)
+      for(const end of [a,b]){
+        k.boxes.push([226.27,baseY+h/2,end,1.48,h,.20,'#8c908d'])
+        k.slab([226.27,end,1.54,.28],'#a5aaa5',baseY+h+.075,.08)
+      }
+      k.slab([226.31,mid,1.18,len-.20],'#4b4334',baseY+h-.075,.032)
+      for(let z=a+.32;z<b-.25;z+=.40){
+        k.foliage.push([226.36,baseY+h+.18,z,.46,.44,.44,Math.round(z*10)%2?'#6f984c':'#557c3d',z])
+      }
     }
+    // Retain the existing entrance canopy and nearby service fittings.
+    const cy=terrainService.getHeight(cx,cz)+.12
+    k.boxes.push([cx,cy+3.45,cz,1.55,.16,3.1,'#2c333a'])
+    glow.lit.push([cx-.12,cy+3.35,cz,1.18,.04,2.75,'#fff6df'])
+    heads.push([cx-.4,cy+3.15,cz])
+    const cby=terrainService.getHeight(bx,bz)+.14
     // Dual stacked white AC condenser units against NW Annex north glass wall (Photo 4)
     for (const ay of [0.58, 1.42]) {
       k.boxes.push([229.6, cby + ay, -45.35, 0.92, 0.68, 0.42, '#d9d8d0'])
@@ -1089,6 +959,9 @@ function buildStaticLayout() {
       const ly = terrainService.getHeight(lx, lz)
       apronTrees.push([lx, ly, lz, 8.2 + 0.6 * Math.sin(ti * 2.1), 4.1, ti * 1.4])
       k.disk(lx, lz, 0.85, ly + 0.145, '#4c3e30')
+      for (const a of [0.30,2.39,4.49]) {
+        detail.stem([lx+.7*Math.cos(a),ly,lz+.7*Math.sin(a)], [lx+.12*Math.cos(a),ly+1.9,lz+.12*Math.sin(a)], .029,.022,'#594735')
+      }
     }
   }
 
@@ -1125,26 +998,26 @@ function buildStaticLayout() {
   k.boxes.push([wx, wy + plinthHeight / 2, wz, wl + 0.8, plinthHeight, plinthDepth, '#7c7e78', wyaw])
   k.turf.push([wx, wy + plinthHeight + 0.015, wz, wl + 0.5, 0.04, plinthDepth - 0.14, '#567435', wyaw])
   // Crimson title monolith core on viewer-LEFT (+u)
-  const titleLen = wl * 0.115
+  const titleLen = wl * 0.076
   const [tx, tz] = wallPoint(wl / 2 - titleLen / 2, 0)
   k.boxes.push([tx, wy + plinthHeight + wh / 2, tz, titleLen, wh, wd, '#941d22', wyaw])
   // Main timeline backing core on viewer-RIGHT (-u)
-  const headerLen = wl * 0.885
-  const [hx, hz] = wallPoint(-wl * 0.0575, 0)
+  const headerLen = wl * 0.924
+  const [hx, hz] = wallPoint(-wl * 0.038, 0)
   k.boxes.push([hx, wy + plinthHeight + wh / 2, hz, headerLen, wh, wd, '#686b6e', wyaw])
   // Bold crimson continuous top header beam across the entire wall (Video 00:20–00:24)
-  k.boxes.push([wx, wy + plinthHeight + wh - 0.13, wz, wl + 0.12, 0.31, wd + 0.08, '#941d22', wyaw])
+  k.boxes.push([wx, wy + plinthHeight + wh - 0.095, wz, wl + 0.08, 0.19, wd + 0.06, '#941d22', wyaw])
   // Thin crimson vertical end fins framing both ends of the wall
   for (const endU of [wl / 2 - 0.03, -wl / 2 + 0.03]) {
     const [ex, ez] = wallPoint(endU, 0)
     k.boxes.push([ex, wy + plinthHeight + wh / 2, ez, 0.08, wh, wd + 0.05, '#941d22', wyaw])
   }
   // Vertical dividers at the joints of the 20 brushed silver-grey timeline panels
-  const faceWidth = wl * (2048 - 234 - 186) / 2048
+  const faceWidth = wl * (2048 - 162 - 186) / 2048
   for (let i = 0; i <= 20; i++) {
-    const [px, pz] = wallPoint(wl * (0.5 - 234 / 2048) - faceWidth * i / 20, -wd / 2 - 0.017)
+    const [px, pz] = wallPoint(wl * (0.5 - 162 / 2048) - faceWidth * i / 20, -wd / 2 - 0.017)
     k.steel.push([px, wy + plinthHeight + wh * 0.435, pz, i % 4 ? 0.012 : 0.022,
-      wh * 0.86, 0.017, '#64676b', wyaw])
+      wh * 0.91, 0.017, '#53585a', wyaw])
   }
   // Illuminated SW-end vertical poster lightbox glow (Video 00:21–00:24)
   const [lx, lz] = wallPoint(-wl / 2 + 0.92, -(wd / 2 + 0.025))
@@ -1173,11 +1046,8 @@ function buildStaticLayout() {
 export function ZhijingOuterZone({ night }: { night: boolean }) {
   const layout = useMemo(() => buildStaticLayout(), [])
   const partyTex = useMemo(() => createPartyHistoryTexture(), [])
-  const totemGeo = useMemo(
-    () => new CylinderGeometry(0.32, 0.32, 2.08, 20, 1, false, -Math.PI * 0.48, Math.PI * 0.96),
-    [],
-  )
-  const totemTextures = useMemo(() => outerDisplayTotems.map((t) => createSpiritTotemTexture(t.title)), [])
+  const lanternTex = useMemo(exhibitionLanternTexture, [])
+  const entrySign = useMemo(annexEntrySign, [])
 
   const {
     center: [wx, wz],
@@ -1211,27 +1081,13 @@ export function ZhijingOuterZone({ night }: { night: boolean }) {
         </mesh>
       )}
 
-      {/* Curved brushed-steel Spirit of the CPC monoliths (Photos 1 & 5) */}
-      {outerDisplayTotems.map(({ pos: [tx, tz], yaw }, idx) => {
-        const ty = terrainService.getHeight(tx, tz) + 0.16
-        return (
-          <mesh
-            key={idx}
-            geometry={totemGeo}
-            position={[tx, ty + 1.04, tz]}
-            rotation={[0, yaw, 0]}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial
-              map={totemTextures[idx]}
-              metalness={0.48}
-              roughness={0.34}
-              side={DoubleSide}
-            />
-          </mesh>
-        )
-      })}
+      {/* All stand-alone boards and lights in the exhibit corridor use the same surveyed profile. */}
+      {outerDisplayTotems.map((t,idx)=><ExhibitionBoard key={idx} {...t}/>)}
+      {outerLightColumns.map((t,idx)=><ExhibitionLantern key={idx} {...t} texture={lanternTex}/>)}
+      <mesh position={[226.70,2.03,annexWestZone.canopyCenter[1]-1.57]} rotation={[0,-Math.PI/2,0]} receiveShadow>
+        <planeGeometry args={[.47,.98]} />
+        <meshStandardMaterial map={entrySign} roughness={.84}/>
+      </mesh>
 
       {/* Wooden tripod stakes */}
       <mesh geometry={layout.stakesGeo} castShadow receiveShadow>

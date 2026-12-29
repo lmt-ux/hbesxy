@@ -78,7 +78,7 @@ export function CampusCanvas({ northPhoto = 0 }: { northPhoto?: number }) {
       <Canvas
         onCreated={({ gl }) => gl.setOpaqueSort(opaqueOrder(gl))}
         frameloop={northPhoto > postStart ? 'demand' : 'always'}
-        shadows="soft"
+        shadows="percentage"
         dpr={enableLighting ? captureDensity() : 1}
         gl={{
           antialias: !enableLighting,

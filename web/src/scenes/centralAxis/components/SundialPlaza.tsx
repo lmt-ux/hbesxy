@@ -1,8 +1,6 @@
-import { routeNetwork } from '../../../service/landscapeGeometry'
+import { routeNetwork, surface } from '../../../service/landscapeGeometry'
 import { clipPolygons2D as clip } from '../../../service/planarGeometry'
-import { surface } from '../../../service/landscapeGeometry'
 import type { Point } from '../../../config/sitePlan'
-import { FlowerBeds, type Posy } from '../../../engine/schoolKit/FlowerBeds'
 import { useMemo } from 'react'
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
@@ -12,132 +10,106 @@ import { terrainService } from '../../../service/terrainService'
 import { SundialPaving } from './SundialPaving'
 import { WestPlazaSteps } from './WestPlazaSteps'
 import { MottoStone } from './MottoStone'
+import {
+ dialRadius,dialDeckY,dialGrassY,dialPathY,sundialLawn,sundialSpokes,sundialTrees,sundialLamps,sundialTreeBeds
+} from '../sundialPlazaPlan'
 
-const k = new Kit()
-const flowers: Posy[] = []
-const plazaTrees: Plant[] = []
-// Form one inlaid path around the dial, clipping away the circular plinth.
-const spokes: Point[][] = [
-  [
-    [136, -30],
-    [136, 30],
-  ],
-  [
-    [136, 0],
-    [184, 0],
-  ],
-]
-for (const s of [-1, 1]) {
-  const dx = 41 * Math.cos(0.45),
-    dz = 41 * Math.sin(0.45) * s
-  spokes.push([
-    [136 - dx, -dz],
-    [136 + dx, dz],
-  ])
+const k=new Kit(),lampGlazing=new Kit(),lampNight=new Kit()
+const trees:Plant[]=[]
+const {west,east,north,south,r}=sundialLawn
+function rounded(inset=0){
+ const out:Point[]=[]
+ for(const [x,z,start] of [[east-r,south-r,0],[west+r,south-r,Math.PI/2],[west+r,north+r,Math.PI],[east-r,north+r,Math.PI*1.5]]){
+  for(let i=0;i<=10;i++){
+   const a=start+i*Math.PI/20
+   out.push([x+(r-inset)*Math.cos(a),z+(r-inset)*Math.sin(a)])
+  }
+ }
+ out.push(out[0]);return out
 }
-const [joined] = routeNetwork(
-  spokes.map((points, i) => ({ points, color: '#d9d6c9', width: [4.25, 2.63, 1.86, 1.86][i], lift: 0.163 })),
-  () => 0,
-)
-const dialEdge = Array.from(
-  { length: 96 },
-  (_, i): Point => [136 + 10.75 * Math.cos((i * Math.PI) / 48), 10.75 * Math.sin((i * Math.PI) / 48)],
-)
-const stonework = surface(clip('difference', joined.plan, [dialEdge]), () => 0.163, Infinity)
-joined.geometry.dispose()
-for (const side of [-1, 1]) {
-  k.turf.push([136, 0.11, side * 22, 76, 0.1, 4.4, '#5e863f'])
-  for (const [ti, x] of [103, 111, 119, 127, 145, 153, 161, 169].entries()) {
-    plazaTrees.push([
-      x,
-      terrainService.getHeight(x, side * 22),
-      side * 22,
-      7.6 + 0.9 * Math.sin(ti * 2.3 + side),
-      4.4 + 0.5 * Math.cos(ti * 1.7 + side),
-      ti * 1.9 + side,
-    ])
-    for (const a of [0, 2.1, 4.2])
-      k.boxes.push([
-        x + 0.47 * Math.sin(a),
-        1.31,
-        side * 22 + 0.47 * Math.cos(a),
-        0.057,
-        0.06,
-        2.6,
-        '#94795b',
-        a,
-        1.14,
-      ])
-  }
-  for (const x of [99, 111, 127, 145, 161, 173])
-    for (const z of [side * 17.5, side * (0.46 * Math.abs(x - 136) - 1.44)]) {
-      k.boxes.push([x, 0.55, z, 0.16, 0.81, 0.16, '#393b3d'])
-      k.boxes.push([x, 0.81, z, 0.17, 0.19, 0.17, '#ffe8b6'])
-    }
-  for (const x of [118, 154]) {
-    k.turf.push([x, 0.112, side * 28, 12, 0.065, 2.4, '#557832'])
-    for (let j = -16; j <= 16; j++) {
-      k.foliage.push([
-        x + j * 0.35,
-        0.41,
-        side * 28,
-        0.8,
-        0.7,
-        1.42,
-        j % 2 ? '#527839' : '#3c632e',
-        0.12 * Math.sin(j),
-      ])
-      for (const s of [1, -1])
-        flowers.push([x + j * 0.35, 0.14, side * 28 + 0.93 * s, 0.5 + 0.08 * Math.sin(j), j * 2.3])
-    }
-  }
+const circle=Array.from({length:129},(_,i):Point=>[136+dialRadius*Math.cos(i*Math.PI/64),dialRadius*Math.sin(i*Math.PI/64)])
+const [routes]=routeNetwork(sundialSpokes.map(({points,width})=>({points,width,color:'#c8c8c0',lift:dialPathY})),()=>0)
+const paths=surface(clip('difference',routes.plan,[circle]),()=>dialPathY,1.1)
+const turf=surface(clip('difference',[rounded(.075)],routes.plan,[circle]),()=>dialGrassY,1.6)
+const border=surface(clip('difference',[rounded()],[rounded(.075)],routes.plan,[circle]),()=>dialGrassY+.003,.28)
+routes.geometry.dispose()
+
+// Existing side strips are retained. Give each mature avenue tree the
+// shallow oval soil/groundcover bed observed at the teaching facade, with no
+// stiff support tripods jutting into the adjacent granite walkway.
+const bedR=sundialTreeBeds
+for(const s of [-1,1]){
+ k.turf.push([136,.102,s*22,76,.10,4.4,'#658643'])
 }
-// 对照卫星图与实拍图（经授权的现场参考资料）：
-// 日晷中央 X 形草坪内部完全开阔无树，行道树仅分布在南北两侧外缘（z = ±22）沿至精楼/至善楼步道旁。
-function dialTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 1536
-  const ctx = c.getContext('2d')!
-  ctx.translate(768, 768)
-  ctx.fillStyle = '#c4bfb3'
-  ctx.fillRect(-768, -768, 1536, 1536)
-  function circle(r: number, color: string, w: number) {
-    ctx.beginPath()
-    ctx.arc(0, 0, r, 0, 2 * Math.PI)
-    ctx.strokeStyle = color
-    ctx.lineWidth = w
-    ctx.stroke()
-  }
-  for (let i = 0; i < 72; i++) {
-    ctx.rotate(Math.PI / 36)
-    ctx.fillStyle = '#aba89f'
-    ctx.fillRect(-1, 0, 2, 768)
-    ctx.fillStyle = '#746f67'
-    ctx.fillRect(-2, 708, 4, i % 6 === 0 ? 54 : 24)
-  }
-  for (const r of [255, 328, 489, 682, 743, 763]) circle(r, '#857e75', r === 489 ? 16 : 5)
-  for (const char of '子丑寅卯辰巳午未申酉戌亥') {
-    ctx.save()
-    ctx.translate(0, -567)
-    ctx.fillStyle = '#d4cfc2'
-    ctx.beginPath()
-    ctx.arc(0, 0, 84, 0, 2 * Math.PI)
-    ctx.fill()
-    circle(84, '#93887e', 6)
-    circle(73, '#a39a90', 2)
-    ctx.font = 'bold 84px KaiTi,serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = '#746b61'
-    ctx.fillText(char, 0, 3)
-    ctx.restore()
-    ctx.rotate(Math.PI / 6)
-  }
-  const tex = new CanvasTexture(c)
-  tex.colorSpace = SRGBColorSpace
-  return tex
+sundialTrees.forEach(([x,z],i)=>{
+ const ground=terrainService.getHeight(x,z),base=Math.max(.155,ground+.14)
+ trees.push([x,base,z,6.9+.7*Math.sin(i*1.91),3.6+.35*Math.cos(i*2.07),i*2.37])
+ k.disk(x,z,bedR.rx,base+.068,'#9c9b8e',bedR.rz)
+ k.disk(x,z,bedR.rx-.105,base+.082,'#4b5132',bedR.rz-.105)
+ for(let j=0;j<28;j++){
+  const a=j*Math.PI*2/28,ux=x+(bedR.rx-.29)*Math.cos(a),uz=z+(bedR.rz-.26)*Math.sin(a)
+  k.foliage.push([ux,base+.19,uz,.55,.25+.075*Math.sin(i+j*2.14),.47,j%3?'#435d32':'#52653d',j*1.91+i])
+ }
+  // Fill around the central soil collar so the bed reads as low green
+ // groundcover, not an exposed decorative disc or a mass of bare earth.
+ for(let j=0;j<21;j++){
+  const a=j*2.399963,rad=.41+.41*Math.sqrt((j+.5)/21)
+  k.foliage.push([x+(bedR.rx-.38)*rad*Math.cos(a),base+.169,z+(bedR.rz-.31)*rad*Math.sin(a),.54,.20+.07*Math.sin(j),.53,j%4?'#425c32':'#526c3e',j*1.63+i])
+ }
+ k.disk(x,z,.56,base+.085,'#726a50',.44)
+})
+for(const s of [-1,1])for(const x of [118,154]){
+ k.disk(x,s*28,5.90,.158,'#758353',1.08)
+ for(let j=-16;j<=16;j++)k.foliage.push([x+j*.35,.31,s*28,.72,.37+.04*Math.sin(j),1.77,j%2?'#4c6336':'#536c3e',j*1.3])
 }
-// Locally generated geometry: no third-party reconstruction or runtime model is required.
+// Short charcoal garden bollards with a translucent band and a weather cap.
+for(const [x,z] of sundialLamps){
+ const base=dialGrassY,w=.151
+ k.boxes.push([x,base+.013,z,.198,.026,.198,'#747970'])
+ k.boxes.push([x,base+.223,z,w,.426,w,'#303e38'])
+ k.boxes.push([x,base+.462,z,w,.05,w,'#39473c'])
+ for(const s of [-1,1]){
+  lampGlazing.boxes.push([x+s*.081,base+.473,z,.014,.096,.093,'#d8dbb6'])
+  lampGlazing.boxes.push([x,base+.473,z+s*.081,.093,.096,.014,'#d8dbb6'])
+  lampNight.lit.push([x+s*.083,base+.473,z,.018,.087,.09,'#eddfaf'])
+  lampNight.lit.push([x,base+.473,z+s*.083,.09,.087,.018,'#eddfaf'])
+ }
+ k.boxes.push([x,base+.534,z,.171,.036,.171,'#38423d'])
+}
+// One inlaid circular dial, cut gray stone rather than reflective bronze.
+// The top image carries the original terrestrial-branch hour labels and
+// realistic scale of the engraved stone rings; no raised cosmetic tick bars.
+function dialTexture(){
+ const c=document.createElement('canvas');c.width=c.height=1536
+ const ctx=c.getContext('2d')!,size=1536, half=768
+ let seed=761
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const grain=ctx.createImageData(size,size)
+ for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+  const q=4*(j*size+i),v=178+14*(random()-.5)+3*Math.sin(i*.07)*Math.cos(j*.06)+3*Math.sin(i*.014+j*.018)
+  grain.data[q]=v+3;grain.data[q+1]=v+3;grain.data[q+2]=v;grain.data[q+3]=255
+ }
+ ctx.putImageData(grain,0,0);ctx.translate(half,half)
+ const line=(radius:number,stroke:string,w:number)=>{
+  ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.stroke()
+ }
+ for(let row=-8;row<=8;row++){
+  const y=row*92
+  ctx.strokeStyle='rgba(94,97,92,.44)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-768,y);ctx.lineTo(768,y);ctx.stroke()
+  for(let x=-850+(row%2)*65;x<=850;x+=130){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+92);ctx.stroke()}
+ }
+ // Wider dark-gray stone bands sit among light flagstones as in the site photos.
+ for(const [rad,col,w] of [[246,'#8b8d85',12],[316,'#93968e',10],[454,'#969790',25],[681,'#92948d',19],[753,'#777b73',17],[765,'#d0d0c7',3]] as const)line(rad,col,w)
+ for(let i=0;i<72;i++){
+  ctx.save();ctx.rotate(i*Math.PI/36);ctx.fillStyle=i%6?'#94958d':'#72776f';ctx.fillRect(-1.3,697,2.6,i%6?23:48);ctx.restore()
+ }
+ for(const [i,char] of Array.from('子丑寅卯辰巳午未申酉戌亥').entries()){
+  ctx.save();ctx.rotate(i*Math.PI/6);ctx.translate(0,-559)
+  ctx.beginPath();ctx.arc(0,0,76,0,Math.PI*2);ctx.fillStyle='#b8bab1';ctx.fill();line(76,'#858a80',6);line(66,'#a4a99c',3)
+  ctx.font='bold 77px KaiTi,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#727970';ctx.fillText(char,0,2);ctx.restore()
+ }
+ const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;map.anisotropy=8;return map
+}
 function SundialObelisk() {
   return (
     <group position={[0, 0.18, 0]}>
@@ -164,50 +136,21 @@ function SundialObelisk() {
     </group>
   )
 }
-export function SundialPlaza({ night = false }: { night?: boolean }) {
-  const map = useMemo(dialTexture, [])
-  return (
-    <group>
-      <WestPlazaSteps />
-      <SiteKit kit={k} />
-      <FlowerBeds items={flowers} />
-      <TreeStand plants={plazaTrees} species="Ash Small" />
-      <MottoStone />
-      <SundialPaving night={night}/>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[136, 0.14, 0]} receiveShadow>
-        <planeGeometry args={[74, 35.6]} />
-        <CampusSurface id="grass_ground" repeat={[42, 20.2]} color="#4f7b31" />
-      </mesh>
-      <mesh geometry={stonework} receiveShadow>
-        <CampusSurface id="large_square_paving" color="#d8d6ca" repeat={[0.34, 0.34]} />
-      </mesh>
-      <group position={[136, 0, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.201, 0]} receiveShadow>
-          <circleGeometry args={[10.75, 96]} />
-          <meshStandardMaterial map={map} />
-        </mesh>
-        {/* Brushed bronze outer dial rim & 12 cardinal hour tick markers */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.214, 0]} receiveShadow>
-          <ringGeometry args={[10.62, 10.94, 96]} />
-          <meshStandardMaterial color="#8d6e42" metalness={0.72} roughness={0.34} />
-        </mesh>
-        {Array.from({ length: 12 }, (_, i) => {
-          const a = (i * Math.PI) / 6
-          return (
-            <mesh key={i} position={[Math.sin(a) * 10.22, 0.216, Math.cos(a) * 10.22]} rotation={[0, a, 0]}>
-              <boxGeometry args={[i % 3 === 0 ? 0.18 : 0.1, 0.035, i % 3 === 0 ? 0.85 : 0.56]} />
-              <meshStandardMaterial color="#7e6036" metalness={0.76} roughness={0.32} />
-            </mesh>
-          )
-        })}
-        <SundialObelisk />
-        {night && (
-          <mesh position={[0, 0.205, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[6.3, 6.55, 64]} />
-            <meshBasicMaterial color="#ffcf75" />
-          </mesh>
-        )}
-      </group>
-    </group>
-  )
+
+export function SundialPlaza({night=false}:{night?:boolean}){
+ const map=useMemo(dialTexture,[])
+ return <group name="sundial-surveyed-plaza">
+  <WestPlazaSteps/><SundialPaving night={night}/><MottoStone/>
+  <mesh geometry={turf} receiveShadow><CampusSurface id="grass_ground" repeat={[.53,.57]} color="#739745"/></mesh>
+  <mesh geometry={border} receiveShadow><CampusSurface id="concrete_pavement" repeat={[.47,.47]} color="#a8aa9e"/></mesh>
+  <mesh geometry={paths} receiveShadow><CampusSurface id="concrete_pavement" repeat={[.43,.43]} color="#d1d0c6"/></mesh>
+  <SiteKit kit={k}/><SiteKit kit={night?lampNight:lampGlazing}/>
+  <TreeStand plants={trees} species="Ash Small" limewash/>
+  <group position={[136,0,0]}>
+   <mesh rotation={[-Math.PI/2,0,0]} position={[0,dialDeckY,0]} receiveShadow>
+    <circleGeometry args={[dialRadius,128]}/><meshStandardMaterial map={map} roughness={.94}/>
+   </mesh>
+   <SundialObelisk/>
+  </group>
+ </group>
 }

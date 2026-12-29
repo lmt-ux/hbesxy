@@ -1,4 +1,5 @@
-import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three'
+import { lowerNorth, lowerSouth, stadiumSidewalkBackX, stadiumVergeApronHeight, stadiumLaneStart } from '../stadiumPlazaApproachPlan'
+import { BufferGeometry, DataTexture, DoubleSide, Float32BufferAttribute, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from 'three'
 import { arcadeLane as lane, arcadeStairs, arcadeTread, arcadeY, laneEdge, laneLevel, shoreGrade } from '../../../config/axisLevels'
 import { buildPlazaVerge } from './PlazaVerge'
 import { gateSteps } from '../../../config/lakePlan'
@@ -26,22 +27,35 @@ const stations = [start, 340.35, gateSteps.roadEnd, 349, 432, end].flatMap((x, i
   return Array.from({ length: n }, (_, j) => a + (x - a) * (j + 1) / n)
 })
 // Each break in the slope gets a full transverse edge, including the crest at the first riser.
+// The lane becomes the stadium forecourt without a second mesh. Carry its
+// actual surface, global UVs, and shared edge vertices across the old x=444 seam.
 function laneMesh() {
-  const positions: number[] = [], uv: number[] = [], faces: number[] = []
-  stations.forEach((x, i) => {
-    for (const z of [laneEdge(x), toe]) {
-      positions.push(x, laneLevel(x), z)
-      uv.push(x, -z)
+  const positions:number[]=[],uv:number[]=[],faces:number[]=[]
+  const cross=22
+  let row=0
+  const emit=(at:(u:number)=>[number,number,number])=>{
+    for(let j=0;j<=cross;j++){
+      const [x,yy,z]=at(j/cross);positions.push(x,yy,z);uv.push(x,-z)
+      if(row&&j){const i=row*(cross+1)+j,k=i-cross-1;faces.push(k-1,k,i-1,i-1,k,i)}
     }
-    const j = i * 2
-    if (i) faces.push(j - 2, j - 1, j, j, j - 1, j + 1)
+    row++
+  }
+  for(const x of stations.filter(x=>x<=stadiumLaneStart))emit(u=>[x,laneLevel(x),laneEdge(x)+(toe-laneEdge(x))*u])
+  // Keep all profile changes in this foreground patch. Everything to its west
+  // retains the original elevations and parking geometry.
+  const last=461
+  const n=Math.ceil((last-stadiumLaneStart)/.35)
+  for(let i=1;i<=n;i++){
+    const x=stadiumLaneStart+(last-stadiumLaneStart)*i/n
+    emit(u=>{const z=lowerNorth(x)+(lowerSouth(x)-lowerNorth(x))*u;return [x,stadiumVergeApronHeight(x,z),z]})
+  }
+  const south=lowerSouth(last),north=lowerNorth(last)
+  for(let i=1;i<=23;i++) emit(u=>{
+    const z=north+(south-north)*u,x=last+(stadiumSidewalkBackX(z)+.014-last)*i/23
+    return [x,stadiumVergeApronHeight(x,z),z]
   })
-  const g = new BufferGeometry()
-  g.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  g.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  g.setIndex(faces)
-  g.computeVertexNormals()
-  return g
+  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(positions,3))
+  g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setIndex(faces);g.computeVertexNormals();return g
 }
 const road = laneMesh()
 
@@ -54,7 +68,7 @@ function curb(from: number, to: number, north = false) {
   const n = Math.ceil((to - from) / (from < 349 ? 0.56 : 1.2))
   const at = (i: number): Point => {
     const x = from + (to - from) * i / n
-    return [x, north ? laneEdge(x) - 0.055 : toe + 0.046]
+    return [x, north ? (x>=stadiumLaneStart?lowerNorth(x):laneEdge(x)) - 0.055 : toe + 0.046]
   }
   for (let i = 0; i < n; i++) {
     const a = at(i), b = at(i + 1)
@@ -63,12 +77,12 @@ function curb(from: number, to: number, north = false) {
 }
 curb(340.35, 349, true)
 curb(349, 432, true)
-curb(432, 436, true)
+curb(432, 438, true)
 curb(start, main.x - main.half)
 curb(main.x + main.half, upper.x - upper.half)
 curb(upper.x + upper.half, 440)
 for (let x = 347; x < 443; x += 4.6) {
-  const z = laneEdge(x)
+  const z = x>=stadiumLaneStart?lowerNorth(x):laneEdge(x)
   k.slab([x, (z + toe) / 2, 0.012, toe - z], '#858580', y + 0.003, 0.011)
 }
 
@@ -85,6 +99,9 @@ for (let i = 0; i < 17; i++) {
     color: ['#eadfd3', '#414958', '#dee0df', '#d05528', '#879299', '#58677e', '#efefee',
       '#fafaf9', '#dadddf', '#606164', '#c1b7a9', '#3a4245', '#ebece9', '#abaeae', '#708298', '#e5e6e5'][i] })
 }
+// Pale, flush landing at the foot of this stair; surrounding road and actual
+// car parking retain their existing positions. The reference scooter row lies at the east junction.
+k.pave([upper.x,toe-.50,upper.half*2+.12,1.0],'#d2d5d0',y+.012,.06)
 for (let i = 0; i < 3; i++) {
   const x = 352.1 + i * 6.4
   trees.push([x, 0, -31.62, 4.9 + 0.6 * Math.sin(i), 3.48, x])
@@ -123,10 +140,11 @@ for (const stair of arcadeStairs) {
   const { x, half } = stair
   for (let i = 0; i < count; i++) {
     const z = toe + i * run, top = arcadeTread(i + 1)
-    k.pave([x, z + run / 2, half * 2, run], i % 2 ? '#bebfba' : grey, top, top - y + 0.22)
-    k.slab([x, z + 0.022, half * 2, 0.044], pale, top + 0.004, 0.033)
+    const localUpper=stair===upper
+    k.pave([x, z + run / 2, half * 2, run], localUpper ? '#bfc3be' : i % 2 ? '#bebfba' : grey, top, top - y + 0.22)
+    k.slab([x, z + .022, half*2, localUpper ? .026 : .044], localUpper ? '#c9cdc7' : pale, top+.004,.024)
     for (let dx = -half + (i % 2 ? 0.61 : 1.19); dx < half - 0.13; dx += 1.2)
-      k.slab([x + dx, z + run / 2, 0.009, run], '#787974', top + 0.003, 0.01)
+      k.slab([x + dx, z + run / 2, 0.009, run], localUpper ? '#9da19c' : '#787974', top + 0.003, 0.01)
   }
 }
 
@@ -143,21 +161,45 @@ for (const [side, first, last, width, step] of [
   k.pave([x, z, width, d], grey, top, top - bottom)
   k.slab([x, z, width + 0.016, d + 0.016], '#cecfca', top + 0.012, 0.05)
 }
-for (const s of [-1, 1]) {
-  const x = upper.x + s * (upper.half + 0.15)
-  const top = arcadeY + 0.45
-  course([x, toe], [x, crest], y + 0.55, top, 0.27, 1.15, '#a6a7a4')
-  k.pave([x, toe + 0.074, 0.282, 0.17], '#aaa9a6', y + 0.555, 0.69)
-  course([x, toe], [x, crest], y + 0.59, top + 0.04, 0.32, 0.077, '#cdcecb')
-  const post = x + s * 0.07
-  k.pave([post, crest - 0.19, 0.37, 0.39], grey, top, 0.97)
-  for (let j = 1; j < 6; j++) {
-    const z = toe + j * (crest - toe) / 6
-    const h = y + 0.55 + (top - y - 0.55) * j / 6
-    k.boxes.push([x, h - 0.335, z, 0.276, 0.61, 0.009, '#767773'])
+// Surveyed side retaining cheeks: straight rising granite faces finish in a
+// real horizontal shoulder, capped with a narrow projecting pale stone strip.
+// Every side descends below the actual ground so the retaining wall never floats.
+export function upperStairCheek(cap=false) {
+  const pos:number[]=[],uv:number[]=[],faces:number[]=[]
+  const stations=[toe+.01,toe+.25,crest-.72,crest-.015]
+  for(const side of [-1,1]) {
+    const x=upper.x+side*(upper.half+.15),width=cap?.35:.27
+    const levels=[y+.19,y+.31,arcadeY+.47,arcadeY+.47]
+    const origin=pos.length/3
+    for(const [i,z] of stations.entries()){
+      const top=levels[i]+(cap?.065:0)
+      const base=cap?levels[i]:Math.min(shoreGrade(x,z),y+(.14+(arcadeY-y)*(z-toe)/(crest-toe)))-.12
+      for(const [dx,v] of [[-width/2,base],[width/2,base],[width/2,top],[-width/2,top]]) {
+        pos.push(x+dx,v,z);uv.push(z*1.9,v*2.8+dx)
+      }
+      const j=origin+i*4
+      if(i)for(let a=0;a<4;a++){const b=(a+1)%4;faces.push(j-4+a,j-4+b,j+a,j+a,j-4+b,j+b)}
+      if(i===0)faces.push(j,j+2,j+1,j,j+3,j+2)
+      if(i===stations.length-1)faces.push(j,j+1,j+2,j,j+2,j+3)
+    }
   }
-  k.slab([post, crest - 0.19, 0.41, 0.46], pale, top + 0.055, 0.061)
+  const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(pos,3));geo.setAttribute('uv',new Float32BufferAttribute(uv,2));geo.setIndex(faces);geo.computeVertexNormals();return geo
 }
+const upperCheeks=upperStairCheek(),upperCaps=upperStairCheek(true)
+// Locally generated small-grain flamed granite, so the stairs don't have the
+// broad stained-concrete patches or blurred cap that the original model used.
+function fineGranite(light:boolean) {
+  const n=128,data=new Uint8Array(n*n*4),base=light?211:154,amplitude=light?16:31
+  let seed=light?813:193
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  for(let v=0;v<n;v++)for(let u=0;u<n;u++) {
+    const i=(v*n+u)*4,grain=(rand()-.5)*2*amplitude+(rand()>.92?-amplitude*.65:0)
+    const a=base+grain+2*Math.sin(u*.65)*Math.cos(v*.5)
+    data[i]=a;data[i+1]=a+2;data[i+2]=a-2;data[i+3]=255
+  }
+  const tex=new DataTexture(data,n,n);tex.colorSpace=SRGBColorSpace;tex.wrapS=tex.wrapT=RepeatWrapping;tex.minFilter=LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;tex.needsUpdate=true;return tex
+}
+const cheekGranite=fineGranite(false),copingGranite=fineGranite(true)
 
 for (const s of [-1, 1]) {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
@@ -168,12 +210,12 @@ for (const s of [-1, 1]) {
   }
 }
 for (const [x, z] of [[344, -20.42], [351.64, -22.1], [358.2, -21.8], [365, -22.05],
-  [391.4, -22.1], [395.72, -21.86], [404.55, -21.74], [423.8, -21.98], [436, -21.78]]) {
+  [391.4, -22.1], [394.85, -21.86], [405.0, -21.74], [423.8, -21.98], [436, -21.78]]) {
   const base = shoreGrade(x, z)
-  trees.push([x, base - 0.14, z, 5.34 + 0.8 * Math.cos(x), x >= 390 ? 4.86 : 4.22, x])
+  trees.push([x, base - 0.14, z, 5.34 + 0.8 * Math.cos(x), x >= 394 && x <= 406 ? 3.45 : x >= 390 ? 4.86 : 4.22, x])
 }
 
-const hedges = buildPlazaVerge(k, detail, upper)
+const seatRelief = buildPlazaVerge(k, detail, upper)
 detail.lamp(328.06, shoreGrade(328.06, -22.35), -22.35, 2.85)
 
 const fittings = detail.geometry()
@@ -183,9 +225,9 @@ export function ArcadeApproach({ night }: { night: boolean }) {
       <mesh geometry={road} receiveShadow>
         <CampusSurface id="dirty_concrete" color={night ? '#89847d' : '#d1cfc6'} repeat={[0.15, 0.15]} />
       </mesh>
-      <mesh geometry={hedges} receiveShadow castShadow>
-        <meshStandardMaterial vertexColors roughness={0.93} side={DoubleSide} />
-      </mesh>
+      <mesh geometry={upperCheeks} receiveShadow castShadow><meshStandardMaterial map={cheekGranite} roughness={.88} /></mesh>
+      <mesh geometry={upperCaps} receiveShadow castShadow><meshStandardMaterial map={copingGranite} roughness={.83} /></mesh>
+      <mesh geometry={seatRelief} receiveShadow castShadow><meshStandardMaterial vertexColors roughness={.94} side={DoubleSide} /></mesh>
       <mesh geometry={fittings} castShadow receiveShadow><meshStandardMaterial vertexColors /></mesh>
       <StreetParking layout={parking} />
       <TreeStand plants={trees} limewash />

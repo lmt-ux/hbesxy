@@ -1,8 +1,10 @@
+import { sundialObstacles } from './sundialPlazaPlan'
 import { annexes, forecourt, terraceEdges } from '../../config/axisLevels'
 import { sundialCorner as corner } from '../../config/sundialCorner'
-import { outerLightColumns, partyHistoryWall, wallPoint, wallSeats, zhijingEastRoad } from '../../config/zhijingOuter'
+import { outerDisplayTotems, walkDisplayTotems, outerLightColumns, partyHistoryWall, wallPoint, wallSeats, zhijingEastRoad } from '../../config/zhijingOuter'
 import { stairs } from '../../config/westGrade'
-import { exhibitYaw, boards, bounds, classroomWings } from '../../config/sitePlan'
+import { bounds, classroomWings } from '../../config/sitePlan'
+import { zhishanParkingBarriers } from '../../config/zhishanParkingPlan'
 import { AABB } from '../../domain/camera'
 import { SelectedLandmark } from '../../domain/campus'
 import { VR_TOUR_URL } from '../../config/campusConfig'
@@ -86,9 +88,9 @@ export const CENTRAL_AXIS_COLLIDERS: AABB[] = [
   ...[-1, 1].flatMap((s) =>
     bounds([(stairs.flights[0] + stairs.end) / 2, s * 11.9, stairs.end - stairs.flights[0], 12.2]),
   ),
-  ...bounds([110.65, 12.74, 2.9, 1, -1.15]),
+  ...bounds([121, 13.8, 2.9, 1.0, -0.58]),
   // Sundial monument base
-  { minX: 132, maxX: 140, minZ: -4, maxZ: 4 },
+  ...sundialObstacles.flatMap(bounds),
   // Both teaching blocks and the display walk
   ...zhijingWalls,
   // The level passage between the parapet and the hedge stays clear.
@@ -98,11 +100,12 @@ export const CENTRAL_AXIS_COLLIDERS: AABB[] = [
     corner.east - corner.planterWest, corner.lawnZ - corner.planterNorth]),
   ...bounds([(forecourt.start + corner.east) / 2, corner.south, corner.east - forecourt.start, 0.1]),
   ...classroomWings(1).flatMap(bounds),
+  ...zhishanParkingBarriers.flatMap(bounds),
   ...bounds([203, -69, 0.72, 0.72]),
   ...bounds([...partyHistoryWall.center, partyHistoryWall.length, partyHistoryWall.plinthDepth, partyHistoryWall.yaw]),
   ...wallSeats.flatMap(({ u, v, count }) => bounds([...wallPoint(u, v), count * 0.092, 0.65, partyHistoryWall.yaw])),
   ...outerLightColumns.flatMap(({ pos }) => bounds([...pos, 0.29, 0.29])),
-  ...boards.flatMap(([x, z]) => bounds([x, z, 4.7, 0.42, exhibitYaw])),
+  ...[...outerDisplayTotems, ...walkDisplayTotems].flatMap(({ pos: [x,z], yaw }) => bounds([x,z,.90,.37,yaw])),
   ...bounds([256, 0, 40, 54]),
   ...annexes.filter((f) => f[1] < 0).flatMap(bounds),
   ...[235, 277].flatMap((x) => [...bounds([x, 32.6, 16, 7.2]), ...bounds([x, 42.4, 16, 5.2])]),

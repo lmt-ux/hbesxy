@@ -8,7 +8,7 @@ import {
   ToneMapping,
   Vignette,
 } from '@react-three/postprocessing'
-import { SMAAPreset, ToneMappingMode } from 'postprocessing'
+import { BloomEffect, SMAAPreset, ToneMappingMode } from 'postprocessing'
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { EffectComposer as Composer } from 'postprocessing'
@@ -16,10 +16,28 @@ import * as THREE from 'three'
 import type { SceneAtmospherePreset } from '../../../config/campusConfig'
 import type { TimeOfDay } from '../../../domain/scene'
 import { useShaderPackStore } from '../../../engine/shaderPack/shaderPackStore'
-import { captureUltra, profiles } from '../../../engine/performance/quality'
+import { aoSamplesFor, captureUltra, profiles } from '../../../engine/performance/quality'
 import { AtmosphericPerspective } from '../atmosphere/AtmosphericPerspective'
 import { CasSharpen } from './CasSharpen'
 import { getFilmicLut } from './filmicLut'
+
+// A lone NaN/Inf in a half-float scene target can poison every mip of bloom.
+// Sanitize the existing bright-pass output, before the first downsample. Finite
+// highlights (including HDR values above one) stay untouched; no extra pass.
+const guardedBloom = new WeakSet<BloomEffect>()
+function guardBloomExtraction(effect: unknown) {
+  if (!(effect instanceof BloomEffect) || guardedBloom.has(effect)) return
+  const material = effect.luminanceMaterial
+  material.fragmentShader = `#define main originalBloomBrightPass
+${material.fragmentShader}
+#undef main
+void main() {
+  originalBloomBrightPass();
+  if (any(isnan(gl_FragColor)) || any(isinf(gl_FragColor))) gl_FragColor = vec4(0.0);
+}`
+  material.needsUpdate = true
+  guardedBloom.add(effect)
+}
 
 // Keep the lighting buffer linear through occlusion, volumetric rays, haze and bloom.
 // Apply AgX tone mapping and filmic 3D LUT only once after all HDR operations.
@@ -46,7 +64,8 @@ export function PostFX({
   const renderTier = useShaderPackStore((s) => s.renderTier)
   const ultra = captureUltra && renderTier === 'ultra'
   const profile = profiles[renderTier]
-  const fullAo = renderTier === 'ultra'
+  const pressure = useShaderPackStore((s) => s.qualityPressure) && !ultra
+  const fullAo = renderTier === 'ultra' && !pressure
   const filmFilter = useShaderPackStore((s) => s.filmFilter)
   const neutral = filmFilter === 'neutral'
   const lut = useMemo(() => filmFilter === 'neutral' ? null : getFilmicLut(timeOfDay, filmFilter), [timeOfDay, filmFilter])
@@ -68,10 +87,10 @@ export function PostFX({
         {useAo && (
           <N8AO
             halfRes={!fullAo}
-            aoRadius={1.04}
-            intensity={1.45}
-            distanceFalloff={0.86}
-            aoSamples={ultra ? 24 : profile.ao}
+            aoRadius={0.78}
+            intensity={1.55}
+            distanceFalloff={0.75}
+            aoSamples={aoSamplesFor(renderTier, pressure, ultra)}
             denoiseSamples={fullAo ? 8 : renderTier === 'high' ? 6 : 4}
             denoiseRadius={fullAo ? 6 : 4}
             color={aoColor}
@@ -107,6 +126,7 @@ export function PostFX({
         {hq && <AtmosphericPerspective timeOfDay={timeOfDay} />}
         {!neutral && (
           <Bloom
+            ref={guardBloomExtraction}
             mipmapBlur
             luminanceThreshold={isSunset ? 1.18 : 1.28}
             luminanceSmoothing={0.26}

@@ -1,15 +1,17 @@
-import { arcadeLane, dormFrontBase } from '../../../config/axisLevels'
-import { dormConnector, gateSteps } from '../../../config/lakePlan'
-import { residenceGrade } from '../../../config/residenceGrade'
+import { dormFourRise } from '../../../config/northCurve'
+import { dormFrontBase } from '../../../config/axisLevels'
+import { dormConnector } from '../../../config/lakePlan'
+import { residenceGrade, stadiumApproach } from '../../../config/residenceGrade'
 import { ResidenceTerraces } from './ResidenceTerraces'
-import { addNorthDorm, NorthDormSigns } from './NorthDormBuilder'
+import { addNorthDorm, dormFootprint, NorthDormSigns } from './NorthDormBuilder'
 import { ArcadeApproach } from './ArcadeApproach'
+import { StadiumPlazaApproach } from './StadiumPlazaApproach'
 import { DormLakeApproach } from './DormLakeApproach'
 import { LakesideDorms } from './LakesideDorms'
 import { PitchedRoof } from '../../../engine/components/PitchedRoof'
 import { useMemo } from 'react'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
-import { dorms, dormEntrance, dormLink } from '../../../config/sitePlan'
+import { dormEntrance, dormLink } from '../../../config/sitePlan'
 
 const northOtherIds = [3, 4, 5, 6, 7, 8, 9, 10, 11, 14] as const
 
@@ -59,7 +61,7 @@ function residences(night: boolean) {
       [273, -100],
       [347, -100],
       [403, -96],
-      [416, -96 + 13 * 7 / 23],
+      ...Array.from({length: 13}, (_, i): [number, number] => [404+i, stadiumApproach(404+i)]),
     ],
     7.4,
   )
@@ -82,16 +84,8 @@ function residences(night: boolean) {
     4,
     '#d8d8cd',
   )
-  k.path(
-    [
-      [arcadeLane.end, gateSteps.center],
-      [466.2, -26],
-    ],
-    4,
-    '#dbd8ca',
-    0.12,
-  )
-  k.path([[436.4, -54.2], [442.5, -40], [446, -26]], 3.6, '#d9d7cb')
+  // The speculative diagonal lawn shortcut is absent from the recorded site.
+  // StadiumPlazaApproach builds the real lower apron and stair instead.
   k.row([356, -211.54], [624, -211.54], 31, 2.05)
   // West grandstand trees now sit on the lawn slope in Stadium, not as roadside blobs.
 
@@ -107,14 +101,15 @@ export function Dormitories({ night }: { night: boolean }) {
       <NorthDormSigns ids={northOtherIds} />
       <DormLakeApproach night={night} />
       <ArcadeApproach night={night} />
+      <StadiumPlazaApproach />
       {northOtherIds.map((id) => {
-        const [x, z, w, d] = dorms[id]
+        const [x, z, w, d] = dormFootprint(id)
         return (
           <PitchedRoof
             key={id}
             x={x}
             z={z}
-            y={residenceGrade(x, z) + 20.16}
+            y={residenceGrade(x, z) + 20.16 + (id===4 ? dormFourRise : 0)}
             w={w + 1.8}
             d={d + 1.8}
             rise={2.25}

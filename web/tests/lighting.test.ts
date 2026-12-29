@@ -36,6 +36,81 @@ import type { RenderItem } from 'three/src/renderers/webgl/WebGLRenderLists.js'
 import type { WebGLRenderer } from 'three'
 import ranges from '../src/engine/schoolKit/plantLodRanges.json'
 
+import { LIGHT_VIEWS } from '../src/engine/camera/cameraViews'
+import { shore } from '../src/config/axisLevels'
+import { lightingPresets, presetLighting, lightDefaults, lightFields, lightKeys, resolveLight, loadLights, saveLights } from '../src/engine/shaderPack/lightingModel'
+import { useShaderPackStore } from '../src/engine/shaderPack/shaderPackStore'
+
+assert(LIGHT_VIEWS.lake[0][1] > shore.water + 1.5)
+const previous = {...lightDefaults.sunset,azimuth:77.3,elevation:45.1}
+assert.deepEqual(lightingPresets.map(p=>{
+  const values = presetLighting(p,previous)
+  const {lighting, sunGain, atmosphere}=resolveLight(p.timeOfDay,values)
+  assert.deepEqual(lighting,values)
+  if(p.name==='阴天') {
+    assert(sunGain < .1)
+    assert(atmosphere.lightHemiIntensity > ATMOSPHERE_PRESETS.day.lightHemiIntensity)
+  }
+  return [p.name,lighting.azimuth,lighting.elevation]
+}),[['清晨',100,15],['上午',135,38],['正午',180,70],['下午',225,42],['黄昏',265,8],['阴天',77.3,45.1]])
+
+// Every render path consumes the same derived sun. Preserve both original
+// directions and colours exactly when changing an unrelated property.
+for (const time of ['day','sunset'] as const) {
+  assert.deepEqual(resolveLight(time).atmosphere, ATMOSPHERE_PRESETS[time])
+  const input = {...lightDefaults[time], wetness: 0}
+  assert.deepEqual(resolveLight(time,input).atmosphere.sunPos, ATMOSPHERE_PRESETS[time].sunPos)
+  for (const key of lightKeys) {
+    const [,min,max] = lightFields[key]
+    for (const value of [min-10,max+10,NaN]) {
+      const result=resolveLight(time,{...input,[key]:value})
+      assert.equal(result.lighting[key],Number.isNaN(value)?lightDefaults[time][key]:value<min?min:max)
+      assert(result.atmosphere.sunPos.every(Number.isFinite))
+    }
+  }
+}
+for (const [azimuth,x,z] of [[0,0,-1],[90,1,0],[180,0,1],[270,-1,0],[360,0,-1]]) {
+  const {atmosphere}=resolveLight('day',{...lightDefaults.day,azimuth,elevation:45})
+  const sun=new Vector3(...atmosphere.sunPos).normalize()
+  assert(sun.distanceTo(new Vector3(x,1,z).normalize())<1e-9)
+}
+{
+  const state = useShaderPackStore.getState
+  state().setLight('power',0)
+  assert.equal(state().atmosphere.sunIntensity,0)
+  state().setLight('ambient',0)
+  assert.equal(state().atmosphere.envIntensity,0)
+  state().setLight('kelvin',9000)
+  assert.equal(state().atmosphere.sunColor,'#cfdeff')
+  state().setLight('elevation',90)
+  assert.equal(new Vector3(...state().atmosphere.sunPos).normalize().y,1)
+  const saved = {name:'日照测试',timeOfDay:state().timeOfDay,lighting:state().lighting}
+  const original = Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  let raw = 'invalid'
+  try {
+    Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+      getItem:()=>raw, setItem:(_key:string,value:string)=>{raw=value},
+    }})
+    assert.deepEqual(loadLights(),[])
+    assert(saveLights([saved]))
+    state().setTimeOfDay('sunset')
+    const [entry]=loadLights()
+    state().applyLighting(entry.timeOfDay,entry.lighting)
+    assert.deepEqual(state().lighting,saved.lighting)
+    assert.equal(state().timeOfDay,'day')
+    state().setAutoExposure(false)
+    assert.equal(state().autoExposure,false)
+    state().resetPack()
+    assert.equal(state().autoExposure,true)
+    assert.deepEqual(state().lighting,lightDefaults.day)
+    assert.deepEqual(loadLights(),[saved])
+  } finally {
+    if(original) Object.defineProperty(globalThis,'localStorage',original)
+    else Reflect.deleteProperty(globalThis,'localStorage')
+  }
+}
+console.log('PASS: sun compass, zenith, eight control limits, colour, saved lighting and reset.')
+
 assert.equal(baseDensity(1920, 1200, 2), 1)
 assert.equal(baseDensity(3840, 2400, 2), 0.5)
 assert.equal(baseDensity(1280, 800, 0.9), 0.9)

@@ -13,7 +13,9 @@ shape.closePath()
 function motto() {
   const tex = new TextureLoader().load('/assets/campus/motto.png')
   tex.colorSpace = SRGBColorSpace
-  // Original neutral lettering occupies the entire texture.
+  // Preserve the crest and vertical calligraphy as photographed.
+  tex.offset.set(595 / 1080, 83 / 720)
+  tex.repeat.set(136 / 1080, 249 / 720)
   return tex
 }
 export function MottoStone() {

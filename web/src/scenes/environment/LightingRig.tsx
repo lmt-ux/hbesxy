@@ -29,7 +29,7 @@ function SkyProbe({ time }: { time: TimeOfDay }) {
   const [day, sunset] = useLoader(RGBELoader, [ATMOSPHERE_PRESETS.day.hdri, ATMOSPHERE_PRESETS.sunset.hdri])
   day.mapping = sunset.mapping = THREE.EquirectangularReflectionMapping
   const texture = time === 'day' ? day : sunset
-  const preset = ATMOSPHERE_PRESETS[time]
+  const preset = useShaderPackStore(s => s.atmosphere)
   useLayoutEffect(() => {
     alternateProbes.set(scene, time === 'day' ? sunset : day)
     return () => {
@@ -54,9 +54,11 @@ function SkyProbe({ time }: { time: TimeOfDay }) {
 export function LightingRig({ overcast = false }: { overcast?: boolean }) {
   const { enableLighting } = useSceneContext()
   const timeOfDay = useShaderPackStore((s) => s.timeOfDay)
-  const preset = ATMOSPHERE_PRESETS[timeOfDay]
+  const preset = useShaderPackStore(s => s.atmosphere)
+  const sunGain = useShaderPackStore(s => s.sunGain)
+  const ambient = useShaderPackStore(s => s.lighting.ambient / 100)
   const tier = useShaderPackStore((s) => s.renderTier)
-  const userWetness = useShaderPackStore((s) => s.roadWetness)
+  const userWetness = useShaderPackStore((s) => s.lighting.wetness / 100)
   const { gl, invalidate } = useThree()
   const hq = enableLighting && !overcast
 
@@ -77,21 +79,16 @@ export function LightingRig({ overcast = false }: { overcast?: boolean }) {
     gl.toneMapping = enableLighting ? THREE.NoToneMapping : THREE.AgXToneMapping
     gl.toneMappingExposure = enableLighting || overcast ? 1 : preset.exposure
     const evening = timeOfDay === 'sunset'
-    bakedLight.uProbeTint.value.set(evening ? '#e6ad92' : '#cbe0ff')
+    bakedLight.uProbeTint.value.set(evening ? '#e6ad92' : '#cbe0ff').multiplyScalar(ambient)
     sunDirUniform.value.set(...preset.sunPos).normalize()
     syncSharedSkyUniforms(preset)
 
-    sunSssColorUniform.value.set(evening ? '#ffc352' : '#c1db5b')
-    sunSssStrengthUniform.value = overcast ? 0.3 : 0.92
+    sunSssColorUniform.value.set('#c6de68').multiply(new THREE.Color(preset.sunColor).lerp(new THREE.Color(0xffffff), .22))
+    sunSssStrengthUniform.value = (overcast ? 0.3 : 0.92) * sunGain
     mineralDetail.value = profiles[tier].detail
-    // Keep the original dry-day midpoint and let the upper range reach puddles.
-    roadWetnessUniform.value = overcast
-      ? 0.3
-      : evening
-        ? userWetness
-        : 0.24 * userWetness + Math.max(0, userWetness - 1) * 1.65
+    roadWetnessUniform.value = overcast && userWetness === .24 ? .3 : userWetness
     invalidate()
-  }, [gl, enableLighting, invalidate, overcast, userWetness, tier, timeOfDay, preset])
+  }, [gl, enableLighting, invalidate, overcast, userWetness, tier, timeOfDay, preset, ambient, sunGain])
 
   return (
     <>
@@ -108,7 +105,7 @@ export function LightingRig({ overcast = false }: { overcast?: boolean }) {
           <Environment
             background={false}
             files="/assets/hdri/summer_overcast.hdr"
-            environmentIntensity={0.72}
+            environmentIntensity={0.72 * ambient}
           />
         </Suspense>
       ) : (
@@ -119,10 +116,10 @@ export function LightingRig({ overcast = false }: { overcast?: boolean }) {
 
       {hq && <primitive object={sunDisc} />}
 
-      {/* Deep restrained fill so low-angle sunlight carves dramatic silhouettes & crisp shadows */}
-      <ambientLight intensity={preset.ambientIntensity * 0.76} />
+      {/* Retain soft sky fill on shaded facades and beneath canopies. */}
+      <ambientLight intensity={preset.ambientIntensity} />
       <hemisphereLight
-        args={[preset.hemiSky, preset.hemiGround, overcast ? 0.58 : preset.lightHemiIntensity * 1.18]}
+        args={[preset.hemiSky, preset.hemiGround, overcast ? 0.58 * ambient : preset.lightHemiIntensity * 1.30]}
       />
 
       {hq ? (
@@ -131,7 +128,7 @@ export function LightingRig({ overcast = false }: { overcast?: boolean }) {
         <FallbackSun
           sunPos={preset.sunPos}
           sunColor={preset.sunColor}
-          intensity={preset.sunIntensity}
+          intensity={overcast ? 1.15 * sunGain : preset.sunIntensity}
           overcast={overcast}
           timeOfDay={timeOfDay}
           enableLighting={enableLighting}

@@ -1,11 +1,11 @@
-import { westTrail } from './lakePlan'
+import { lakeDatum, westTrail } from './lakePlan'
 import type { Point } from './sitePlan'
 
 // The folded pavilion opens east. The garden path stays on the upper level
 // until the turn beside the north wall (second clip, 00:11–00:18).
 export const foldedPavilion = {
   center: [292.25, -66] as Point,
-  baseY: -0.78 + 0.114,
+  baseY: lakeDatum.pavilionTurf + 0.114,
   width: 8.8,
   depth: 3.12,
   sideHeight: 2.38,

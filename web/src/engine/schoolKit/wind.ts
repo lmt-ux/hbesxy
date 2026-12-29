@@ -44,6 +44,8 @@ ${!isDepth ? 'varying vec3 vFoliageWorld;\nvarying vec3 vFoliageNormalW;\nvaryin
     float gustX = sin(phase) * 0.64 + sin(phase * 1.82 + position.x * 1.5) * 0.36;
     float gustZ = cos(phase * 0.86 + fWorld.z * 0.31) * 0.52 + sin(phase * 1.55 + position.z * 1.7) * 0.28;
     float swayAmp = ${tree ? 'smoothstep(1.4, 8.0, position.y) * 0.088' : 'position.y * position.y * 0.22'};
+    // Keep the base still while the crown responds to slower travelling gusts.
+    ${tree ? 'swayAmp *= .88 + .28*sin(summerTime*.68+dot(fWorld.xz,vec2(.12,.09)));' : ''}
     transformed.x += gustX * swayAmp;
     transformed.z += gustZ * swayAmp * 0.62;
   #endif

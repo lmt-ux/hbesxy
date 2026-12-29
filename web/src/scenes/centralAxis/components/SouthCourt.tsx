@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { ZhishanParkingLane } from './ZhishanParkingLane'
+import { zhishanLane } from '../../../config/zhishanParkingPlan'
 import { BufferGeometry, Color, Float32BufferAttribute, DoubleSide } from 'three'
 import { Detail, DetailMesh, stone, steel, tile } from '../../../engine/components/CampusDetail'
 import { CampusSign } from '../../../engine/components/CampusSign'
@@ -315,15 +317,16 @@ function west(l: Detail) {
   k.pave([202, 43.5, 2.19, 27], tile, 0.137)
   k.pave([196.4, 49, 16.79, 1.86], tile, 0.139)
   k.slab([197, 66, 18, 13], '#886848', 0.051)
-  l.grid(179, 56, 5.52, 49)
-  for (let i = 0; i < 3; i++) sharedRow(l, 179.24, 54 + i * 13, 15, Math.PI / 2)
-  sharedRow(l, 179.24, 41, 11, Math.PI / 2)
+  // The former isolated grass-paver row is replaced by the surveyed
+  // double-sided Zhishan parking avenue below.
   for (let j = 0; j < 5; j++) {
     const z = 32.66 + j * 4.75
     p.tree(199, 0.1, z, 7 + (j % 3), true)
     p.tree(205, 0.1, z, 7 + (j % 3))
-    p.tree(191, 0.1, z, 7.13, true)
-    for (const x of [191, 199, 205]) k.disk(x, z, 0.56, 0.053, '#42382c')
+    // East raised leaf-covered tree pool owns these first three trunk
+    // positions. Keep the later existing grove beyond its southern edge.
+    if (z > 44.65) p.tree(191, 0.1, z, 7.13, true)
+    for (const x of z>44.65?[191,199,205]:[199,205]) k.disk(x,z,.56,.053,'#42382c')
     if (j < 4) {
       for (let i = 0; i < 4; i++) {
         const angle = i * Math.PI * 0.5
@@ -350,7 +353,7 @@ function west(l: Detail) {
 }
 const approach = gradePath(
   [
-    [180, 57],
+    [zhishanLane.east, 57],
     [204, 57],
     [207, 56.35],
     [217, 51.15],
@@ -381,6 +384,7 @@ export function SouthCourt({ night }: { night: boolean }) {
   return (
     <>
       <GradePath parts={approach} />
+      <ZhishanParkingLane />
       <DetailMesh layout={upper} />
       <TreeStand plants={lawnTrees} limewash />
       <group position={[0, shore.level, 0]}>

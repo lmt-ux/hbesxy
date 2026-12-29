@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { PitchedRoof } from '../../../engine/components/PitchedRoof'
-import { annexes, library } from '../../../config/axisLevels'
+import { annexes, library, shore } from '../../../config/axisLevels'
 
 import { fitLibraryWing, galleryLift } from './libraryLevels'
 
@@ -120,10 +120,10 @@ function annexKit(night: boolean) {
     }
     k.boxes.push([cx, 11.48, z - 2.62, 8, 0.33, 0.38, '#787977'])
     k.boxes.push([cx + 3.8, 12.32, z - 2.62, 0.52, 2, 0.52, '#747875'])
-    // Ground the NE Annex ([277, -37]) cleanly down to lakeside shore.level (-4.16 m) on its east/south faces
+    // Ground the NE Annex ([277, -37]) cleanly down to lakeside shore.level on its east/south faces
     // so it sits flush with the flat Library East scooter plaza (Daytime Photos 1–3).
     if (cx === 277) {
-      const drop = 4.32
+      const drop = 0.16 - shore.level
       const midLowY = -drop / 2
       k.boxes.push([cx, midLowY, z, 15.86, drop, 15.86, '#2b3137'])
       // Tall dark-frame glass 1F storefront extending down to lakeside plaza on the east face (x = 285)
@@ -137,7 +137,7 @@ function annexKit(night: boolean) {
       // South face facing Main Library north-east corner also extends cleanly down to shore.level
       k.glass.push([cx, midLowY, z + 7.98, 15.6, drop - 0.15, 0.095, '#2b424d'])
       k.boxes.push([cx + 8.06, -0.02, z, 0.14, 0.16, 16.0, frame])
-      k.boxes.push([cx + 8.06, -2.15, z, 0.1, 0.1, 16.0, frame])
+      k.boxes.push([cx + 8.06, midLowY, z, 0.1, 0.1, 16.0, frame])
     }
   }
   fitLibraryWing(k, 3.86, 4.46)

@@ -6,7 +6,10 @@ import { northSteps, northLanding, gateSteps } from '../../../config/lakePlan'
 import { shore } from '../../../config/axisLevels'
 import { courtSteps, terraceSteps, courtToLawn } from '../../../config/courtProfile'
 import { courtToAvenue } from '../../../config/westGrade'
+import { courtBank } from '../../../config/northCurve'
 import { northEntry } from '../../../config/sportsPlan'
+import { eastDormTerrainX,eastDormTerrainZ } from '../../../config/eastDormPlan'
+import { stadiumVergeTerrainX, stadiumVergeTerrainZ } from '../../eastCampus/stadiumPlazaApproachPlan'
 
 // Insert grade breaks locally, keeping the distant mountain grid sparse.
 function axis(start: number, count: number, step: number, extra: number[]) {
@@ -16,6 +19,9 @@ function axis(start: number, count: number, step: number, extra: number[]) {
 }
 
 export const TERRAIN_XS = axis(-685, 190, 10, [
+  337.9,341.0, ...Array.from({length:29},(_,i)=>322+i*.72),
+  ...stadiumVergeTerrainX,
+  ...eastDormTerrainX,
   ...Array.from({ length: 87 }, (_, i) => 32 + i * 2),
   18,
   24,
@@ -61,6 +67,8 @@ export const TERRAIN_XS = axis(-685, 190, 10, [
   462,
   463.4,
   464.8,
+  ...Array.from({length:20},(_,i)=>468+2*i),
+  courtBank.start-.04, courtBank.start, courtBank.end, courtBank.end+.04,
   467.2,
   470.5,
   473.4,
@@ -140,6 +148,11 @@ export const TERRAIN_XS = axis(-685, 190, 10, [
 ])
 
 export const TERRAIN_ZS = axis(-940, 360, 5, [
+  ...Array.from({length:14},(_,i)=>-81.75+i*.25),
+  courtBank.toe-.06, courtBank.toe, courtBank.crest, courtBank.crest+.08,
+  -90.8,-51.7,-80.2,-66, ...Array.from({length:47},(_,i)=>-91+i*.58), ...Array.from({length:20},(_,i)=>-72+i*.55),
+  ...stadiumVergeTerrainZ,
+  ...eastDormTerrainZ,
   ...courtToAvenue.map((p) => courtSteps.foot + p.start),
   ...terraceZ,
   stationApron.north,

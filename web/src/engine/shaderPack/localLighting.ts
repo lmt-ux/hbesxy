@@ -30,13 +30,34 @@ vec3 cloudRadiance(vec3 sky, vec3 field, vec3 ray, vec3 sun, float opacity) {
   cloud = mix(cloud,lit,smoothstep(.49,1.,field.g));
   vec3 rim = mix(vec3(1.,.945,.815),vec3(1.42,.58,.165),dusk);
   // Forward scattering is strongest in translucent fringes, not the opaque core.
-  float density = clamp(field.r,0.,1.);
+  // At 50% keep the original atlas. Erode thin fringes for clear skies,
+  // then fill gaps between the clouds as coverage approaches overcast.
+  float density = mix(max(0.,field.r-max(0.,1.-2.*opacity)),1.,max(0.,2.*opacity-1.));
   float fringe = (1.-smoothstep(.38,.94,density)) * (.28+.72*field.b);
   cloud += rim * (field.b*.31 + scatter*.78*fringe);
-  float column = smoothstep(.028,.168,ray.y)*max(opacity,0.);
+  // Thick cloud cover diffuses the directional highlights and loses its warm rim.
+  cloud = mix(cloud, vec3(.47,.51,.56) + .28*field.g, smoothstep(.62,1.,opacity));
+  float column = smoothstep(.028,.168,ray.y)*min(1.,1.76*opacity);
   // Atlas coverage defines extinction at unit column depth; zero opacity stays clear.
   float transmission = exp(log(max(1.-density,.0001))*column);
   return mix(cloud,sky,transmission);
+}
+`
+
+// Project glazing and wet reflections above the horizon. Mip selection is explicit
+// so rough stone doesn't sparkle as the reflected ray crosses a cloud edge.
+export const REFLECTED_SKY = /* glsl */ `
+${CLOUD_UV}
+uniform sampler2D uCloudField;
+uniform float uCloudTime;
+uniform float uCloudOpacity;
+vec3 reflectedSky(vec3 point, vec3 ray, float blur) {
+  vec3 sky = skyRadiance(vec3(ray.x, max(ray.y,.015),ray.z),0.);
+  if (ray.y > .045 && uCloudOpacity > .001) {
+    vec3 field = textureLod(uCloudField,cloudUV(point,ray,uCloudTime),blur).rgb;
+    sky = cloudRadiance(sky,field,ray,uSunDir,uCloudOpacity);
+  }
+  return sky;
 }
 `
 

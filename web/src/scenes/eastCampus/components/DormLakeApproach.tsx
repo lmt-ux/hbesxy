@@ -29,7 +29,7 @@ const arc = Array.from({ length: 21 }, (_, i): Point => {
 const kerb: Point[] = [[west, south], ...arc, [court.bend, north], [east, bikeFront(east)]]
 const courtPlan: Polygon = [[...kerb, [east, south], [west, south]]]
 const entryPlan: Polygon = [[
-  [roadX, south], [roadX, -86.8], [340.36, -86.8], [340.36, -93.7],
+  [roadX, south], [roadX, -90.8],
   [338, -93.7], [338, north], ...arc.slice().reverse(), [west, south], [roadX, south],
 ]]
 const lanePlan = strip([[roadX, south], [roadX, dormConnector.start]], [[343, south], [343, dormConnector.start]])
@@ -192,7 +192,7 @@ for (const [a, b] of [[south, door.z - door.half], [door.z + door.half, -38.5]])
     (_, z) => roadY(z) + door.count * door.rise - 0.018, 0.52))
 }
 for (const z of [-78, -71, -63, -51, -43, -36]) drain(340.51, z, roadY(z), Math.PI / 2)
-for (const [x, z] of [[336.41, -77], [335.6, -69.3], [336, -61], [336.14, -53.35], [334.85, -44], [335.94, -37]]) {
+for (const [x, z] of [[336, -61], [336.14, -53.35], [334.85, -44], [335.94, -37]]) {
   const y = shoreGrade(x, z)
   trees.push([x, y, z, 4.95 + 0.4 * Math.sin(z), 4.03, z])
   k.cylinders.push([x, y + 1.19, z, 0.235, 0.066, 0.235, '#c3a833'])

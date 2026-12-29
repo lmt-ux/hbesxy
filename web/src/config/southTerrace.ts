@@ -67,8 +67,11 @@ export function southBankGrade(x: number, z: number, ground: number, level: numb
     const lower = southWalls[0].x(z), upper = southWalls[1].x(z)
     const blend = Math.min(unit((z - 13) / 4), unit((39 - z) / 2), unit(x - lower + 1))
     const base = level + topHeight - 0.114
-    const terrace = base + 1.18 * unit((x - lower) / 1.1) + 0.46 * unit((x - lower - 1.1) / 4)
-      + 1.36 * unit((x - upper) / 1.1) + (crest - base - 3) * unit((x - upper - 1.1) / (342 - upper - 1.1))
+    // Coupled to the unchanged lab plateau, not the old sunken lake. Keep
+    // two low retaining bands with the remaining rise in the grass beyond.
+    const relief = Math.max(0, crest - base)
+    const terrace = base + relief * (0.19 * unit((x - lower) / 1.1) + 0.08 * unit((x - lower - 1.1) / 4)
+      + 0.22 * unit((x - upper) / 1.1) + 0.51 * unit((x - upper - 1.1) / (342 - upper - 1.1)))
     ground += (terrace - ground) * blend
   }
   if (z > 37 && z < 54) {

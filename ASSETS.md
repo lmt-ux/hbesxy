@@ -16,3 +16,7 @@
 
 ## 可选超高清素材
 正常流畅、均衡、高画质、极致等档位均用已提供的 1K/512 纹理，无需另行下载。隐藏原始 4K/8K 捕获模式默认关闭；仅在本地补齐全部拥有许可的 web/public/assets/pbr/ 与 web/public/assets/summer/lawn/ 后，可在 web/.env.local 设置 VITE_ENABLE_RAW_ULTRA=true，再使用 ?preset=ultra。完整原始素材和大型安装程序应通过独立授权渠道交付，勿提交到 Git。
+
+## 2026-12-29 运行素材校验
+
+本次同步沿用已核验素材与获准替代，不重新引入原始图片和受限模型。轻量版运行树已按安装包同版便携 ZIP 核对；软件所需文件的相对路径、大小和 SHA-256 见 `web/runtime-assets.json`，可在 `web` 下运行 `node tools/check-runtime-assets.mjs` 检查。

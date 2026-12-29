@@ -1,9 +1,24 @@
 import assert from 'node:assert/strict'
 import { DirectionalLight, Vector3 } from 'three'
-import { densityFor, initialTier, profiles, tiers } from '../src/engine/performance/quality'
+import { aoSamplesFor, clarityFloor, densityFor, initialTier, mirrorWidth, profiles, tiers } from '../src/engine/performance/quality'
 import { aerialBand, anchorShadow, campusCenter, shadowBands } from '../src/scenes/environment/lighting/shadowCache'
 import { useShaderPackStore } from '../src/engine/shaderPack/shaderPackStore'
 import { MENU_TABS, useUiStore } from '../src/store/uiStore'
+
+// Clipping, detail LOD and adaptive resolution are independent user controls.
+const pack = useShaderPackStore.getState()
+pack.setViewRange('walkFar', 304)
+pack.setViewRange('walkDetail', 999)
+assert.equal(useShaderPackStore.getState().walkFar, 300)
+assert.equal(useShaderPackStore.getState().walkDetail, 200)
+pack.setDynamicResolution(false)
+assert.equal(useShaderPackStore.getState().walkFar, 300)
+pack.setViewRange('walkFar', Number.NaN)
+assert.equal(useShaderPackStore.getState().walkFar, 2200)
+assert.equal(useShaderPackStore.getState().walkDetail, 200)
+pack.resetPack()
+assert.equal(useShaderPackStore.getState().walkDetail, 100)
+assert.equal(useShaderPackStore.getState().dynamicResolution, true)
 
 assert.equal(initialTier(), 'balanced')
 assert.equal(densityFor('balanced', 1920, 1080, 1), 1)
@@ -18,6 +33,23 @@ for (const [w, h, display] of [[1920, 1080, 1], [1536, 960, 2], [5120, 2880, 2]]
     assert.equal(useShaderPackStore.getState().renderTier, tier)
   }
 }
+
+// The clarity-first modes protect the main image before secondary effects.
+assert.equal(clarityFloor('performance', 1200), .625)
+assert.equal(clarityFloor('balanced', 1200) * 1200, 900)
+assert.equal(clarityFloor('high', 1200) * 1200, 1080)
+assert.equal(clarityFloor('ultra', 720), 1)
+for (const t of tiers) {
+  assert(mirrorWidth(t, true, false) <= mirrorWidth(t, false, false))
+  assert.equal(mirrorWidth(t, true, true), 1280)
+  for (const h of [480, 720, 960, 1440, 2160]) assert(clarityFloor(t,h)>0 && clarityFloor(t,h)<=1)
+}
+assert.equal(mirrorWidth('high', false, false), 1024)
+assert.equal(mirrorWidth('high', true, false), 768)
+assert.equal(aoSamplesFor('performance', true, false), 0)
+assert.equal(aoSamplesFor('high', false, false), 12)
+assert.equal(aoSamplesFor('high', true, false), 6)
+assert.equal(aoSamplesFor('ultra', true, true), 24)
 
 const sun = new DirectionalLight()
 const dir = new Vector3(285, -118, 165).normalize()

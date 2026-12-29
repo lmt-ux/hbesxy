@@ -16,12 +16,12 @@ export function ShaderPackPanel() {
   const setFilmFilter = useShaderPackStore((s) => s.setFilmFilter)
   const godRayIntensity = useShaderPackStore((s) => s.godRayIntensity)
   const setGodRayIntensity = useShaderPackStore((s) => s.setGodRayIntensity)
-  const roadWetness = useShaderPackStore((s) => s.roadWetness)
-  const setRoadWetness = useShaderPackStore((s) => s.setRoadWetness)
+  const roadWetness = useShaderPackStore((s) => s.lighting.wetness/100)
+  const setRoadWetness = useShaderPackStore((s) => s.setLight)
   const exposureBoost = useShaderPackStore((s) => s.exposureBoost)
   const setExposureBoost = useShaderPackStore((s) => s.setExposureBoost)
-  const cloudOpacity = useShaderPackStore((s) => s.cloudOpacity)
-  const setCloudOpacity = useShaderPackStore((s) => s.setCloudOpacity)
+  const cloudOpacity = useShaderPackStore((s) => s.lighting.clouds/100)
+  const setCloudOpacity = useShaderPackStore((s) => s.setLight)
   const resetPack = useShaderPackStore((s) => s.resetPack)
 
   const { setMode, flyTo, clearSelected, toggleLighting, enableLighting } = useSceneContext()
@@ -195,10 +195,10 @@ export function ShaderPackPanel() {
           <input
             type="range"
             min={0}
-            max={1.4}
-            step={0.05}
+            max={1}
+            step={0.01}
             value={roadWetness}
-            onChange={(e) => setRoadWetness(Number(e.target.value))}
+            onChange={(e) => setRoadWetness('wetness',Number(e.target.value)*100)}
           />
         </label>
 
@@ -225,10 +225,10 @@ export function ShaderPackPanel() {
           <input
             type="range"
             min={0}
-            max={1.1}
-            step={0.05}
+            max={1}
+            step={0.01}
             value={cloudOpacity}
-            onChange={(e) => setCloudOpacity(Number(e.target.value))}
+            onChange={(e) => setCloudOpacity('clouds',Number(e.target.value)*100)}
           />
         </label>
 

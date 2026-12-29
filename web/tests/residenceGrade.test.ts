@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {
+  lawnBack, lawnHeight, approachSection, stadiumApproach,
   mall,
   indoorBounds,
   deckBounds,
@@ -10,7 +11,13 @@ import {
   stairRatio,
   chongdeSouthGrade,
 } from '../src/config/residenceGrade'
+import { shopLine, shopBays, lawnPath } from '../src/config/shopLawn'
+import { shopWalkMesh } from '../src/scenes/eastCampus/components/ShopLawn'
 import { floor, sportsGrade } from '../src/config/sportsPlan'
+import { corridorEdges,corridorY,northWallTop } from '../src/config/northCurve'
+import { dormBranch,dormJunctionZ,eastDormWallSection,eastDormBankY,trackNorthAt } from '../src/config/eastDormPlan'
+import { eastDormSeamMeshes } from '../src/scenes/eastCampus/components/ResidenceTerraces'
+import { DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { dorms, type Point } from '../src/config/sitePlan'
 import { terrainService } from '../src/service/terrainService'
 import { EAST_CAMPUS_COLLIDERS as obstacles } from '../src/scenes/eastCampus/eastCampus.config'
@@ -35,6 +42,39 @@ function path(points: Point[]) {
       prev = y
     }
   }
+}
+// Dorm 1: the last bay ends at the stair opening. Sample the connector
+// across its width, including the transition onto the promenade.
+{
+  let end = shopLine.east
+  for (const {x,width} of shopBays) {
+    assert(Math.abs(x+width/2-end)<1e-6)
+    assert(width>1.4 && width<4)
+    end = x-width/2
+  }
+  assert(Math.abs(end-shopLine.west)<1e-6)
+  assert.equal(shopBays[4].name,'7-ELEVEN')
+  assert(lawnBack(425)-shopLine.apron>8)
+  for(const x of [403,441.5]) assert(Math.abs(stadiumApproach(x)+89-(x-426)*7/23)<1e-6)
+  for(let x=409;x<=435;x+=.25) {
+    const dz=(stadiumApproach(x+.01)-stadiumApproach(x-.01))/.02
+    const width=approachSection(x,false).edge-approachSection(x,true).edge
+    assert(Math.abs(width/Math.hypot(1,dz)-7.4)<.02)
+  }
+  const mesh=new Mesh(shopWalkMesh,new MeshBasicMaterial({side:DoubleSide}))
+  for(const dx of [-.88,0,.88]){
+    const a=lawnPath.streetX+dx, b=lawnPath.shopX+dx
+    const z0=lawnBack(a)
+    path([[a,z0+.48],[a,z0],[b,shopLine.apron],[b,-103]])
+    for(let i=1;i<40;i++){
+      const x=a+(b-a)*i/40, z=z0+(shopLine.apron-z0)*i/40
+      const hit=new Raycaster(new Vector3(x,3,z),new Vector3(0,-1,0)).intersectObject(mesh)[0]
+      assert(hit && Math.abs(hit.point.y-lawnHeight(x,z))<.004,'connector surface at '+x)
+      assert(Math.abs(walk(x,z)-hit.point.y)<.004,'connector grade at '+x)
+    }
+  }
+  path([[425.23,-101.5],[433.4,-101.5],[435.1,-100.2],[435.1,-98.1],[438,-98.1],[438,-109.25]])
+  console.log('PASS: Dorm 1 shops, approach width and three clear paths across the lawn.')
 }
 for (const [n, [x, z, w, d]] of Object.entries(dorms)) {
   const h = residenceGrade(x, z)
@@ -128,4 +168,70 @@ for (const x of [449, 545]) {
   ])
   for (let z = -128; z >= -188; z--) assert(walk(x, z) >= walk(x, z - 1))
 }
+// East side of the north sports road: the visible roadway, low wall,
+ // lawn mesh, fence, sports foundation and walking height share one section.
+assert(Math.abs(eastDormWallSection(556).top-northWallTop)<1e-6)
+for(let x=556;x<=621;x+=.25){
+  const {dorm,court}=corridorEdges(x),s=eastDormWallSection(x)
+  assert(Math.abs(court-dorm-6.1)<1e-8)
+  assert(trackNorthAt(x)-court>=.84999, 'road intrudes on existing track at '+x)
+  for(const z of [dorm+.45,(dorm+court)/2,court-.45]){
+    assert(Math.abs(walk(x,z)-corridorY(x,z))<1e-6)
+    assert(terrainService.getHeight(x,z)<walk(x,z))
+    assert(!obstacles.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ),
+      'false east road crossing collision at '+x+','+z)
+  }
+  if(x>=584&&x<=612){
+    assert(Math.abs((s.top-s.road)-.53)<.001)
+    const mid=(s.wallBack+s.crestZ)/2
+    assert(eastDormBankY(x,mid)>s.top && eastDormBankY(x,mid)<s.crestY)
+    assert(Math.abs(terrainService.getHeight(x,mid)-eastDormBankY(x,mid))<.06,
+      'grass mesh and terrain disagree at '+x)
+  }
+}
+// Preserve the straight 5.7-unit court driveway and flush walking junction.
+const join=corridorEdges(545).dorm
+for(let z=-91;z<=join+.2;z+=.1){
+ const h=walk(545,z)
+ assert(Math.abs(walk(545,z+.1)-h)<.035,'stepped driveway seam '+z)
+ assert(!obstacles.some(b=>545>b.minX&&545<b.maxX&&z>b.minZ&&z<b.maxZ),'blocked driveway seam')
+}
+assert(Math.abs(walk(545,join-.02)-walk(545,join+.02))<.018)
+// Screenshot defect: two former surfaces had an open grass slit and their
+// separate Z ends left a wedge at the asphalt road. Raycast the ACTUAL
+// tessellated driveway and continuous sidewalk; never just sample a formula.
+const seamMaterial=new MeshBasicMaterial({side:DoubleSide})
+const seamRoad=new Mesh(eastDormSeamMeshes.road,seamMaterial)
+const seamWalk=new Mesh(eastDormSeamMeshes.walk,seamMaterial)
+const ray=new Raycaster()
+const hit=(mesh:Mesh,x:number,z:number)=>{
+ ray.set(new Vector3(x,12,z),new Vector3(0,-1,0))
+ return ray.intersectObject(mesh,false)[0]?.point.y
+}
+for(const dx of [-.045,.045]){
+ const x=dormBranch.east+dx,subject=dx<0?seamRoad:seamWalk,other=dx<0?seamWalk:seamRoad
+ for(let z=-94;z<dormJunctionZ(x)-.01;z+=.037){
+   const y=hit(subject,x,z)
+   assert(y!==undefined&&y>terrainService.getHeight(x,z)+.025,'grass slit beside kiosk '+x+','+z)
+   assert(hit(other,x,z)===undefined,'overlapping pavement at '+x+','+z)
+ }
+}
+for(let x=dormBranch.west+.02;x<dormBranch.apronEast-.02;x+=.04){
+ const m=x<dormBranch.east?seamRoad:seamWalk
+ const end=dormJunctionZ(x)
+ // At the mathematically common edge, Float32 vertex rounding can
+ // put a ray infinitesimally on the neighboring triangle.
+ const y=hit(m,x,end-.018) ?? (Math.abs(x-dormBranch.east)<1e-4?hit(seamWalk,x,end-.018):undefined)
+ assert(y!==undefined&&y>terrainService.getHeight(x,end-.018)+.025,'stub/wedge at main road '+x)
+ assert(hit(m,x,end+.035)===undefined,'old pavement overhang over asphalt road '+x)
+ assert(Math.abs(y-walk(x,end+.001))<.025,'level discontinuity at main road '+x)
+}
+const p=eastDormSeamMeshes.walk.getAttribute('position'),uv=eastDormSeamMeshes.walk.getAttribute('uv')
+for(let i=0;i<p.count;i++) {
+  assert(Math.abs(uv.getX(i)-p.getX(i))<.001)
+  assert(Math.abs(uv.getY(i)+p.getZ(i))<.001)
+}
+seamMaterial.dispose()
+console.log('PASS: continuous kiosk pavers, shared curb chord, no omitted or stacked triangles.')
+console.log('PASS: straight east dorm drive, low concrete toe wall, sloped turf and unchanged track clearance.')
 console.log('PASS: 1–14 foundations, upper dorm entries, shop passage, open staircase and downhill roads.')

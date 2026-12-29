@@ -57,8 +57,11 @@ for (let i = 1; i < survey.length; i++) {
   }
 }
 assert(Math.abs(previous - shore.level) < 0.001)
-assert(shoreGrade(311, 68.4) < -0.4 && shoreGrade(301, 54) < -2.9)
-assert(shoreGrade(309, 55) > shoreGrade(302, 55) + 1.2)
+// This walk descends from the local zero to the lake. Test its shoulder,
+// toe and crossfall as fractions of the section, not the obsolete -4m excavation.
+const relief = -shore.level
+assert(shoreGrade(311, 68.4) < -0.09*relief && shoreGrade(301, 54) < -0.69*relief)
+assert(shoreGrade(309, 55) > shoreGrade(302, 55) + 0.28*relief)
 for (const centre of [235, 277]) {
   for (let j = -90; j <= 90; j++) assert(clear(centre + j / 10, 38))
   assert(Math.abs(walk(centre, 38) - shore.level - 0.54) < 0.001)

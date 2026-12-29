@@ -67,13 +67,14 @@ function Tile({ data }: { data: GroundPatch }) {
 
   useEffect(() => {
     const halfDiag = Math.hypot(data.w, data.d) * 0.6
-    const limit = (data.scale ?? 0.088) > 0.12 ? 30 : 20
-    return registerCameraLod((cameraPos, cameraAlt) => {
+    const baseLimit = (data.scale ?? 0.088) > 0.12 ? 30 : 20
+    return registerCameraLod((cameraPos, cameraAlt, detail) => {
       if (cameraAlt > 55) {
         mesh.visible = false
         return
       }
       const d = tmp.copy(center).applyMatrix4(mesh.matrixWorld).distanceTo(cameraPos)
+      const limit = baseLimit * detail
       const edge = d - halfDiag
       mesh.visible = edge < limit
       if (mesh.visible) {

@@ -26,6 +26,7 @@ import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Parking, StreetParking } from '../../../engine/components/StreetParking'
 import { strip, surface } from '../../../service/landscapeGeometry'
 import { terrainService } from '../../../service/terrainService'
+import { eastDormWallSection } from '../../../config/eastDormPlan'
 import { fieldPaint, northPaintArea, paintArea } from '../fieldPaint'
 import { local } from '../../../config/planScale'
 import { arcadeY, terraceLift } from '../../../config/axisLevels'
@@ -50,6 +51,16 @@ import {
 } from '../../../config/sportsPlan'
 
 const sportsParking = new Parking()
+const eastNorthPad=(()=>{
+  const north:[number,number][]=[],south:[number,number][]=[]
+  for(let i=0;i<=112;i++){
+    const x=556+i*.5
+    north.push([x,Math.max(-80.30,eastDormWallSection(x).crestZ+.015)])
+    south.push([x,-51])
+  }
+  return surface([strip(north,south)],()=>floor-.025,.9)
+})()
+
 
 const CAGE_H = 2.9,
   CAGE_HX = 6.17,
@@ -547,7 +558,13 @@ export function makeStadium(night: boolean) {
   // The west end is cut back to the diagonal perimeter in the court surface.
   // End the exposed pads at the painted court edges. The court already has a
   // continuous base, and a second shadow-casting slab just below it causes striping.
-  k.slab([566.9, -65.65, 90.2, 29.3], '#1a5644', floor - 0.025, 0.14)
+  // West part of the old north pad is preserved. The east half is now
+  // clipped along the surveyed lawn shoulder instead of hovering over it.
+  // Leave the stairwell open all the way to its top riser. Stop the west
+  // strip behind the new fence line instead of cantilevering over the bank.
+  for(const [a,b,edge] of [[521.8,523.5,-78.69],[523.5,534.5,northEntry.top],[534.5,556,-80.30]]){
+    k.slab([(a+b)/2,(edge-51)/2,b-a,-51-edge], '#1a5644', floor-.025, .14)
+  }
   k.slab([(standBank.curb + 612) / 2, -45.9, 612 - standBank.curb, 10.2], '#1a5644', floor - 0.025, 0.14)
   k.slab([551, 20.5, 116, 123], '#c1bdb2', floor - 0.03, 0.12)
   k.slab([521, 81, 74, 81], '#367c70', floor - 0.032, 0.14)
@@ -832,8 +849,11 @@ export function makeStadium(night: boolean) {
   // Sloped dark-grey granite-clad cheek walls & light-grey coping caps flanking the north stairs
   for (const side of [-1, 1] as const) {
     const wx = northEntry.x + side * (northEntry.half + 0.22)
-    for (let i = 0; i < 6; i++) {
-      const t = (i + 0.5) / 6
+    const segments = northEntry.steps * 2
+    const run = northEntry.top - northEntry.foot
+    const rise = northEntry.to - northEntry.from
+    for (let i = 0; i < segments; i++) {
+      const t = (i + 0.5) / segments
       const czWall = northEntry.foot + (northEntry.top - northEntry.foot) * t
       const topY = northEntry.from + (northEntry.to - northEntry.from) * t + 0.72
       k.boxes.push([
@@ -842,11 +862,12 @@ export function makeStadium(night: boolean) {
         czWall,
         0.42,
         topY,
-        (northEntry.top - northEntry.foot) / 6 + 0.05,
+        run / segments + 0.01,
         graniteDark,
       ])
-      k.slab([wx, czWall, 0.52, (northEntry.top - northEntry.foot) / 6 + 0.06], graniteCap, topY + 0.06, 0.12)
     }
+    k.boxes.push([wx, northEntry.from+rise/2+.73, northEntry.foot+run/2,
+      .52, .15, Math.hypot(run,rise)+.04, graniteCap, 0, -Math.atan2(rise,run)])
   }
   // Grey granite tiled top landing plaza connecting north stairs, basketball court gate, and track curve
   k.pave([529, -70.6, 14.0, 13.2], '#8e908c', floor - 0.006, 0.18)
@@ -1530,6 +1551,9 @@ export function Stadium() {
         />
       </mesh>
       <EastSportsHall />
+      <mesh geometry={eastNorthPad} receiveShadow>
+        <CampusSurface id="concrete_pavement" color="#416b50" repeat={[.65,.65]} />
+      </mesh>
       <mesh geometry={winterWhiteMesh} castShadow>
         <meshStandardMaterial color="#e9e8df" roughness={0.84} />
       </mesh>

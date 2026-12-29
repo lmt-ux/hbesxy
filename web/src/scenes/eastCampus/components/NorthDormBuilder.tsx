@@ -1,5 +1,6 @@
+import { dormFourRise } from '../../../config/northCurve'
 import { residenceGrade } from '../../../config/residenceGrade'
-import { dorms, type Footprint } from '../../../config/sitePlan'
+import { sceneDorms, type Footprint } from '../../../config/sitePlan'
 import { CampusSign } from '../../../engine/components/CampusSign'
 import type { Kit } from '../../../engine/components/SiteKit'
 
@@ -7,7 +8,7 @@ import type { Kit } from '../../../engine/components/SiteKit'
 // the mapped footprints stop short, which would leave an oversized roof terrace in front.
 const STREET_EXT: Partial<Record<number, number>> = { 1: 7.45, 2: 7.45 }
 export function dormFootprint(id: (typeof NORTH_DORM_IDS)[number]): Footprint {
-  const [x, z, w, d] = dorms[id]
+  const [x, z, w, d] = sceneDorms[id]
   const ext = STREET_EXT[id] ?? 0
   return [x - ext / 2, z, w + ext, d]
 }
@@ -66,6 +67,7 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
   const before = kit.boxes.length
   const beforeGlass = kit.glass.length
 
+  const rise = id === 4 ? dormFourRise : 0
   const floors = 6
   const floorH = 3.25
   const totalH = floors * floorH // 19.5 m
@@ -76,7 +78,8 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
   // Core massing
   kit.boxes.push([x, 0.28, z, w + 0.36, 0.56, d + 0.36, BLUE_GREY_DARK])
   // 1F blue-grey perimeter base
-  kit.boxes.push([x, 1.72, z, w + 0.08, 3.44, d + 0.08, BLUE_GREY])
+  kit.boxes.push([x, (3.44+rise)/2, z, w + 0.08, 3.44+rise, d + 0.08, BLUE_GREY])
+  const upperStart = kit.boxes.length
   // Projecting horizontal belt ledge between 1F and 2F
   kit.boxes.push([x, 3.38, z, w + 0.52, 0.26, d + 0.52, BLUE_GREY_LIGHT])
   // 2F–5F white structural shell
@@ -149,6 +152,8 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
     }
   }
 
+  let streetStart = -1, streetEnd = -1
+  let streetGlass = -1, streetGlassEnd = -1
   // Long North & South facades
   const bayW = 4.25
   const bays = Math.floor((w - 2.6) / bayW)
@@ -158,6 +163,59 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
     const isEntranceFace = side === meta.entranceSide
     const wz = z + side * (d / 2)
 
+    if ((id === 4 || id === 1) && side === 1) {
+      streetStart = kit.boxes.length
+      streetGlass = kit.glass.length
+      // Street side: paired windows with a narrow full-height louver between
+      // each pair. The higher ground outside requires raised ground-floor sills.
+      const pairs = id === 1 ? 12 : 10
+      const pitch = (w - 1.6) / pairs
+      // Use local coordinates below the shifted belt. Glass, jambs, sill
+      // and wall panels meet edge to edge instead of crossing at the corners.
+      const plinth = .33
+      const frame = (u:number,y:number,width:number,h:number,front:number,depth:number,color:string) =>
+        kit.boxes.push([u,y,wz+front-depth/2,width,h,depth,color])
+      frame(x,1.79,w,2.92,.093,.053,'#a7b5c1')
+      frame(x,.37,w,.08,.19,.097,'#d5d6cf')
+      function streetWindow(u:number){
+        frame(u,.78,1.82,.74,.145,.052,'#d9c7a9')
+        frame(u,1.195,1.95,.09,.265,.172,'#deddd4')
+        // Bottom rail, transom and lintel between the jambs.
+        for(const s of [-1,1]){
+          frame(u+s*.866,2.165,.068,1.85,.235,.142,MULLION)
+          frame(u+s*.29,2.165,.046,1.85,.229,.136,MULLION)
+        }
+        for(const [offset,width] of [[-.5725,.519],[0,.534],[.5725,.519]]){
+          for(const y of [1.27,2.58,3.06]) frame(u+offset,y,width,.06,.23,.137,MULLION)
+          for(const [y,h] of [[1.925,1.25],[2.82,.42]]){
+            const pane:[number,number,number,number,number,number,string]=
+              [u+offset,y,wz+.119,width,h,.052,night?glassColor:'#405964']
+            if(night)kit.glass.push(pane)
+            else kit.boxes.push(pane)
+          }
+        }
+      }
+      for (let i=0; i<pairs; i++) {
+        const cx=x+(i-(pairs-1)/2)*pitch
+        addLouverShaft(cx, plinth, 3.25-plinth, wz+.093, .61, 'z', 1, 29)
+        addLouverShaft(cx, 3.52, band6Y-3.58, wz+.03, .61, 'z', 1, 95)
+        for(const s of [-1,1]) {
+          const u=cx+s*(id === 1 ? pitch/4 : 1.42)
+          streetWindow(u)
+          for(let f=1;f<5;f++) {
+            const y=f*floorH+1.76
+            kit.boxes.push([u,y,wz+.032,1.98,3.18,.11,'#d8c9ab'])
+            kit.boxes.push([u,y+.99,wz+.071,1.98,.44,.095,'#adb8be'])
+            addWindow(u,y-.06,wz+.12,1.76,1.74,'z',1)
+          }
+          addWindow(u,band6Y+1.62,wz+.05,1.72,1.48,'z',1)
+        }
+        if(i<pairs-1)kit.boxes.push([cx+pitch/2,9.88,wz+.065,id === 1 ? pitch/2-2 : 1.06,band6Y-3.45,.16,WHITE_WALL])
+      }
+      streetEnd = kit.boxes.length
+      streetGlassEnd = kit.glass.length
+      continue
+    }
     for (let b = 0; b < bays; b++) {
       const bx = startX + b * bayW
       // Skip regular window bays overlapping the central protruding stairwell tower
@@ -194,7 +252,7 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
       const towerW = 4.65
       const proj = 1.15
       const tz = wz + side * (proj / 2)
-      kit.boxes.push([x, totalH / 2 + 0.05, tz, towerW, totalH + 0.1, proj, BLUE_GREY_LIGHT])
+      kit.boxes.push([x, (totalH-rise)/2 + 0.05, tz, towerW, totalH + rise + 0.1, proj, BLUE_GREY_LIGHT])
       // Tower cornice wrap matching 6F belt & top eaves
       kit.boxes.push([x, band6Y + 0.12, tz, towerW + 0.34, 0.34, proj + 0.28, BLUE_GREY_LIGHT])
       kit.boxes.push([x, 19.62, tz, towerW + 0.48, 0.34, proj + 0.38, BLUE_GREY_LIGHT])
@@ -334,6 +392,19 @@ export function addNorthDorm(kit: Kit, id: (typeof NORTH_DORM_IDS)[number], nigh
     }
   }
 
+  // Lift the upper floors together, leaving the court-side doorway and
+  // canopy on their original datum. The street windows use the higher sill.
+  if(rise){
+    for(let i=upperStart;i<kit.boxes.length;i++){
+      const p=kit.boxes[i]
+      const canopy=p[2]<z-d/2-1.15 && p[1]<4
+      if((i>=streetStart && i<streetEnd) || (p[1]>=3.25 && !canopy))p[1]+=rise
+    }
+    for(let i=beforeGlass;i<kit.glass.length;i++){
+      const p=kit.glass[i]
+      if(p[1]>=3.25 || (i>=streetGlass && i<streetGlassEnd))p[1]+=rise
+    }
+  }
   // Lift the entire building onto its level terrace pad
   for (let i = before; i < kit.boxes.length; i++) kit.boxes[i][1] += base
   for (let i = beforeGlass; i < kit.glass.length; i++) kit.glass[i][1] += base
@@ -354,7 +425,7 @@ export function NorthDormSigns({ ids }: { ids: readonly (typeof NORTH_DORM_IDS)[
         const stacked = id === 1 || id === 2
         const labelZ = stacked ? (id === 1 ? z - 4.8 : z + 4.8) : z
         const numZ = stacked ? labelZ : z - 4.9
-        const numY = stacked ? base + 15.1 : base + 14.3
+        const numY = stacked ? base + 15.1 : base + 14.3 + (id===4?dormFourRise:0)
         const titleZ = stacked ? labelZ : z + 4.9
         const titleY = stacked ? base + 12.9 : base + 12.1
         const porticoZ = z + meta.entranceSide * (d / 2 + 2.98)

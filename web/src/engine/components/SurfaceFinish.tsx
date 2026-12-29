@@ -7,7 +7,8 @@ import {
   Vector2,
 } from 'three'
 import { createNoise2D } from 'simplex-noise'
-import { BAKED_LIGHT, bakedLight } from '../shaderPack/localLighting'
+import { GLSL_CORE } from '../shaderPack/glslCore'
+import { BAKED_LIGHT, bakedLight, REFLECTED_SKY } from '../shaderPack/localLighting'
 import { SKY_RADIANCE_GLSL, sharedSkyUniforms } from '../../scenes/environment/atmosphere/skyModel'
 import { type XYZ } from '../../config/planScale'
 
@@ -139,12 +140,15 @@ export function finish(shader: Shader, kind: 'granite' | 'metal' | 'mirror' | 'w
  // Gentle base plinth grounding (0..0.55m) & subtle natural per-panel shade variation
  float splashAO=mix(1.0,0.92+0.08*smoothstep(0.0,0.55,vArchWorldP.y),archVert);
  vec3 stoneVar=vec3(1.0+slabWarm*0.018,1.0+slabWarm*0.008,1.0-slabWarm*0.015);
- float stoneMod=1.0+archVert*fineFade*(slabRand*0.042)-joint*0.30;
+ // Patchy runoff starts under the horizontal joints and fades down each panel.
+ float runoff=texture2D(uGrain,faceXY*vec2(.92,.064)).g;
+ float stain=smoothstep(.55,.85,runoff)*smoothstep(.52,.98,slabF.y)*archVert*fineFade;
+ float stoneMod=1.0-.065*stain+archVert*fineFade*(slabRand*0.042)-joint*0.30;
 
  // Match bright sunlit warm-cream sandstone of real campus photos (01_湖畔楼群 / close-up photos)
  // and blend seamlessly with adjacent SiteKit stone panels
  diffuseColor.rgb*=vec3(1.26,1.24,1.18)*microStone*stoneMod*splashAO*stoneVar;
- roughnessFactor=clamp(0.72+grit.g*0.08+slabRand*0.04*fineFade+joint*0.24,0.56,0.96);
+ roughnessFactor=clamp(0.72+stain*.09+grit.g*0.10+slabRand*0.07*fineFade+joint*0.24,0.56,0.96);
  `
  }
  `,
@@ -217,8 +221,7 @@ export function PolishedMetal() {
 function shopReflection(shader: Shader) {
   Object.assign(shader.uniforms, bakedLight, sharedSkyUniforms)
   shader.fragmentShader =
-    BAKED_LIGHT +
-    SKY_RADIANCE_GLSL +
+    GLSL_CORE + BAKED_LIGHT + SKY_RADIANCE_GLSL + REFLECTED_SKY +
     shader.fragmentShader.replace(
       '#include <lights_fragment_end>',
       `
@@ -226,14 +229,14 @@ function shopReflection(shader: Shader) {
     vec3 p = cameraPosition - (vec4(vViewPosition,0.) * viewMatrix).xyz;
     vec3 ray = inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix);
     vec4 local = localRadiance(p,ray,1.4);
-    vec3 shopSky = skyRadiance(vec3(ray.x, max(ray.y, 0.015), ray.z), 0.0) * 0.78;
+    vec3 shopSky = reflectedSky(p,ray,1.4) * 0.78;
     vec3 shopEnv = mix(shopSky, local.rgb, clamp(local.a * 0.85, 0.0, 1.0));
     float shopFres = 0.055 + 0.945 * pow(max(1.0 - clamp(abs(dot(geometryViewDir, normal)), 0.0, 1.0), 0.0001), 4.2);
     reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, shopEnv * (0.45 + 0.55 * shopFres), 0.82);
   `,
     )
 }
-const shopGlassKey = () => 'shop-glass-sky-v2'
+const shopGlassKey = () => 'shop-glass-sky-v3'
 export function ShopGlass({ at: _at }: { at: XYZ }) {
   return (
     <meshPhysicalMaterial

@@ -11,7 +11,8 @@ import { Streetscape } from '../../../engine/components/Streetscape'
 import { benchPoint, pavilionSteps, stairBankY, redMedallionCluster, steelTubeSculpture } from '../../../config/libraryToCanteen'
 import { westTrail } from '../../../config/lakePlan'
 import { shoreGrade } from '../../../config/axisLevels'
-import { exhibitPoint, exhibitYaw, type Point } from '../../../config/sitePlan'
+import type { Point } from '../../../config/sitePlan'
+import { exhibitionLanternPositions } from '../../../config/zhijingOuter'
 import { LanternColumns } from './LanternColumns'
 import type { XYZ } from '../../../config/planScale'
 
@@ -125,15 +126,7 @@ walk(
   ],
   2.6,
 )
-// Old curved NW Annex lawn path removed; the single straight shortcut path is modeled in ExhibitionWalk.tsx.
-walk(
-  [
-    [220, -59],
-    [236, -58],
-    [248, -60],
-  ],
-  3.1,
-)
+// The lawn east of the Party History wall has no cross-lawn spur; keep the real entrance T in ExhibitionWalk.
 walk(
   [
     [194, -54],
@@ -305,7 +298,6 @@ for (let i = 0; i < 18; i++) {
   k.slab([260 + 10.3 * Math.cos(t), -100 + 10.3 * Math.sin(t), 0.104, 1.55, -t], '#f2f2ee', 0.132, 0.018)
 }
 const gardenBases: XYZ[] = []
-const exhibitBases: XYZ[] = []
 function lantern(px: number, pz: number) {
   const [x, z] = plantSite(px, pz, 0.54)
   const islandLamp = px >= 270 && pz > -83 && pz < -60
@@ -351,12 +343,8 @@ for (const [x, z] of [
   [285, -88],
 ])
   lantern(x, z)
-for (const s of [-1, 1])
-  for (const u of [9.5, 40.98, 65.6]) {
-    const [x, z] = exhibitPoint(u, s * 4.7)
-    exhibitBases.push([x, 0, z])
-    heads.push([x, 2.58, z])
-  }
+// The surveyed slim exhibit fixtures are rendered by ExhibitionWalk; share only their light heads here.
+for (const [x,z] of exhibitionLanternPositions) heads.push([x, 2.04, z])
 // The young deciduous trees have an open crown, so the pavilion remains visible through the grove.
 function gardenTree(x: number, y: number, z: number, h: number, seed: number) {
   const bark = '#554333'
@@ -551,7 +539,6 @@ export function LibraryGarden({ night }: { night: boolean }) {
         <meshStandardMaterial vertexColors />
       </mesh>
       <StreetParking layout={lot} />
-      <LanternColumns bases={exhibitBases} variant="exhibit" yaw={exhibitYaw} night={night} />
       <LanternColumns bases={gardenBases} variant="garden" night={night} />
       {night && (
         <>

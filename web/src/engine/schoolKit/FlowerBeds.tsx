@@ -96,7 +96,7 @@ function BedCell({ items }: { items: Posy[] }) {
   }, [items])
   const ball = useMemo(() => new T.Sphere(), [])
   useEffect(() => {
-    return registerCameraLod((cameraPos, cameraAlt) => {
+    return registerCameraLod((cameraPos, cameraAlt, detail) => {
       if (!ref.current) return
       if (cameraAlt > 85) {
         batch.visible = false
@@ -106,8 +106,8 @@ function BedCell({ items }: { items: Posy[] }) {
         .copy(batch.boundingSphere!)
         .applyMatrix4(batch.matrixWorld)
         .distanceToPoint(cameraPos)
-      batch.visible = distance < 78
-      batch.geometry = distance > (batch.geometry === geo ? 15 : 12) ? far : geo
+      batch.visible = distance < 78 * detail
+      batch.geometry = distance > (batch.geometry === geo ? 15 : 12) * detail ? far : geo
     })
   }, [ball, batch])
   useEffect(

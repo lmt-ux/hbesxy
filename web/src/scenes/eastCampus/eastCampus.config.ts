@@ -1,12 +1,15 @@
+import { westCorridorObstacles } from '../../config/northCurve'
 import { sportsBarriers, floor } from '../../config/sportsPlan'
 import { residenceWalls, residenceGrade } from '../../config/residenceGrade'
 import { bridgeHeight, arcadeY, terraceLift } from '../../config/axisLevels'
 import { waterfrontColliders } from './waterfrontPlan'
+import { plazaSeatObstacles, plazaWalkTree } from './plazaVergePlan'
+import { stadiumVergeObstacles } from './stadiumPlazaApproachPlan'
 import {
   block18,
   bounds,
   commercialPods,
-  dorms,
+  sceneDorms,
   dormLink,
   dormEntrance,
   gym,
@@ -126,7 +129,7 @@ export const eastPlaces = {
 } satisfies Record<string, SelectedLandmark>
 export const EAST_CAMPUS_LANDMARKS = Object.values(eastPlaces)
 export const EAST_CAMPUS_COLLIDERS = [
-  ...Object.values(dorms),
+  ...Object.values(sceneDorms),
   dormLink,
   dormEntrance,
   ...commercialPods,
@@ -135,11 +138,15 @@ export const EAST_CAMPUS_COLLIDERS = [
   gym,
   gymDoor,
   ...sportsBarriers,
+  ...westCorridorObstacles,
   ...block18,
 ]
   .flatMap(bounds)
   .concat(
     waterfrontColliders,
+    plazaSeatObstacles.flatMap(bounds),
+    stadiumVergeObstacles.flatMap(bounds),
+    bounds([...plazaWalkTree,.34,.34]),
     bounds([319, 71.77, 0.38, 0.38]),
     bounds([319, 74.23, 0.38, 0.38]),
     bounds([294.37, 52.8, 1.78, 0.66]),

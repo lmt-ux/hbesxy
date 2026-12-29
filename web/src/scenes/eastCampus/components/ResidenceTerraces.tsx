@@ -1,11 +1,18 @@
+import { addSouthShops, ShopLawn } from './ShopLawn'
 import { bayLevel } from '../apartmentBay'
 import { addRubbleWall } from './rubble'
 import type { XYZ } from '../../../config/planScale'
 import { TrackApartmentRoad } from './TrackApartmentRoad'
+import { avenueBikes, avenueHydrant, avenueLamps, corridorEdges, courtBank, courtBedY, northWallZ, westLawnY } from '../../../config/northCurve'
+import { CorridorConcrete } from './ChongdeCorridor'
+import { CampusSurface } from '../../../engine/components/CampusSurface'
+import { dormBranch,dormBranchY,dormEastWalkY,dormJunctionPoints } from '../../../config/eastDormPlan'
+import type { Point } from '../../../config/sitePlan'
+import { strip,surface } from '../../../service/landscapeGeometry'
+import { DormCourtLandscape } from './DormCourtLandscape'
 import { ApartmentRetainingFace } from './ApartmentRetainingFace'
 import {
   levels,
-  eastLevels,
   footway,
   outdoor,
   residenceGrade as height,
@@ -156,53 +163,24 @@ for (const [a, b] of [
   }
 }
 
-// Open concrete undercroft bay west of the corner stairs (reference image / 144318)
-k.pave([435.05, -101.4, 2.6, 5.4], '#a4a6a2', footway, 0.14)
-k.boxes.push([433.95, deck / 2, -101.4, 0.28, deck, 5.4, '#4b5156'])
-k.slab([435.05, -101.4, 2.75, 5.5], '#7e8180', deck, 0.32)
-k.boxes.push([435.05, deck - 0.18, -98.7, 2.75, 0.42, 0.22, '#696c6b'])
-parking.scooter(434.7, footway, -102.6, Math.PI * 0.45, 2)
-parking.scooter(434.95, footway, -100.3, Math.PI * 0.52, 5)
-
+// Recessed stair landing beside 福鼎肉片. Keep the forecourt open all
+// the way across to the bottom flight, including the line of sight above it.
+k.pave([435.005, -101.795, 2.51, 6.19], '#a4a6a2', footway, 0.14)
+k.boxes.push([433.9, deck / 2, -104.42, .3, deck, .56, '#c7c7bf'])
+k.boxes.push([435.12, 1.3, -104.77, 2.14, 2.6, .28, '#858889'])
+k.slab([435.13, -103.94, 2.16, 1.54], '#868886', footway+levels.upper/2, .26)
+for (const h of [2.58, 3.36, 3.48])
+  streets.stem([434.05,h,-103.23], [436.19,h,-103.23], .03,.03,silver)
+for (let i=0; i<=14; i++) {
+  const x=434.05+i*2.14/14
+  streets.stem([x,2.38,-103.23], [x,3.48,-103.23], .017,.017,rails)
+}
+parking.scooter(434.63, footway, -102.1, Math.PI*.47, 2)
 // Stair foot apron & upper approach landing (stops flush at z=-121 to avoid overlapping the brushed-concrete parking deck)
 k.pave([438, -94.65, 3.62, 8], pavement, 0.12, 0.13)
 k.pave([438, -115.12, 3.62, 11.74], pavement, deck, 0.14)
 
-// South face of Dorm #1 — lower-level shops with green corrugated awning trim (reference image / 144305)
-const southShopMeta: { name: string; color: string }[] = [
-  { name: '隆江猪脚饭', color: '#7a2c26' },
-  { name: '古茗 GOOD ME', color: '#2b2d30' },
-  { name: '万州包点', color: '#9c2d27' },
-  { name: '恒恒大药房', color: '#2f8f5a' },
-  { name: '7-Eleven', color: '#e9e7e1' },
-  { name: '川湘小炒', color: '#3e4448' },
-  { name: '蜜雪冰城', color: '#d92f2b' },
-  { name: '福鼎肉片', color: '#9b3c28' },
-]
-k.pave([411.2, -102.72, 49.4, 4.34], '#acaea9', 0.144, 0.15)
-k.slab([410.9, -104.82, 49.2, 1.06], '#505557', deck, 0.35)
-for (const [i, shop] of southShopMeta.entries()) {
-  const x = 389.54 + i * 6.06
-  k.boxes.push([x, 2.17, -104.48, 6.04, 4.15, 0.4, '#d1d1c8'])
-  k.boxes.push([x, 1.61, -104.25, 5.52, 2.78, 0.107, '#344654'])
-  k.boxes.push([x, 3.563, -104.18, 5.77, 0.99, 0.206, shop.color])
-  // Dark-green corrugated awning overhang above shopfronts
-  k.boxes.push([x, 4.14, -103.85, 5.95, 0.11, 0.85, '#3b5240', 0, 0.18])
-  for (let j = -2; j <= 2; j++) k.boxes.push([x + j * 1.32, 1.61, -104.158, 0.071, 2.78, 0.076, '#bdc1c0'])
-  k.boxes.push([x, 2.55, -104.159, 5.55, 0.06, 0.07, silver])
-  k.boxes.push([x, 3.014, -104.005, 5.76, 0.106, 0.49, '#e0d4bb'])
-  if (i % 2 === 0) {
-    streets.tree(x, 0.1, -100.97, 6.5)
-    k.slab([x, -100.97, 1.61, 1.46], '#4e662e', 0.29, 0.17)
-  }
-}
-// Red fire hydrant & curved white street lamp along Dorm #1 south sidewalk (reference image)
-streets.hydrant(403.5, 0.15, -100.8)
-for (const lx of [392, 412, 428]) {
-  streets.stem([lx, 0.15, -100.5], [lx, 4.6, -100.5], 0.065, 0.045, '#e8e8e2', 8)
-  streets.stem([lx, 4.6, -100.5], [lx, 4.95, -99.8], 0.045, 0.036, '#e8e8e2', 6)
-  k.boxes.push([lx, 4.95, -99.65, 0.22, 0.08, 0.42, '#cfd3d6'])
-}
+addSouthShops(parking, streets)
 
 // Irregular rubble-stone retaining wall (毛石挡土墙) with drainage pipe & weeping crest vines (reference image / 144605)
 function rubbleWall(
@@ -386,9 +364,10 @@ for (const h of [0.47, 1.11]) k.boxes.push([405, levels.middle + h, -185.24, 60,
 
 // Sample every change of longitudinal grade cleanly from z=-186.6 flush into Chongde North Road down to z=-81.2.
 const longStreet = (x: number, width: number) => {
-  const end = x === 449 ? -90.8 : -81.2
+  const end = x === 449 ? -90.8 : corridorEdges(x).dorm + .015
   const zs = [-186.6, ...terraceZ.filter((z) => z > -186.6 && z < end), end]
-  for (let i = 1; i < zs.length; i++)
+  // x545 retains its exact straight geometry in the smooth concrete mesh below.
+  if(x!==545) for (let i = 1; i < zs.length; i++)
     k.path(
       [
         [x, zs[i - 1]],
@@ -403,8 +382,8 @@ const longStreet = (x: number, width: number) => {
     for (let j = 1; j < zs.length; j++) {
       const a = zs[j - 1],
         b = zs[j]
-      if ([-186.6, -161, -148, -130, -114, -86.8, -83.6, -81.2].some((z) => Math.abs((a + b) / 2 - z) < 3))
-        continue
+      if ([-186.6, -161, -148, -130, -114, -86.8, -83.6, -81.2].some((z) => Math.abs((a + b) / 2 - z) < 3) ||
+        (x===545 && dir===1 && b>=-165)) continue
       k.path(
         [
           [px, a],
@@ -419,8 +398,24 @@ const longStreet = (x: number, width: number) => {
 }
 longStreet(449, 5.7)
 longStreet(545, 5.7)
+// Replace only this existing straight driveway's material, not its extent,
+// level, width or pedestrian walkway. Keep the same mineral-concrete finish
+// as the joined Chongde road instead of SiteKit's coloured granite tiles.
+const branch=dormBranch
+const straightOutline:Point[]=[[branch.west,-186.6],[branch.east,-186.6],
+ ...dormJunctionPoints(branch.west,branch.east).reverse()]
+const eastStraightConcrete=surface([[straightOutline]],(x,z)=>dormBranchY(x,z,k.height(x,z),.004),.46)
+const sidewalkOutline:Point[]=[
+ [branch.east,-165],[branch.walkEast,-165],[branch.walkEast,branch.apronFrom],
+ [branch.apronEast,branch.apronFrom],...dormJunctionPoints(branch.east,branch.apronEast).reverse()
+]
+const eastContinuousWalk=surface([[sidewalkOutline]],(x,z)=>dormEastWalkY(x,z,k.height(x,z)),.39)
+export const eastDormSeamMeshes={road:eastStraightConcrete,walk:eastContinuousWalk}
+const eastScooterConcrete=surface(
+ [[-174,-153],[-143,-120],[-108,-93.7]].map(([from,to])=>strip([[539.325,from],[539.325,to]],[[541.875,from],[541.875,to]])),
+ (x,z)=>k.height(x,z)+.105,.52)
 // Sidewalk strips along courtyard driveways (reference image / 144802)
-for (const x of [449, 545]) {
+for (const x of [449]) {
   const sx = x + 3.7
   const zs = [-165, -155, -148, -139, -130, -118, -114, -104, -95, x === 545 ? -90.7 : -90.8]
   for (let i = 1; i < zs.length; i++)
@@ -499,33 +494,29 @@ k.path(
   '#737e83',
   0.115,
 )
-for (const hx of [488, 574]) streets.hydrant(hx, height(hx, -88.2) + footway, -88.2)
-// X-frame stainless drying racks along the 8栋 south lawn (reference image)
-for (let i = 0; i < 6; i++) {
-  const ox = 566 + i * 8.2,
-    oz = -88.0,
-    oy = eastLevels.eastSouthDorm
-  for (const s of [-0.55, 0.55]) {
-    streets.stem([ox - 0.55, oy, oz + s], [ox, oy + 1.25, oz + s * 0.6], 0.019, 0.019, '#b9bec2', 5)
-    streets.stem([ox + 0.55, oy, oz + s], [ox, oy + 1.25, oz + s * 0.6], 0.019, 0.019, '#b9bec2', 5)
+streets.hydrant(574, height(574, -88.2) + footway, -88.2)
+// A single swan-neck arm over the carriageway, seated on the lawn.
+for (const {x,z} of avenueLamps) {
+  const y=westLawnY(x,z), white='#eeeae1'
+  streets.stem([x,y-.055,z],[x,y+3.92,z],.069,.045,white,9)
+  const arc=(i:number):XYZ=>{
+    const t=i*Math.PI/20
+    return [x,y+3.92+1.67*Math.sin(t),z+1.31*(1-Math.cos(t))]
   }
-  streets.stem(
-    [ox - 0.85, oy + 1.25, oz - 0.35],
-    [ox + 0.85, oy + 1.25, oz - 0.35],
-    0.022,
-    0.022,
-    '#d5d8da',
-    5,
-  )
-  streets.stem(
-    [ox - 0.85, oy + 1.25, oz + 0.35],
-    [ox + 0.85, oy + 1.25, oz + 0.35],
-    0.022,
-    0.022,
-    '#d5d8da',
-    5,
-  )
+  for(let i=0;i<10;i++) streets.stem(arc(i),arc(i+1),.046,.046,white,8)
+  k.boxes.push([x,y+5.57,z+1.43,.24,.092,.51,'#bcbdbb'])
+  k.boxes.push([x,y+5.515,z+1.43,.19,.027,.41,'#f2f0dc'])
 }
+const pipePoint=(x:number):XYZ=>{
+  const z=northWallZ(x)-.41
+  return [x,courtBedY(x,z)+.56,z]
+}
+for(let x=467.2;x<courtBank.start;x+=.6) {
+  streets.stem(pipePoint(x),pipePoint(Math.min(x+.6,courtBank.start)),.023,.023,'#403d35',6)
+}
+for(const b of avenueBikes)parking.scooter(b.x,b.y,b.z,b.yaw,b.seed,b.color)
+streets.hydrant(avenueHydrant.x, westLawnY(avenueHydrant.x,avenueHydrant.z), avenueHydrant.z)
+// The photo-reconstructed grass drying area lives in DormCourtLandscape.
 k.path(
   [
     [375, -161],
@@ -670,7 +661,7 @@ function dryingRackArea(cx: number, cz: number, count: number, horiz = true) {
   }
 }
 dryingRackArea(536.5, -135, 5, false)
-dryingRackArea(554.0, -96, 4, false)
+// The former paving slab and four rack proxies are replaced by DormCourtLandscape.
 
 const courtyardTrees = [474, 488, 512, 526, 568, 582, 606, 618]
 // Courtyard benches, Y-head dark LED lamps, white CCTV poles, scooter rows & red delivery trike along z=-114
@@ -712,9 +703,10 @@ for (const x of [449, 545]) {
   for (const side of [-1, 1])
     for (let j = 0; j < 13; j++) {
       const z = -178 + j * 7.34,
-        px = x + side * (side === 1 ? 5.65 : 4.55),
+        px = x + side * (side === 1 ? 5.65 : x === 545 ? 7.9 : 4.55),
         y = height(px, z)
       if (x === 449 && side === -1 && z > -126.5 && z < -89) continue
+      if (x === 545 && z > -111) continue
       if ([-161, -148, -130, -114, -84.5].some((a) => Math.abs(a - z) < 3.4)) continue
       trees.push([px, y, z, 5.28 + 0.56 * Math.sin(j), 3.92, x + j])
       if (j % 3 === 0) {
@@ -744,22 +736,18 @@ export function ResidenceTerraces({ night }: { night: boolean }) {
   return (
     <group name="chongde-terraces">
       <TrackApartmentRoad />
+      <mesh name="Dorm court straight concrete" geometry={eastStraightConcrete} receiveShadow><CorridorConcrete /></mesh>
+      <mesh name="Dorm continuous kiosk and sidewalk" geometry={eastContinuousWalk} receiveShadow>
+        <CampusSurface id="precast_stone_paving" color="#aaa9a1" repeat={[.70,.70]} double />
+      </mesh>
+      <mesh geometry={eastScooterConcrete} receiveShadow><CorridorConcrete /></mesh>
+      <DormCourtLandscape />
       <ApartmentRetainingFace />
       <StreetParking layout={parking} />
       <CampusSign position={[364.4, 2.18, -164.01]} fontSize={0.118} color="#23344b">
         湖北恩施学院 继续教育学院
       </CampusSign>
-      {/* Dorm #1 south ground-floor shop signboards (reference image) */}
-      {southShopMeta.map((shop, i) => (
-        <CampusSign
-          key={shop.name}
-          position={[389.54 + i * 6.06, 3.56, -104.02]}
-          fontSize={0.42}
-          color="#f7f4ec"
-        >
-          {shop.name}
-        </CampusSign>
-      ))}
+      <ShopLawn />
       {/* Blue P parking sign on 1–2栋 upper deck */}
       <CampusSign position={[pSignX, deck + 2.86, pSignZ + 0.08]} fontSize={0.28} color="#ffffff">
         {'P 停车场\n←'}

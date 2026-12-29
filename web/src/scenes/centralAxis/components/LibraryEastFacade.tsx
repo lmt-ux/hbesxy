@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Detail, DetailMesh } from '../../../engine/components/CampusDetail'
-import { shore } from '../../../config/axisLevels'
+import { library, shore } from '../../../config/axisLevels'
 
 const stone = '#dcc9a6'
 const stoneDark = '#c8b490'
@@ -13,7 +13,7 @@ const canopyTrim = '#4a525a'
 /**
  * Authentic Library East Facade facing Ruqin Lake & Zhiyin Bridge (图书馆东立面).
  * Matches daytime & nighttime survey photos:
- * - Ground floor (1F) sits flush on the flat lakeside plaza at y = shore.level (-4.16 m)
+ * - Ground floor (1F) sits flush on the flat lakeside plaza at y = the lakeside apron
  *   with dark-grey granite podium, wide cantilevered dark steel canopy + tension tie-rods,
  *   stainless accessible ramp, and illuminated central entrance lobby with indoor grand stairs
  *   and glowing wooden bookshelves visible behind the glass.
@@ -29,15 +29,27 @@ function buildEastFacade(night: boolean) {
   // Facade anchor at x = 276.0 (east face of Main Library), z = 0, facing +X (yaw = Math.PI / 2)
   // Note: for yaw = Math.PI / 2, local +u maps to world -Z (north), local -u maps to world +Z (south),
   // and local +v maps to world +X (outward east toward Ruqin Lake).
-  const { box } = l.facade(276.0, 0, Math.PI / 2)
-  const baseY = shore.level // -4.16 m
-  const y1fTop = baseY + 5.02 // +0.86 m (top of 1F dark charcoal granite podium)
-
+  const face = l.facade(276.0, 0, Math.PI / 2)
+  const baseY = shore.level
+  const y1fTop = baseY + 5.02
+  // The lakeside entrance moves with its plaza, but the top clerestory
+  // belongs to the existing library roof. Fit the five repeated storeys
+  // between the two, keeping doors, railings and frames coincident.
+  const roofSpring = 23.36
+  const detailRise = 5 * 4.5
+  const fitY = (y: number) => y <= y1fTop ? y :
+    y >= y1fTop + detailRise ? roofSpring + y - y1fTop - detailRise :
+    y1fTop + (y - y1fTop) * (roofSpring - y1fTop) / detailRise
+  const box = (...args: Parameters<typeof face.box>) => {
+    const y = args[1], h = args[4], lo = fitY(y-h/2), hi = fitY(y+h/2)
+    args[1] = (lo+hi)/2; args[4] = hi-lo
+    return face.box(...args)
+  }
   // 0. Solid lower structural backing behind the east wing (y = shore.level to library.y = +4.92)
   // so no gap or underside air is ever visible under Main Library.
-  box(0, baseY + 4.6, -4.6, 54.0, 9.2, 9.0, '#3a3e42')
+  face.box(0, (baseY + library.y)/2, -4.6, 54.0, library.y-baseY, 9.0, '#3a3e42')
 
-  // 1. 1F Ground-Floor Dark Charcoal-Grey Granite Podium (y = -4.16 .. +0.86 m)
+  // 1. 1F Ground-Floor Dark Charcoal-Grey Granite Podium (between the entry and the canopy)
   const h1f = y1fTop - baseY
   const mid1f = baseY + h1f / 2
   // Recessed dark interior wall behind 1F glass doors & windows
@@ -114,7 +126,7 @@ function buildEastFacade(night: boolean) {
   for (const ru of [-15.2, -10.8, -6.4, -2.2, 2.2, 6.4, 10.8, 15.2]) {
     box(ru, canopyY + 0.24, 2.68, 0.12, 0.1, 0.16, '#8b949b', k.metal)
     box(ru, canopyY + 1.88, 0.26, 0.12, 0.14, 0.12, '#8b949b', k.metal)
-    l.poles.stem([278.68, canopyY + 0.24, -ru], [276.26, canopyY + 1.88, -ru], 0.022, 0.022, '#aab3ba', 8)
+    l.poles.stem([278.68, canopyY + 0.24, -ru], [276.26, fitY(canopyY + 1.88), -ru], 0.022, 0.022, '#aab3ba', 8)
   }
   // Recessed warm soffit downlights beneath canopy
   for (let lu = -14.5; lu <= 14.5; lu += 2.9) {
@@ -135,7 +147,7 @@ function buildEastFacade(night: boolean) {
     }
   }
 
-  // 2. 2F–6F Authentic Beige-Stone Facade (5 stories × 4.50 m = 22.50 m, y = +0.86 .. +23.36 m)
+  // 2. 2F–6F Authentic Beige-Stone Facade (five storeys fitted below the fixed roof)
   const stories = 5
   const floorH = 4.5
   const upperH = stories * floorH

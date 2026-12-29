@@ -1,4 +1,6 @@
 import type { TimeOfDay } from '../../domain/scene'
+import { resolveLight, type LightKey, type LightValues } from './lightingModel'
+import { clampRange, rememberSetting, viewSettings, type RangeKey } from '../performance/viewRange'
 import { create } from 'zustand'
 
 export type FilmFilterId = 'cinema' | 'kodak' | 'amber' | 'tealOrange' | 'pastel' | 'neutral'
@@ -20,26 +22,30 @@ export const FILM_FILTERS: FilmFilterMeta[] = [
   { id: 'neutral', label: '基础光照', subtitle: '关闭调色与泛光' },
 ]
 
-interface ShaderPackState {
+interface ShaderPackState extends ReturnType<typeof resolveLight>, ReturnType<typeof viewSettings> {
+  setViewRange: (key: RangeKey, value: number) => void
+  setDynamicResolution: (enabled: boolean) => void
   // Progressive shader pre-warming status
   prewarmReady: boolean
   contextLost: boolean
   drawAllowed: boolean
+  qualityPressure: boolean
   prewarmProgress: number
   prewarmLabel: string
   prewarmDone: number
   prewarmTotal: number
 
   // Live shader pack controls
-  timeOfDay: TimeOfDay
+  setLight: (key: LightKey, value: number) => void
+  applyLighting: (time: TimeOfDay, values?: LightValues) => void
   setTimeOfDay: (time: TimeOfDay) => void
   panelOpen: boolean
   renderTier: RenderTier
   filmFilter: FilmFilterId
   godRayIntensity: number
-  roadWetness: number
+  autoExposure: boolean
+  setAutoExposure: (v: boolean) => void
   exposureBoost: number
-  cloudOpacity: number
 
   setPrewarmStatus: (progress: number, label: string, done: number, total: number) => void
   markPrewarmReady: () => void
@@ -47,24 +53,36 @@ interface ShaderPackState {
   setRenderTier: (tier: RenderTier) => void
   setFilmFilter: (filter: FilmFilterId) => void
   setGodRayIntensity: (v: number) => void
-  setRoadWetness: (v: number) => void
   setExposureBoost: (v: number) => void
-  setCloudOpacity: (v: number) => void
   resetPack: () => void
 }
 
 export const useShaderPackStore = create<ShaderPackState>((set) => ({
+  ...viewSettings(),
+  setViewRange: (key, value) => {
+    const next = clampRange(key, value)
+    rememberSetting(key, next)
+    set({ [key]: next })
+  },
+  setDynamicResolution: (enabled) => {
+    rememberSetting('dynamicResolution', enabled)
+    set({ dynamicResolution: enabled })
+  },
   prewarmReady: false,
   contextLost: false,
   drawAllowed: false,
+  qualityPressure: false,
   prewarmProgress: 0,
   prewarmLabel: '正在初始化三维光影管线...',
   prewarmDone: 0,
   prewarmTotal: 0,
 
-  timeOfDay: typeof location !== 'undefined' && new URLSearchParams(location.search).get('time') === 'sunset'
-    ? 'sunset' : 'day',
-  setTimeOfDay: (timeOfDay) => set({ timeOfDay }),
+  ...resolveLight(typeof location !== 'undefined' && new URLSearchParams(location.search).get('time') === 'sunset'
+    ? 'sunset' : 'day'),
+  setTimeOfDay: (time) => set(resolveLight(time)),
+  applyLighting: (time, values) => set(resolveLight(time, values)),
+  setLight: (key, value) => set(s => !Number.isFinite(value) || s.lighting[key] === value ? s :
+    resolveLight(s.timeOfDay, {...s.lighting, [key]: value})),
   panelOpen: false,
   renderTier: initialTier(),
   filmFilter:
@@ -72,9 +90,9 @@ export const useShaderPackStore = create<ShaderPackState>((set) => ({
       ? 'neutral'
       : 'cinema',
   godRayIntensity: 1.0,
-  roadWetness: 1.0,
   exposureBoost: 0.0,
-  cloudOpacity: 0.88,
+  autoExposure: true,
+  setAutoExposure: (autoExposure) => set({autoExposure}),
 
   setPrewarmStatus: (prewarmProgress, prewarmLabel, prewarmDone, prewarmTotal) =>
     set({ prewarmProgress, prewarmLabel, prewarmDone, prewarmTotal }),
@@ -92,16 +110,14 @@ export const useShaderPackStore = create<ShaderPackState>((set) => ({
   },
   setFilmFilter: (filmFilter) => set({ filmFilter }),
   setGodRayIntensity: (godRayIntensity) => set({ godRayIntensity }),
-  setRoadWetness: (roadWetness) => set({ roadWetness }),
   setExposureBoost: (exposureBoost) => set({ exposureBoost }),
-  setCloudOpacity: (cloudOpacity) => set({ cloudOpacity }),
   resetPack: () =>
     set({
-      timeOfDay: 'day',
+      ...resolveLight('day'),
+      ...viewSettings(true),
       filmFilter: 'cinema',
       godRayIntensity: 1.0,
-      roadWetness: 1.0,
       exposureBoost: 0.0,
-      cloudOpacity: 0.88,
+      autoExposure: true,
     }),
 }))

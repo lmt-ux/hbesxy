@@ -1,3 +1,4 @@
+import { sundialWalk } from '../scenes/centralAxis/sundialPlazaPlan'
 import { postWalk } from '../config/postLane'
 import { residenceGrade, residenceWalk } from '../config/residenceGrade'
 import { sportsGrade, sportsWalk } from '../config/sportsPlan'
@@ -8,10 +9,15 @@ import { zhijingOuterGrade } from '../config/zhijingOuter'
 import { pavilionWalk } from '../config/libraryToCanteen'
 import { canteenOuterWalk } from '../config/canteenOuter'
 import { slope } from '../config/sitePlan'
+import { stadiumVergeGroundCut, stadiumVergeWalk } from '../scenes/eastCampus/stadiumPlazaApproachPlan'
 // The southern terrace drops away behind the gym. Outside campus the ridges rise again.
 export const terrainService = {
   // Keep paved surfaces separate from the earth mesh (no terrain poking through stairs).
   getWalkHeight(x: number, z: number, eyeY?: number): number {
+    const dial=sundialWalk(x,z)
+    if(dial!==undefined)return dial
+    const stadiumVerge=stadiumVergeWalk(x,z,(u,v)=>this.getHeight(u,v))
+    if(stadiumVerge!==undefined) return stadiumVerge
     if (
       Math.abs(x - charger.x) <= charger.span / 2 + 1.2 &&
       Math.abs(z - charger.z) <= charger.depth / 2 + 0.65
@@ -69,7 +75,7 @@ export const terrainService = {
     const flankRise = flankMask * (4.5 + 4.5 * smooth((Math.abs(x - slope.x) - 18) / 24))
     const grade =
       westGrade(x, z) + residenceGrade(x, z) + shoreGrade(x, z) + sportsGrade(x, z) - corridorDrop + flankRise
-    if (distOutside <= 0.001) return grade
+    if (distOutside <= 0.001) return stadiumVergeGroundCut(x,z,grade)
 
     const ridge = Math.sin(x * 0.012) * Math.cos(z * 0.011) * 26 + Math.sin(x * 0.028 + z * 0.022) * 12 + 32
     const ramp = Math.min(1, distOutside / 150)

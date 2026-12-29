@@ -1,6 +1,6 @@
 import { sundialCorner } from './sundialCorner'
 import type { Point } from './sitePlan'
-import { exhibitYaw } from './sitePlan'
+import { exhibit, exhibitPoint, exhibitYaw } from './sitePlan'
 
 /**
  * Parametric configuration for the Zhijing Building outer zone (至精楼外侧修正).
@@ -63,6 +63,35 @@ export const outerDisplayTotems: { pos: Point; yaw: number; title: string }[] = 
   { pos: [213.63, -60.11], yaw: exhibitYaw, title: '遵义会议精神' },
   { pos: [219.38, -65.67], yaw: exhibitYaw, title: '延安精神' },
   { pos: [225.13, -71.23], yaw: exhibitYaw, title: '西柏坡精神' },
+]
+
+// The nine narrow freestanding boards share the same real red L-frame / gray panel model.
+export const walkDisplayTotems: { pos: Point; yaw: number; title: string }[] = [
+  { pos: exhibitPoint(13.5, 5.15), yaw: exhibitYaw + Math.PI, title: '伟大建党精神' },
+  { pos: exhibitPoint(22.0, 5.15), yaw: exhibitYaw + Math.PI, title: '井冈山精神' },
+  { pos: exhibitPoint(30.5, 5.15), yaw: exhibitYaw + Math.PI, title: '抗美援朝精神' },
+  { pos: exhibitPoint(60.5, -5.15), yaw: exhibitYaw, title: '两弹一星精神' },
+  { pos: exhibitPoint(68.5, -5.15), yaw: exhibitYaw, title: '脱贫攻坚精神' },
+]
+
+// From the west annex door, the path runs north into the diagonal exhibition walk.
+// Solve the two edges independently, so the connector forms a flush T rather than ending in the flowerbed.
+const connectorX = 223.75
+const connectorWidth = 2.65
+const edgeZ = (x: number) => exhibit.z - (x - exhibit.x) * Math.tan(exhibitYaw) + (exhibit.halfWidth-.015) / Math.cos(exhibitYaw)
+export const annexExhibitConnector = {
+  x: connectorX,
+  width: connectorWidth,
+  startZ: -27.9,
+  left: [connectorX-connectorWidth/2, edgeZ(connectorX-connectorWidth/2)] as Point,
+  right: [connectorX+connectorWidth/2, edgeZ(connectorX+connectorWidth/2)] as Point,
+}
+
+// A single set of slim exhibit lamps, off the through-walk and clear of the new T opening.
+export const exhibitionLanternPositions: Point[] = [
+  exhibitPoint(7.0,-4.65),exhibitPoint(24.6,-4.65),exhibitPoint(40.5,-4.65),
+  exhibitPoint(56.5,-4.65),exhibitPoint(72.5,-4.65),
+  exhibitPoint(7.0,4.65),exhibitPoint(37.8,4.65),
 ]
 
 // Artistic bronze-brown tree-branch steel pergola ("树枝仿生金属廊架") positioned cleanly
@@ -128,8 +157,8 @@ export const westPlazaNorthPlanter = {
 // NW Library Annex west-side walkway, double-tier Photinia/holly foundation hedge,
 // entrance canopy, and NW corner curved shrub bed (Photos 4 & 6).
 export const annexWestZone = {
-  walkwayCenter: [223.8, -37.2] as Point,
-  walkwayWidth: 3.4,
+  walkwayCenter: [connectorX, -37.2] as Point,
+  walkwayWidth: connectorWidth,
   walkwayLength: 18.6,
   hedgeX: 226.05,
   hedgeZStart: -44.6,
@@ -161,13 +190,13 @@ export const wedgeLawnTrees: Point[] = [
 // running cleanly parallel along the SE edge of ExhibitionWalk (Video 00:18–00:24):
 // +u points NE toward the red title monolith, -v points NW out onto ExhibitionWalk.
 export const partyHistoryWall = {
-  center: [234.84, -65.52] as Point,
+  center: [234.41, -65.97] as Point,
   length: 17.6,
-  height: 2.42,
-  depth: 0.26,
+  height: 2.27,
+  depth: 0.25,
   yaw: exhibitYaw,
-  plinthHeight: 0.1,
-  plinthDepth: 0.68,
+  plinthHeight: 0.045,
+  plinthDepth: 0.50,
 }
 
 export function wallPoint(u: number, v: number): Point {

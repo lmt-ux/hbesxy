@@ -55,12 +55,12 @@ export function VehicleBatch({ items, model, night = false, polish = true, range
       mesh.computeBoundingBox()
     }
     const box = new Box3()
-    return registerCameraLod((eye) => {
+    return registerCameraLod((eye, _alt, detail) => {
       const d = box.copy(parts.boundingBox!).applyMatrix4(parts.matrixWorld).distanceToPoint(eye)
-      const level = d < (range ? 37 : 63) ? model.near : model.far
+      const level = d < (range ? 37 : 63) * detail ? model.near : model.far
       body.geometry = level.body
       parts.geometry = level.trim
-      body.visible = parts.visible = !range || d < range
+      body.visible = parts.visible = !range || d < range * detail
       body.castShadow = parts.castShadow = !range || d < 80
     })
   }, [items, model, range, lengthVariation])

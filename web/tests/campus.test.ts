@@ -1,4 +1,8 @@
 import { lakeSteps } from '../src/config/lakePlan'
+import {
+  northPavilionWalk, northPavilionFloor, pavilionPoint, pavilionPierCenters, pavilionBaseSize,
+  pavilionBay, pavilionBedStart, pavilionFurniture, pavilionBridgeJoin, pavilionJoinX,
+} from '../src/config/northPavilionPlan'
 import { tours } from '../src/config/tours'
 import { dormPlaces } from '../src/config/residences'
 import assert from 'node:assert/strict'
@@ -183,10 +187,26 @@ route([
   [316, 43.3],
   [316, 109],
 ])
+// The old southwest pier is now the approach to the lakeside path.
+clear(331,-81)
+for (const [x,z] of pavilionPierCenters) assert(hit(x,z), 'pavilion pier lost its collision')
+for (const {u,v} of Object.values(pavilionFurniture)) assert(hit(...pavilionPoint(u,v)))
+const {bench,desk,lamp}=pavilionFurniture
+assert(bench.width < 2*pavilionBay.u-pavilionBaseSize.width)
+assert(desk.v < bench.v && bench.v < lamp.v)
+assert.equal(northPavilionFloor(...pavilionPoint(lamp.u,lamp.v)), undefined)
+const [roadPierX,roadPierZ]=pavilionPoint(pavilionBay.u,pavilionBay.v)
+assert(northPavilionWalk.minX-roadPierX>2 && northPavilionWalk.minX-roadPierX<2.5)
+assert(roadPierZ < pavilionBedStart && pavilionBedStart-roadPierZ < 1.1)
+for (let u=-2.1;u<2.1;u+=.08) clear(...pavilionPoint(u,0))
+for (let v=-2.5;v<.45;v+=.08) clear(...pavilionPoint(0,v))
+for (let z=pavilionBridgeJoin.north;z<pavilionBridgeJoin.south;z+=.1) clear(pavilionJoinX(z),z)
+const lakeDormWalkX=(northPavilionWalk.minX+northPavilionWalk.maxX)/2
 route([
   [311, -85],
-  [331, -85],
-  [331, -26],
+  [311, -87.3],
+  [lakeDormWalkX, -87.3],
+  [lakeDormWalkX, -26],
   [343, -26],
   [469, -26],
 ])

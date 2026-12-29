@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { zhishanLane,zhishanBeds,zhishanBikes,zhishanPoolTrees,rearLane } from '../src/config/zhishanParkingPlan'
+import { zhishanParkingLayout,zhishanParkingRoadGeometry } from '../src/scenes/centralAxis/components/ZhishanParkingLane'
+import { DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3 } from 'three'
 import { westPhotos } from '../src/config/westPhotos'
 import { parkingGrade, upperDriveGrade, westLevel } from '../src/config/westGrade'
 import { terrainService } from '../src/service/terrainService'
@@ -68,6 +71,31 @@ checkSegment(84.2, 86.2, 84.2, 32.8)
 checkSegment(84.2, 32.8, 20.0, 32.8)
 checkSegment(88.0, 92.0, 60.0, 96.0)
 
+// Video 2: a continuous north-south lane beside the H-wing, then west
+// along the existing field-side rear road. Validate actual mesh, parking
+// collisions and preserved flat datum throughout both direction changes.
+const roadMat=new MeshBasicMaterial({side:DoubleSide})
+const actualRoad=new Mesh(zhishanParkingRoadGeometry,roadMat)
+const r=new Raycaster(), down=new Vector3(0,-1,0)
+let samples=0
+function verify(x:number,z:number){
+ r.set(new Vector3(x,8,z),down)
+ const hit=r.intersectObject(actualRoad,false)[0]
+ assert(hit&&Math.abs(hit.point.y-walk(x,z))<0.005,'missing/raised parking pavement '+x+','+z)
+ assert(clear(x,z),'blocked main/south bicycle aisle '+x+','+z)
+ samples++
+}
+for(let z=30;z<=86.05;z+=.25)for(const x of [182,183.3,184.5,185.4]) verify(x,z)
+for(let z=86.25;z<89.2;z+=.1)verify(183.7,z)
+for(let x=183.7;x>=96;x-=.25)verify(x,89.55)
+assert.equal(Object.values(zhishanParkingLayout.vehicles).reduce((n,v)=>n+v.length,0),zhishanBikes.length)
+assert(zhishanBikes.filter(b=>b.cover).length>60)
+assert(zhishanBikes.filter(b=>b.z<zhishanLane.south).length>=70)
+for(const b of zhishanBeds)assert(b.top-zhishanLane.y>=.45&&b.top-zhishanLane.y<=.55)
+for(const [x,y,z] of zhishanPoolTrees)assert(zhishanBeds.some(b=>x>b.west&&x<b.east&&z>b.north&&z<b.south&&y===b.soil))
+assert(samples>1200)
+roadMat.dispose()
+console.log('PASS: Zhishan east double parking lane, leaf planters, exact T-junction and rear field aisle.')
 console.log(
   'PASS: 31 westPhoto cameras, retaining wall differentials, rear road, 6 concrete steps, parking & driving routes.',
 )

@@ -34,7 +34,7 @@ function Cell({ plants, species, range, limewash, silhouetteOnly }: Props) {
 
   useEffect(() => {
     if (silhouetteOnly) return
-    return registerCameraLod((cameraPos, cameraAlt) => {
+    return registerCameraLod((cameraPos, cameraAlt, detail) => {
       if (!root.current) return
       const d = v.copy(center).applyMatrix4(root.current.matrixWorld).distanceTo(cameraPos)
       const cur = lodRef.current
@@ -44,7 +44,7 @@ function Cell({ plants, species, range, limewash, silhouetteOnly }: Props) {
       const midCut = enableLighting
         ? Math.min((range ?? 100) * 1.65, light ? 72 : aerial ? 105 : 110)
         : Math.min(range ?? 92, 66)
-      const next = d < nearCut + (cur === 0 ? 5 : 0) ? 0 : d < midCut + (cur !== 2 ? 8 : 0) ? 1 : 2
+      const next = d < nearCut * detail + (cur === 0 ? 5 : 0) ? 0 : d < midCut * detail + (cur !== 2 ? 8 : 0) ? 1 : 2
       if (cur !== next) {
         lodRef.current = next
         set(next)

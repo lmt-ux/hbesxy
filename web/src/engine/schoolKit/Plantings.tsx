@@ -176,9 +176,9 @@ function Model({ name, items, castShadow }: Props & { castShadow: boolean }) {
     if (geo === reduced) return
     const box = new T.Box3()
     const fullRange = Math.max(6, Math.min(30, Math.max(...items.map((item) => item[3])) * 12))
-    return registerCameraLod((eye) => {
+    return registerCameraLod((eye, _alt, detail) => {
       const distance = box.copy(mesh.boundingBox!).applyMatrix4(mesh.matrixWorld).distanceToPoint(eye)
-      mesh.geometry = distance < fullRange + (mesh.geometry === geo ? 3 : 0) ? geo : reduced
+      mesh.geometry = distance < fullRange * detail + (mesh.geometry === geo ? 3 : 0) ? geo : reduced
     })
   }, [mesh, items, scene])
 
@@ -211,7 +211,7 @@ function PlantCell({ name, items }: Props) {
   const maxAlt = name === 'rock_07' || name === 'rock_shore' ? 140 : 72
 
   useEffect(() => {
-    return registerCameraLod((cameraPos, cameraAlt) => {
+    return registerCameraLod((cameraPos, cameraAlt, detail) => {
       if (!root.current) return
       const cur = stateRef.current
       if (cameraAlt > maxAlt) {
@@ -225,7 +225,7 @@ function PlantCell({ name, items }: Props) {
       const d =
         v.copy(sphere.center).applyMatrix4(root.current.matrixWorld).distanceTo(cameraPos) -
         sphere.radius * metresPerUnit
-      const visible = d < limit + (cur.visible ? 8 : 0)
+      const visible = d < limit * detail + (cur.visible ? 8 : 0)
       const shadow = canShadow && visible && d < 68 + (cur.shadow ? 5 : 0)
       if (visible !== cur.visible || shadow !== cur.shadow) {
         const next = { visible, shadow }

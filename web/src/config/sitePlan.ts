@@ -1,3 +1,4 @@
+import { dormFourFootprint } from './northCurve'
 import { dorm15, dorm16, dorm17, office } from './courtyard'
 /** Local plan units. Horizontal scale is set by planScale.ts. +X east, +Z south, origin at the west gate.
  * Aligned against overlapping orthophotos 16–18.
@@ -72,6 +73,9 @@ export const dorms: Record<number, Footprint> = {
   12: [379, -74, 72, 14],
   13: [392, -40, 84, 14],
 }
+// Keep the original survey data for area comparisons. Render, map and
+// collide against the same photo-fitted street facade at #4.
+export const sceneDorms: Record<number, Footprint> = { ...dorms, 4: dormFourFootprint(dorms[4]) }
 export const dormLink: Footprint = [348, -57, 10, 20]
 // Low lake-facing entrance below the west gable of Block 13.
 export const dormEntrance: Footprint = [346.5, -40, 7, 14]

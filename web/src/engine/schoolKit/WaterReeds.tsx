@@ -77,11 +77,11 @@ export function WaterReeds({ clusters }: { clusters: ReedCluster[] }) {
 
   const ball = useMemo(() => new THREE.Sphere(), [])
   useEffect(() => {
-    return registerCameraLod((cameraPos) => {
+    return registerCameraLod((cameraPos, _alt, detail) => {
       const mesh = ref.current
       if (!mesh?.boundingSphere) return
       mesh.visible =
-        ball.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld).distanceToPoint(cameraPos) < 125
+        ball.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld).distanceToPoint(cameraPos) < 125 * detail
     })
   }, [ball])
 

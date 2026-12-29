@@ -110,6 +110,8 @@ export const LAWN_ALBEDO_SNIPPET = `
  float fadeTuft = 1.0 - smoothstep(22.0, 72.0, distance(vLawnWorld, cameraPosition));
  diffuseColor.rgb *= ecoTint * mowBand * (0.76 + 0.22 * lawnMed + 0.21 * lawnPatch);
  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.36, 1.15, 0.84), tips * fadeTuft);
+ float dryTuft = smoothstep(.66, .86, .45*lawnMacro+.35*lawnPatch+.20*tuft);
+ diffuseColor.rgb *= mix(vec3(1.),vec3(1.30,1.09,.77),dryTuft*fadeTuft);
  // Distant Enshi forested mountains: break up smooth distant hillside shading with
  // multi-scale evergreen tree-canopy stipple & shaded gully/ridge micro-variation
  float hillMask = smoothstep(5.5, 22.0, vLawnWorld.y);

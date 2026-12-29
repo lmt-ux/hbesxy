@@ -101,11 +101,11 @@ function Cell({
   const mesh = useMemo(() => buildBatch(template, items, castShadow), [template, items, castShadow])
   const ball = useMemo(() => new T.Sphere(), [])
   useEffect(() => {
-    return registerCameraLod((cameraPos, cameraAlt) => {
+    return registerCameraLod((cameraPos, cameraAlt, detail) => {
       if (!mesh.boundingSphere) return
       const d = ball.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld).distanceToPoint(cameraPos)
       const maxRange = cameraAlt > 90 ? 780 : 540
-      mesh.visible = d < maxRange
+      mesh.visible = d < maxRange * detail
     })
   }, [ball, mesh])
   useEffect(

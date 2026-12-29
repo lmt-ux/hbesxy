@@ -1,19 +1,17 @@
+import { EastDormRoadDetail } from './EastDormRoadDetail'
+import { NorthFieldstoneFace } from './NorthFieldstoneFace'
+import { ChongdeCorridor } from './ChongdeCorridor'
 import { WasteTransferStation } from './WasteTransferStation'
 import { addRubbleWall, polylineCapGeometry, wallCapGeometry } from './rubble'
 import {
-  BoxGeometry,
   BufferGeometry,
   CatmullRomCurve3,
-  Float32BufferAttribute,
-  TubeGeometry,
   Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { chongdeSouthGrade, footway } from '../../../config/residenceGrade'
 import {
-  northFenceZ,
-  northHedgeZ,
-  northRoadEdge,
+  courtBank, northFenceZ,
   northWallTop,
   northWallZ,
 } from '../../../config/northCurve'
@@ -21,27 +19,11 @@ import { bankWallX, nwWallCurve, nwWallPoint, nwWallTangent } from '../../../con
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { getRoundedBoxGeometry } from '../../../engine/schoolKit/geometry'
-import { curveStrip, strip, surface } from '../../../service/landscapeGeometry'
-import { clipPolygons2D } from '../../../service/planarGeometry'
-import { TreeStand, type Plant } from '../../../engine/components/TreeStand'
+import { curveStrip, surface } from '../../../service/landscapeGeometry'
 import { terrainService } from '../../../service/terrainService'
 
-const roadZ = -83.6
 const ground = (x: number, z: number) => terrainService.getHeight(x, z)
 const roadTop = (x: number, z: number) => ground(x, z) + footway + 0.006
-const cut = clipPolygons2D
-function rectangle(x0: number, z0: number, x1: number, z1: number) {
-  return strip(
-    [
-      [x0, z0],
-      [x1, z0],
-    ],
-    [
-      [x0, z1],
-      [x1, z1],
-    ],
-  )
-}
 const loop = curveStrip(
   [
     [639, -105],
@@ -54,38 +36,6 @@ const loop = curveStrip(
   8,
   0.48,
 )
-// Hand-built strip: polygon clipping of the curved north edge was tearing the asphalt.
-const carriageway = (() => {
-  const pos: number[] = [],
-    uv: number[] = [],
-    idx: number[] = []
-  const xs: number[] = [467.2]
-  for (let x = 449 + 22 * 0.85; x < 638.5; x += 0.85) xs.push(x)
-  xs.push(639)
-  const rows = 7
-  for (const x of xs) {
-    const zN = northRoadEdge(x),
-      zS = roadZ - 2.7
-    for (let r = 0; r <= rows; r++) {
-      const z = zS + ((zN - zS) * r) / rows
-      const blend = Math.max(0, Math.min(1, (-z - 94) / 11))
-      pos.push(x, roadTop(x, z) + 0.035 - 0.036 * blend, z)
-      uv.push(x * 0.17, -z * 0.17)
-    }
-  }
-  const stride = rows + 1
-  for (let i = 0; i < xs.length - 1; i++)
-    for (let r = 0; r < rows; r++) {
-      const a = i * stride + r
-      idx.push(a, a + stride, a + 1, a + 1, a + stride, a + stride + 1)
-    }
-  const geom = new BufferGeometry()
-  geom.setAttribute('position', new Float32BufferAttribute(pos, 3))
-  geom.setAttribute('uv', new Float32BufferAttribute(uv, 2))
-  geom.setIndex(idx)
-  geom.computeVertexNormals()
-  return geom
-})()
 const eastLoop = surface(
   [loop],
   (x, z) => roadTop(x, z),
@@ -113,104 +63,14 @@ const westCornerWallPts: [number, number][] = (() => {
 
 const northCap = mergeGeometries([
   polylineCapGeometry(westCornerWallPts, northWallTop, 0.78, 0.2),
-  wallCapGeometry(467.2, 523.5, northWallZ, northWallTop, 0.74),
-  wallCapGeometry(534.5, 612, northWallZ, northWallTop, 0.74),
+  wallCapGeometry(467.2, courtBank.start, northWallZ, northWallTop, 0.74),
+  wallCapGeometry(534.5, 556, northWallZ, northWallTop, 0.74),
 ])
-const cornerWalk = curveStrip(
-  [
-    [548.73, -90.7],
-    [548.75, -89.36],
-    [549.06, -88.28],
-    [549.8, -87.47],
-    [550.82, -87.02],
-    [552.15, -86.975],
-  ],
-  1.35,
-  0.23,
-)
-const footwayPlan = cut(
-  'union',
-  rectangle(462, -87.65, 541.9, -86.3),
-  rectangle(552, -87.65, 635, -86.3),
-  cornerWalk,
-)
-const sidewalk = surface(
-  footwayPlan,
-  (x, z) => {
-    const ramp = x < 552 && x > 548 ? Math.max(0, Math.min(1, (z + 90.7) / 3.45)) : 1
-    return roadTop(x, z) + 0.014 + 0.065 * ramp
-  },
-  0.5,
-)
-const kerbWest = surface(
-  [
-    strip(
-      [
-        [462, -86.32],
-        [541, -86.32],
-      ],
-      [
-        [462, -86.15],
-        [541, -86.15],
-      ],
-    ),
-  ],
-  (x) => roadTop(x, -86.3) + 0.085,
-  0.36,
-)
-const kerbEast = surface(
-  [
-    strip(
-      [
-        [551.9, -86.32],
-        [635, -86.32],
-      ],
-      [
-        [551.9, -86.15],
-        [635, -86.15],
-      ],
-    ),
-  ],
-  (x) => roadTop(x, -86.3) + 0.085,
-  0.36,
-)
-
 const site = new Kit()
-// Chongde South Road paint: dashed amber centre and white edge lines (starts east of Y-junction gore).
-for (let x = 466; x <= 628; x += 2.35) {
-  const y = roadTop(x, roadZ) + (x < 473 ? 0.052 : 0.012)
-  site.slab([x, roadZ, 1.15, 0.13], '#d8b13a', y, 0.012)
-  site.slab([x, roadZ - 2.35, 2.2, 0.11], '#eceae2', y, 0.012)
-  site.slab([x, northRoadEdge(x) + 0.28, 2.2, 0.11], '#eceae2', y, 0.012)
-}
-const vergeTrees: Plant[] = []
 const WALL_TOP = northWallTop
 function wallBase(x: number, z?: number) {
   if (z !== undefined && z > -80.2) return Math.max(0.0, ground(x - 0.8, z) - 0.06)
   return Math.max(0.18, chongdeSouthGrade(x) + 0.02)
-}
-function addNorthWall(x1: number, x2: number, seed: number) {
-  const step = 1.18
-  let x = x1,
-    i = 0
-  while (x < x2 - 0.2) {
-    const nx = Math.min(x2, x + step)
-    addRubbleWall(
-      site,
-      {
-        x1: x,
-        z1: northWallZ(x),
-        x2: nx,
-        z2: northWallZ(nx),
-        base: wallBase((x + nx) / 2),
-        top: WALL_TOP,
-        cap: false,
-      },
-      seed + i * 9,
-    )
-    x = nx
-    i++
-  }
 }
 // Curved NW corner + full-height west rubble retaining wall along the north basketball courts (video 00:03–00:30).
 // Traversing south -> north -> east makes face = 1 face outward toward westRoad and the Y-junction.
@@ -237,18 +97,7 @@ for (let i = 0; i < westCornerWallPts.length - 1; i++) {
 }
 // The stone coping ends flush against the charging wall, without a crosswise pier.
 // Rubble retaining wall along Chongde South Road, opening at the north steps.
-addNorthWall(467.2, 523.5, 11)
-addNorthWall(534.5, 612, 17)
-// Rounded east end where the wall dies into the slope.
-site.cylinders.push([
-  612.05,
-  (wallBase(612) + WALL_TOP) / 2,
-  northWallZ(612),
-  0.62,
-  WALL_TOP - wallBase(612),
-  0.62,
-  '#3f3b36',
-])
+// The wide north face is rendered by NorthFieldstoneFace; the west curve keeps its original stones.
 
 // Tall white 5G telecom monopole with red band, radial base gussets & top sector antennas
 // standing at the rounded NW corner OUTSIDE the wall inside the boxwood hedge (video 00:02–00:12).
@@ -442,33 +291,9 @@ for (let i = 0; i < westCornerWallPts.length - 1; i++) {
     ])
 }
 
-// Clipped boxwood hedge at the north wall base along Chongde South Road, interrupted at the north steps.
-for (let x = 467.3; x <= 610.6; x += 0.42) {
-  if (x > 522.6 && x < 535.4) continue
-  const z = northHedgeZ(x)
-  const y = ground(x, z)
-  site.foliage.push([
-    x,
-    y + 0.42,
-    z,
-    0.86,
-    0.78,
-    0.58,
-    Math.round(x / 0.42) % 2 ? '#2f4c28' : '#3d5c32',
-  ])
-  site.foliage.push([
-    x + 0.16,
-    y + 0.34,
-    z - 0.12,
-    0.7,
-    0.58,
-    0.48,
-    Math.round(x / 0.42) % 2 ? '#3a5a2e' : '#2c4826',
-  ])
-}
 // Bamboo and shrub row between the cap and the fence on the north terrace crest.
-for (let x = 467.4; x <= 609.4; x += 0.98) {
-  if (x > 522.8 && x < 535.2) continue
+for (let x = 467.4; x < 556; x += 0.98) {
+  if (x > courtBank.start-.45 && x < 535.2) continue
   const jitter = Math.sin(x * 2.7) * 0.06
   const palette = ['#456132', '#53703a', '#3d5a2e', '#5f7a42', '#6b8450', '#4a6b35']
   const pick = palette[Math.abs(Math.round(x * 3.1)) % palette.length]
@@ -485,19 +310,9 @@ for (let x = 467.4; x <= 609.4; x += 0.98) {
     ])
 }
 
-for (const [x, z] of [
-  [538, -89.3],
-  [550.0, -88.98],
-  [627.1, -89.45],
-  [632.21, -90.35],
-  [632.6, -78.5],
-]) {
-  const y = ground(x, z)
-  vergeTrees.push([x, y, z, 6.6 + 0.72 * Math.cos(x), 4.05, z])
-}
 // Parking booth, barrier and transverse drain on the descending road (reference image).
-const boothX = 548.4,
-  boothZ = -87.05,
+const boothX = 551.3,
+  boothZ = -89.7,
   boothY = ground(boothX, boothZ)
 site.boxes.push([boothX, boothY + 1.22, boothZ, 2.55, 2.28, 2.35, '#e4ddd0'])
 site.boxes.push([boothX, boothY + 2.48, boothZ, 2.95, 0.16, 2.75, '#3a4146'])
@@ -508,44 +323,6 @@ site.boxes.push([boothX + 1.7, boothY + 1.45, boothZ + 0.35, 0.07, 1.55, 0.07, '
 site.boxes.push([boothX + 2.85, boothY + 2.05, boothZ + 0.35, 2.3, 0.07, 0.07, '#eceee8'])
 site.boxes.push([boothX - 0.2, boothY + 2.15, boothZ - 1.35, 0.78, 0.78, 0.06, '#1d5aa8'])
 site.cylinders.push([boothX + 4.6, boothY + 4.6, boothZ + 0.4, 0.16, 9.2, 0.16, '#e6e7e2'])
-const drainX = 556.2,
-  drainY = roadTop(drainX, -83.6)
-site.boxes.push([drainX, drainY + 0.01, -83.6, 0.42, 0.03, 5.4, '#3f4442'])
-const drains: BufferGeometry[] = []
-for (let i = -12; i <= 12; i++)
-  drains.push(new BoxGeometry(0.34, 0.016, 0.07).translate(drainX, drainY + 0.03, -83.6 + i * 0.2))
-for (const x of [470, 487, 504, 520, 538, 555, 572, 588, 605, 619]) {
-  const y = roadTop(x, -81.3),
-    z = -81.3
-  site.boxes.push([x, y + 0.003, z, 0.86, 0.019, 0.38, '#474b49'])
-  for (let i = -7; i <= 7; i++)
-    drains.push(new BoxGeometry(0.023, 0.013, 0.32).translate(x + i * 0.053, y + 0.02, z))
-}
-// Swanneck lamp poles with a continuous tubular elbow and cast base sleeves.
-const lamps: BufferGeometry[] = []
-for (const x of [474, 494, 514, 538, 558, 578, 598, 618]) {
-  const z = -87.44,
-    y = ground(x, z) + 0.14
-  const points = [
-    [0, 0],
-    [0, 0.15],
-    [0, 3.7],
-    [0.06, 4.36],
-    [0.28, 4.83],
-    [0.74, 5.13],
-    [1.21, 5.25],
-  ].map(([dz, dy]) => new Vector3(x, y + dy, z + dz))
-  lamps.push(new TubeGeometry(new CatmullRomCurve3(points), 32, 0.053, 9, false))
-  lamps.push(
-    getRoundedBoxGeometry(0.3, 0.082, 0.54, 0.032, 2)
-      .clone()
-      .translate(x, y + 5.27, z + 1.37),
-  )
-  site.cylinders.push([x, y + 0.31, z, 0.163, 0.62, 0.163, '#bdc0bb'])
-}
-const iron = mergeGeometries(drains)
-const poles = mergeGeometries(lamps.map((geometry) => (geometry.index ? geometry.toNonIndexed() : geometry)))
-
 // Follow the outside verge from the north return to the sports field bend.
 const boundary = new CatmullRomCurve3([
   new Vector3(584, 0, -224),
@@ -606,25 +383,15 @@ const boundaryBody = mergeGeometries(concrete),
 export function TrackApartmentRoad() {
   return (
     <group name="track-apartment-road">
-      <mesh geometry={carriageway} receiveShadow>
-        <CampusSurface id="asphalt_02" color="#6d726e" repeat={[0.17, 0.17]} double />
-      </mesh>
+      <ChongdeCorridor />
+      <EastDormRoadDetail />
+      <NorthFieldstoneFace />
       <mesh geometry={eastLoop} receiveShadow>
         <CampusSurface id="asphalt_02" color="#6d726e" repeat={[0.17, 0.17]} double />
       </mesh>
       <mesh geometry={northCap} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.88} metalness={0.02} />
       </mesh>
-      <mesh geometry={sidewalk} receiveShadow>
-        <CampusSurface id="precast_stone_paving" color="#8c9090" repeat={[1.04, 1.04]} double />
-      </mesh>
-      <mesh geometry={kerbWest} receiveShadow>
-        <CampusSurface id="concrete_pavement" color="#8c8f86" repeat={[0.48, 0.48]} double />
-      </mesh>
-      <mesh geometry={kerbEast} receiveShadow>
-        <CampusSurface id="concrete_pavement" color="#8c8f86" repeat={[0.48, 0.48]} double />
-      </mesh>
-      <TreeStand plants={vergeTrees} limewash />
       <mesh geometry={boundaryBody} castShadow receiveShadow>
         <CampusSurface id="beige_wall_001" color="#d6d3c7" repeat={[2.2, 0.56]} />
       </mesh>
@@ -632,12 +399,6 @@ export function TrackApartmentRoad() {
         <CampusSurface id="concrete_pavement" color="#999b8c" repeat={[0.65, 0.65]} />
       </mesh>
       <WasteTransferStation />
-      <mesh geometry={iron}>
-        <meshStandardMaterial color="#727970" roughness={0.62} metalness={0.36} />
-      </mesh>
-      <mesh geometry={poles}>
-        <meshStandardMaterial color="#e1e3db" roughness={0.54} metalness={0.22} />
-      </mesh>
       <SiteKit kit={site} />
     </group>
   )

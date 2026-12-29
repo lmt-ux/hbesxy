@@ -1,3 +1,5 @@
+import type { MultiPolygon } from 'polygon-clipping'
+import { CorridorAsphalt } from './ChongdeCorridor'
 import {
   BufferGeometry,
   CatmullRomCurve3,
@@ -13,9 +15,10 @@ import { approachSection, courtStart, shopStart, stadiumApproach } from '../../.
 import { northRoadEdge } from '../../../config/northCurve'
 import { bankWallX, nwWallCurve, nwWallPoint, nwWallTangent, westRoadX } from '../../../config/sportsPlan'
 import type { Point } from '../../../config/sitePlan'
-import { CourtyardCars } from './CourtyardVehicles'
+import { plazaWalkTree } from '../plazaVergePlan'
+import { stadiumSidewalkBackX } from '../stadiumPlazaApproachPlan'
+import { DormEntryParking, DormEntryConcrete, dormEntryApronEdge } from './DormEntryParking'
 import { Streetscape } from '../../../engine/components/Streetscape'
-import { Parking, StreetParking } from '../../../engine/components/StreetParking'
 import { CampusSign } from '../../../engine/components/CampusSign'
 import { CampusSurface } from '../../../engine/components/CampusSurface'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
@@ -228,10 +231,11 @@ const northOut = curve([
   [451.85, -90.8],
   [452.09, -89.06],
   [452.94, -87.62],
-  [454.41, -86.65],
-  [456.4, -86.3],
-  [459, -86.3],
-  [462, -86.3],
+  [454.41, -86.95],
+  [456.4, -86.91],
+  [459, -87.38],
+  [462, -87.91],
+  [467.2, -88.05],
 ])
 const wallArc: Point[] = Array.from({ length: 25 }, (_, i) => {
   const t = i / 24
@@ -272,22 +276,8 @@ const wallTurn = curve([
   [457.13, -73.02],
   rightEdge(startZ),
 ])
-const junction = surface(
-  [
-    [
-      [
-        ...northIn,
-        ...northOut,
-        [467.2, -86.3],
-        ...wallArc,
-        ...wallTurn.slice(1),
-        ...turnIn.slice().reverse(),
-      ],
-    ],
-  ],
-  roadY,
-  0.52,
-)
+const junctionPlan:MultiPolygon=[[[...northIn,...northOut,...wallArc,...wallTurn.slice(1),...turnIn.slice().reverse()]]]
+const junction=surface(junctionPlan,roadY,.52)
 
 const breaks = [startZ, -65.4, -64, -54, -50.5, -24, -19.5, -6.2, 0, 6.75, 25]
 const stations = breaks.slice(1).flatMap((z, i) =>
@@ -324,28 +314,7 @@ function refineTip(a: Point, b: Point): Point[] {
 const last = driveNorth.length - 1
 driveNorth.splice(last, 0, ...refineTip(driveNorth[last], driveNorth[last - 1]).reverse())
 driveSouth.splice(1, 0, ...refineTip(driveSouth[0], driveSouth[1]))
-const apronEdge = curve(
-  [
-    [445.35, -68.18],
-    [442.8, -67.64],
-    [440.36, -65.87],
-    [438.81, -62.13],
-    [437.4, -55],
-    [435.66, -51.82],
-    [433, -50.22],
-    [426, -50.22],
-    [421.8, -50.53],
-    [417.6, -51.1],
-    [417.6, -55.3],
-    [417.6, -60.5],
-    [417.6, -64.8],
-    [417.6, -69.74],
-    [418.9, -72.46],
-    [422.32, -73.57],
-    [445.35, -73.57],
-  ],
-  1.2,
-)
+const apronEdge = curve(dormEntryApronEdge, 0.46).map(([x,z]):Point=>[Math.max(417.6,x),z])
 const drive = surface(
   [
     [
@@ -358,7 +327,7 @@ const drive = surface(
       ],
     ],
   ],
-  (x, z) => roadY(x, z) + 0.009,
+  (x, z) => roadY(x, z) + 0.009 + 0.023 * (1 - smooth(417.6, 421.5, x)),
   1.3,
 )
 
@@ -371,7 +340,9 @@ const westBack = offset(plazaSide, 2.15).map(([x, z]): Point => {
   const t = smooth(-26, -12, z)
   // Flare the plaza walk to meet its central paved axis with two rounded corners.
   const flare = 3.7 * (1 - smooth(4.9, 9.6, Math.abs(z)))
-  return [x * (1 - t) + (leftEdge(z)[0] - 2.6 - flare) * t, z]
+  const existing = x * (1 - t) + (leftEdge(z)[0] - 2.6 - flare) * t
+  const join = smooth(-32.5, -30.60, z) * (1 - smooth(-23.96, -21.5, z))
+  return [existing + (stadiumSidewalkBackX(z) - existing) * join, z]
 })
 const wallBack = courtSide.map(
   ([, z]): Point => [bankWallX(z) - 1.08 - 0.4 * (1 - smooth(-74.8, -72.3, z)), z],
@@ -540,14 +511,11 @@ const { whitePaintMesh, yellowPaintMesh } = (() => {
       addRoadQuad(yellow, a.x, a.z, b.x, b.z, 0.135, 0.017, 9)
     }
   }
-  dash([[396.7, -96.45], [400, -96.21], [403, -95.88], approach(406), approach(416)])
-  dash([approach(416), approach(439)])
+  dash([[396.7, -96.45], [400, -96.21], [403, -95.88], ...sample(404, 416, approach)])
+  dash(sample(416, 439, approach))
   dash([
     [446, -82.94],
-    [449.6, -83.13],
-    [455, -84.12],
-    [462, -84.01],
-    [465, -83.65],
+    [448.8, -83.11],
   ])
   dash([
     [447.12, -81.82],
@@ -562,17 +530,9 @@ const { whitePaintMesh, yellowPaintMesh } = (() => {
   ])
     dash(sample(a, b, (z) => [centre(z), z], 1))
   whiteLine(northIn, 0.27)
-  whiteLine(northOut, 0.27)
   whiteLine(dormSide, -0.27)
   whiteLine(plazaSide, -0.27)
-  whiteLine([...wallArc, ...courtSide.slice(1), ...stations.filter((z) => z > -50.5).map(rightEdge)], 0.27)
-  whiteLine(
-    [
-      [462, -86.3],
-      [467.2, -86.3],
-    ],
-    0.27,
-  )
+  whiteLine([...wallArc.filter(([x])=>x<462.35), ...courtSide.slice(1), ...stations.filter((z) => z > -50.5).map(rightEdge)], 0.27)
   for (const s of [-1, 1])
     whiteLine(
       [
@@ -655,16 +615,6 @@ const { whiteLampMesh, darkLampMesh, lampGlassMesh } = (() => {
 const corridorKit = new Kit()
 const corridorTrees: Plant[] = []
 const streets = new Streetscape(corridorKit)
-const parking = new Parking()
-const cars = [
-  { x: 429.6, z: -71.18, y: 0.1, yaw: -0.12, color: '#962d28' },
-  { x: 426.9, z: -71.18, y: 0.1, yaw: 3.08, color: '#dbdfdc' },
-  { x: 424.2, z: -71.18, y: 0.1, yaw: 0.02, color: '#414955' },
-  { x: 436, z: -61.2, y: 0.1, yaw: -1.32, color: '#e6e4df' },
-]
-for (let i = 0; i < 5; i++) corridorKit.slab([422.87 + i * 2.7, -71.25, 0.075, 4.21], '#edead8', 0.12, 0.014)
-for (const x of [438, 439.8, 441.6]) parking.bollard(x, 0.1, -73.05)
-
 const signX = 444.04,
   signZ = -88.54,
   signY = walkY(signX, signZ)
@@ -683,36 +633,13 @@ corridorKit.boxes.push([guideX, guideY + 0.1, guideZ, 0.29, 0.2, 0.59, '#283034'
 corridorKit.boxes.push([guideX, guideY + 1, guideZ, 0.14, 1.68, 0.49, '#eeede8', 0.295])
 corridorKit.boxes.push([guideX, guideY + 1.87, guideZ, 0.15, 0.19, 0.5, '#224773', 0.295])
 streets.hydrant(439.97, walkY(439.97, -89.8), -89.8)
-for (const [x, z] of [
-  [425, -82.5],
-  [427.5, -81.74],
-  [430, -80.98],
-]) {
+for (const x of [425, 427.5, 430]) {
+  const z = approachSection(x, false).back + .95
   streets.hydrant(x, ground(x, z), z)
   corridorKit.cylinders.push([x, 0.58, z, 0.204, 0.32, 0.204, '#ca9c2e'])
 }
 
-// White louvred utility housing and the charcoal sorting station face the drive.
-const kioskX = 431.65,
-  kioskZ = -53.4,
-  kioskY = 0.1
 const k = corridorKit
-k.slab([kioskX, kioskZ, 2.05, 5.18], '#a6a8a2', kioskY + 0.07, 0.1)
-k.boxes.push([kioskX, kioskY + 1.21, kioskZ, 1.55, 2.32, 4.93, '#383e43'])
-const canopy = getRoundedBoxGeometry(2.08, 0.18, 5.3, 0.085, 3)
-  .clone()
-  .translate(kioskX + 0.15, kioskY + 2.39, kioskZ)
-for (let i = 0; i < 6; i++) {
-  const z = kioskZ - 2 + i * 0.8
-  const tone = i === 1 || i === 5 ? '#338650' : '#515860'
-  k.boxes.push([kioskX + 0.79, 0.79, z, 0.05, 1.14, 0.77, tone])
-  k.boxes.push([kioskX + 0.8, 1.64, z, 0.06, 0.49, 0.72, '#20272b'])
-  k.boxes.push([kioskX + 0.845, 1.89, z, 0.17, 0.035, 0.77, '#808686'])
-  k.boxes.push([kioskX + 0.82, 1.07, z, 0.03, 0.035, 0.24, '#dadfdc'])
-}
-k.boxes.push([439.25, 1.18, -75.02, 3.1, 2.36, 1.55, '#e5e7e4'])
-for (const y of [0.19, 2.39]) k.slab([439.25, -75.02, 3.24, 1.7], '#424749', y, 0.14)
-for (let j = 0; j < 14; j++) k.boxes.push([438.6, 0.5 + j * 0.11, -74.23, 1.32, 0.035, 0.04, '#a1abae'])
 const parkX = 446.24,
   parkZ = -74.36,
   parkY = walkY(parkX, parkZ)
@@ -747,7 +674,10 @@ function drain(x: number, z: number, yaw: number) {
       yaw,
     ])
 }
-for (const x of [428, 439]) drain(x - 0.94, approach(x)[1] + 3.11, Math.atan2(23, 7))
+for (const x of [428, 439]) {
+  const slope = stadiumApproach(x+.5)-stadiumApproach(x-.5)
+  drain(x, approachSection(x,false).edge-.54, Math.atan2(1,slope))
+}
 for (const z of [-60, -43, -4.4, 3.95]) drain(leftEdge(z)[0] + 0.53, z, Math.atan(tangent(z)))
 for (const z of [-71.75, -56]) drain(rightEdge(z)[0] - 0.53, z, Math.atan(tangent(z)))
 
@@ -779,12 +709,8 @@ for (let i = -9; i <= 9; i++) {
 
 // Limewashed-trunk lawn trees placed cleanly OFF the asphalt and sidewalks (video 00:00–00:18)
 for (const [x, z, h] of [
-  // NW approach north lawn (left side of video 00:00–00:06)
-  [423.2, -96.1, 6.7],
-  [430.5, -93.8, 7.0],
-  [432, -80, 6.9],
-  [422.1, -83.9, 6.4],
-  [437.2, -91.6, 6.8],
+  [432, approachSection(432, false).back + 1.6, 6.9],
+  [422.1, approachSection(422.1, false).back + 1.6, 6.4],
   // West lawn south of Dorm 13 driveway (right side of video 00:17–00:19)
   [447.8, -52.5, 6.8],
   [433, -48.9, 4.7],
@@ -795,7 +721,7 @@ for (const [x, z, h] of [
   [462.5, -31.5, 6.9],
   [447.0, -44.2, 7.2],
   [450.2, -35.8, 6.6],
-  [455.2, -27.5, 6.9],
+  [...plazaWalkTree, 6.9], // moved 3.1 plan units off the transverse paving and into the existing lawn
 ] as const) {
   corridorTrees.push([x, ground(x, z), z, h, 3.5, z])
 }
@@ -804,6 +730,7 @@ for (const [x, z, h] of [
 // return into the parking court and the plaza crossing open.
 for (let j = 0; j < 58; j++) {
   const z = -61.6 + j * 0.52
+  if (z > -49.5) continue // open mown grass opposite the scooter row, seen from the new stair
   const x = leftEdge(z)[0] - 3.38 - 0.15 * Math.sin(j * 0.4)
   const h = 0.64 + 0.12 * Math.sin(j * 1.34)
   k.foliage.push([x, ground(x, z) + h * 0.5, z, 0.94, h, 0.96, j % 3 ? '#476638' : '#597540'])
@@ -825,7 +752,7 @@ const lawns = surface(
         [441.5, 11.2],
         [442, 7.1],
         [444, 5.8],
-      ].map(([x, z]): Point => [x - (side < 0 ? smooth(8, 16, z) * 3.4 : 0), z * side]),
+      ].map(([x, z]): Point => [x - (side < 0 ? smooth(8, 16, z) * 3.4 : 0), side * (side < 0 ? 5.8 + .76 * (z - 5.8) : z)]),
       0.8,
     ),
   ]),
@@ -838,13 +765,13 @@ export function WestStadiumCorridor() {
     <group name="west-stadium-corridor">
       {/* Unified Y-junction asphalt apron */}
       <mesh geometry={junctionAsphalt} receiveShadow>
-        <CampusSurface id="asphalt_02" color="#737e83" repeat={[0.15, 0.15]} double />
+        <CorridorAsphalt />
       </mesh>
       <mesh geometry={sidewalks} receiveShadow>
         <CampusSurface id="precast_stone_paving" color="#b0b1ac" repeat={[0.6, 0.6]} double />
       </mesh>
       <mesh geometry={drive} receiveShadow>
-        <CampusSurface id="concrete_pavement" color="#bcbab3" repeat={[0.4, 0.4]} double />
+        <DormEntryConcrete />
       </mesh>
       {/* Chamfered granite curbs */}
       <mesh geometry={curbMesh} castShadow receiveShadow>
@@ -879,32 +806,9 @@ export function WestStadiumCorridor() {
       <mesh geometry={fixtures} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.62} />
       </mesh>
-      <mesh geometry={canopy} castShadow receiveShadow>
-        <meshStandardMaterial color="#343b40" roughness={0.56} />
-      </mesh>
-      <StreetParking layout={parking} />
-      <CourtyardCars cars={cars} />
+      <DormEntryParking />
       <SiteKit kit={corridorKit} />
       <TreeStand plants={corridorTrees} limewash />
-      {['其他垃圾', '厨余垃圾', '其他垃圾', '其他垃圾', '其他垃圾', '厨余垃圾'].map((name, i) => (
-        <CampusSign
-          key={i}
-          position={[kioskX + 0.842, 0.79, kioskZ - 2 + i * 0.8]}
-          rotation={[0, Math.PI / 2, 0]}
-          fontSize={0.105}
-          color="#eeeeee"
-        >
-          {name}
-        </CampusSign>
-      ))}
-      <CampusSign
-        position={[kioskX + 0.8, kioskY + 2.04, kioskZ]}
-        rotation={[0, Math.PI / 2, 0]}
-        fontSize={0.22}
-        color="#f0efe9"
-      >
-        生活垃圾分类投放亭
-      </CampusSign>
       <CampusSign
         position={[parkX, parkY + 2.24, parkZ - 0.06]}
         rotation={[0, Math.PI, 0]}

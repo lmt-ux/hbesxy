@@ -1,6 +1,7 @@
 import { southTerraceHeight, terraceApproach, southBankGrade } from './southTerrace'
-import { upperPlaza, dormConnector, gateSteps, gateTreads, gateFraction, linkSteps, lakeSteps, lakeStepFraction, onBoardwalk, northSteps, onNorthLanding, section, westTrail } from './lakePlan'
+import { lakeDatum, upperPlaza, dormConnector, gateSteps, gateTreads, gateFraction, linkSteps, lakeSteps, lakeStepFraction, onBoardwalk, northSteps, onNorthLanding, section, westTrail, eastTrail, islandSignedDistance, northTip, southTip } from './lakePlan'
 import { cornerWalk } from './sundialCorner'
+import { northPavilionFloor, pavilionDryGrade } from './northPavilionPlan'
 import type { Footprint } from './sitePlan'
 export const library = {
   west: 221,
@@ -92,8 +93,8 @@ export function libraryFloor(x: number, z: number): number | undefined {
   return undefined
 }
 export const shore = {
-  level: -4.16,
-  water: -4.114,
+  level: lakeDatum.shore,
+  water: lakeDatum.shore + lakeDatum.freeWater,
   west: 295.5,
   east: 333.5,
   crest: 343,
@@ -107,7 +108,7 @@ export const northShelf = landingY + northSteps.rise * northSteps.count
 export const dormWalkY = landingY + linkSteps.count * linkSteps.rise
 export const dormFrontBase = dormWalkY - 0.12
 export const linkHeight = (step: number) => landingY + linkSteps.rise * step
-export const arcadeY = landingY + lakeSteps.riser * lakeSteps.count
+export const arcadeY = lakeDatum.arcade
 export const terraceLift = arcadeY - 0.14
 export const stepHeight = (index: number) => landingY + index * lakeSteps.riser
 export function plateau(x: number, z: number) {
@@ -149,12 +150,8 @@ function originalShore(x: number, z: number) {
   const stepFrac = x > r.east && flank < 1 ? lakeStepFraction(x) : linear
   const stairProfile = Math.min(linear, stepFrac)
   const fraction = stairProfile + (smooth - stairProfile) * flank
-  // Library East Entrance Forecourt (z ∈ [-28.5, 28.5]) & NE Annex east apron (z ∈ [-37.0, -28.5])
-  // sit flat at lake level (-4.16 m). North of z = -38, the entire Library North Garden (x <= 290.5)
-  // stays FLAT at plaza level (0.00 m, matching Videos 1–2 & reference image); the M-shaped pavilion
-  // & westTrail sit only ~0.78 m below the garden (4 steps at pavilion north wall, 3 steps at z = -74.9),
-  // climbing smoothly to 0.00 m at the north waterfront promenade and descending smoothly south of z = -56
-  // to meet the NE Annex east apron at z = -38.
+  // East reading-room entry/apron follows the bridgehead; the main library
+  // and the north road keep their existing campus datums.
   let startX = f.end
   let toe = r.west - (r.west - 286.5) * lerp01(5, 9, z)
   if (z >= -28.5 && z <= 28.5) {
@@ -174,34 +171,40 @@ function originalShore(x: number, z: number) {
     return u * u * (3 - 2 * u)
   }
 
-  // Northern Garden & Ruqin Lake North Basin (z < -37.0):
-  // Clean authentic elevation profile:
-  //  - Library North Garden (x <= 289.5) & North Promenade (z <= -84.16) sit FLAT at 0.00 m
-  //  - NE Annex north footpath (z = -48.4) eases gently (5% slope) from 0.00 m at x=284 to -0.78 m at westTrail
-  //  - M-shaped pavilion & westTrail (z ∈ [-71, -47]) sit at -0.78 m (only 0.78 m below flat garden!)
-  //  - South of z = -47.0, westTrail descends cleanly along the NE Annex flank to -4.16 m at z = -37.5
+  // Folded pavilion / west garden stand four steps apart, not a storey above the lake.
   if (z < -37.0 && x > 283.5 && x < linkSteps.to) {
     const { from, to, center, half, eastStart, eastEnd, eastSouth } = northSteps
     const westEdge = center - half // 300.5
     const northRamp = smoothstep(-83.8, -71.5, z) // 0 at north promenade -> 1 by pavilion north edge
-    const southDive = smoothstep(-47.0, -37.5, z) // stays flat -0.78 m past NE Annex walk (-48.4), dives south of -47!
-    const trailGrade = -0.78 * northRamp + (-4.16 - -0.78) * southDive
+    // Keep the folded pavilion and its entry platform unchanged. South of its
+    // footprint the footpath descends over 19 plan metres instead of the
+    // former short, conspicuously steep ramp beside the lake.
+    const southDive = smoothstep(-61.0, -42.0, z)
+    const trailGrade = lakeDatum.pavilionTurf * northRamp + (r.level - lakeDatum.pavilionTurf) * southDive
 
     // Smooth X transition from flat garden (0.00 m) to pavilion/westTrail (trailGrade):
     //  - Near NE Annex walkway (z ∈ [-53, -46]): wide 11 m gentle ramp (x = 284 -> 295.6) = effortless 5% walkway
     //  - Along pavilion & north grass bank (z < -55): crisp natural slope (x = 290.8 -> 293.6)
-    const neWalkMix = smoothstep(-56.0, -50.0, z) * (1 - smoothstep(-46.5, -43.0, z))
+    // Keep the annex approach elevation at x=284 while widening the downhill
+    // lawn's shoulder. Avoid a sharp turf brink next to the trail on the repaired reach.
+    const neWalkMix = smoothstep(-60.5, -53.0, z) * (1 - smoothstep(-41.0, -37.0, z))
     const dropStart = 290.8 * (1 - neWalkMix) + 284.0 * neWalkMix
-    const dropEnd = 293.6 * (1 - neWalkMix) + 295.6 * neWalkMix
+    const lowLawn = smoothstep(-56.0, -50.0, z) * (1 - smoothstep(-41.0, -37.0, z))
+    const dropEnd = 293.6 * (1 - neWalkMix) + (295.6 - 1.7 * lowLawn) * neWalkMix
     const gardenDrop = smoothstep(dropStart, dropEnd, x) * trailGrade
 
-    // Grassy lakeside berm between westTrail east curb (297.6) and shoreline (section(z, 1)):
-    //  - Gentle 1.5 m wide shoulder (297.6 -> 299.1) dropping only 0.35 m so bollards & golden trees sit proudly above water
-    //  - Smooth roll-off from 299.1 down to shore.level (-4.16 m) at water edge
+    // A shallow shoulder continues the pavilion lawn into the gravel lip.
     const shoreW = z >= -75.0 ? section(z, 1) : westEdge
     const northProg = lerp01(from, to, z)
-    const shoulderRoll = smoothstep(297.6, 299.1, x) * -0.35 * northProg * (1 - southDive)
-    const bankDrop = smoothstep(299.0, Math.max(299.8, shoreW - 0.1), x) * northProg
+    const shoulderRoll = smoothstep(297.6, 299.1, x) * -0.07 * northProg * (1 - southDive)
+    const beachMix = smoothstep(-60.5, -49.0, z) * (1 - smoothstep(-39.0, -37.0, z))
+    const bankToe = 299.0 + (westTrail(z) + 0.84 - 299.0) * beachMix
+    // Let the last 1.6m of the grass margin meet the water on a shallow
+    // shelf; do not carry the uphill path shoulder all the way to the lip.
+    const oldBankEdge = Math.max(299.8, shoreW - 0.10)
+    const beachEdge = Math.max(bankToe + 0.85, shoreW - 1.65)
+    const bankEdge = oldBankEdge + (beachEdge - oldBankEdge) * beachMix
+    const bankDrop = smoothstep(bankToe, bankEdge, x) * northProg
     const westProfile = (gardenDrop + shoulderRoll) * (1 - bankDrop) + r.level * bankDrop
 
     // North and east tiers share a 45-degree corner.
@@ -271,13 +274,52 @@ function dormBank(x: number, z: number) {
   // Match the linear return of the north apron before rounding the grass bank.
   return toe + (apron - toe) * (u + (ratio - u) * lerp01(-81, -76, z))
 }
+// A shallow pebble shelf gradually falls into a deeper bowl. Leave the island's
+// earth plug, cross-shore walking surfaces and mapped water contour at their established levels.
+const ease01 = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u*u*(3-2*u) }
+export const eastBankRise = (z: number) =>
+  0.26 * ease01((z+48)/7) * ease01((23-z)/4) * ease01((Math.abs(z)-9.6)/3.5) *
+  (0.88 + 0.12*Math.sin(z*0.31))
+function lakeBedAndBrow(x: number, z: number, original: number) {
+  if (x < 297 || x > 329 || z <= northTip || z >= southTip) return original
+  const left = section(z,1), right = section(z,2)
+  const distance = Math.min(x-left,right-x,(z-northTip)*0.8,(southTip-z)*0.8)
+  if (distance > 0) {
+    const islandClear = -islandSignedDistance(x, z)
+    const shelf = ease01(Math.min(distance, islandClear)/4.1)
+    return original - shelf*(1.38+0.17*Math.sin(z*0.092)+0.09*Math.cos((x+z)*0.22))
+  }
+  if (x < left && z > -69 && z < 29) {
+    // Feather a low, discontinuously curved grass shelf behind the pebble line.
+    // Fade to the unmodified path (including the accessible bridgehead).
+    const offset = left - x, gap = left - westTrail(z) - 1.08
+    const window = ease01((z+69)/6) * ease01((29-z)/6) * ease01((Math.abs(z)-4.8)/2)
+    const room = ease01((gap-0.85)/0.85)
+    if (offset > 0 && offset < gap && gap > 0.85 && window > 0) {
+      const shape = ease01(offset/0.76) * ease01((gap-offset)/Math.max(0.5,gap-0.9))
+      return Math.max(original, r.level + (0.21+0.055*Math.sin(z*0.34))*shape*window*room)
+    }
+  }
+  const offset = x-right, rise = eastBankRise(z)
+  if (offset <= 0 || !rise) return original
+  const freeStrip = eastTrail(z)-right-1.28
+  if (freeStrip < 0.88 || offset >= freeStrip) return original
+  // Granite lip → grass shoulder → existing walk. The last gradient and height
+  // both decay to zero before the trail curb. Bridgehead and north timber deck are excluded.
+  const crown = ease01(offset/0.67) * (1-ease01((offset-0.74)/Math.max(0.16,freeStrip-0.74)))
+  return original + crown*rise
+}
 export function shoreGrade(x: number, z: number) {
   const ground = bankGrade(x, z)
+  let y:number
   if (x >= linkSteps.from && x < 350 && z > -81 && z < upperPlaza.north) {
     const bank = dormBank(x, z)
-    return bank + (ground - bank) * lerp01(-24, upperPlaza.north, z)
-  }
-  return southBankGrade(x, z, terraceApproach(x, z, ground, shore.level), shore.level, terraceLift)
+    y=bank + (ground - bank) * lerp01(-24, upperPlaza.north, z)
+  } else y=lakeBedAndBrow(x, z, southBankGrade(x, z, terraceApproach(x, z, ground, shore.level), shore.level, terraceLift))
+  // Local pavilion works only touch its dry east-bank footprint. Preserve every
+  // point of the surveyed water boundary and all geometry away from this apron.
+  if(z>=northTip && z<=southTip && x>=section(z,1)-.06 && x<=section(z,2)+.14) return y
+  return pavilionDryGrade(x,z,y)
 }
 // The laboratory path descends to the willow bank.
 function bankGrade(x: number, z: number) {
@@ -302,7 +344,7 @@ function bankGrade(x: number, z: number) {
 }
 export function bridgeHeight(x: number) {
   const t = lerp01(r.bridgeStart, r.bridgeEnd, x)
-  return r.level + 0.15 + 1.29 * (1 - (t * 2 - 1) ** 2)
+  return r.level + 0.15 + 0.84 * (1 - (t * 2 - 1) ** 2)
 }
 // Block 12 north apron, rounded kerb at the lane mouth and the two entrances.
 // Horizontal dimensions are in plan units, rises are in metres.
@@ -340,6 +382,8 @@ function dormApproachWalk(x: number, z: number) {
 export function waterfrontWalk(x: number, z: number) {
   const v = Math.abs(z)
   if (x < 286 || x > 484 || z < northSteps.approach || z > 46) return undefined
+  const pavilion=northPavilionFloor(x,z)
+  if(pavilion!==undefined)return pavilion
   if (x >= linkSteps.to && z < -38) {
     const approach = dormApproachWalk(x, z)
     if (approach !== undefined) return approach
@@ -364,10 +408,6 @@ export function waterfrontWalk(x: number, z: number) {
     return shoreGrade(x, z) + 0.12
   if (x >= linkSteps.from && x <= linkSteps.to && Math.abs(z - linkSteps.center) <= linkSteps.half)
     return linkHeight(Math.ceil(lerp01(linkSteps.from, linkSteps.to, x) * linkSteps.count))
-  if (x >= 329 && x <= linkSteps.from && z > eastSouth && z <= northSteps.pathEnd) {
-    const step = Math.floor(lerp01(eastSouth, northSteps.pathEnd, z) * count * 2)
-    return northShelf - rise * step / 2
-  }
   if (onNorthLanding(x, z)) return landingY
   // L-shaped mitered waterfront steps: North arm (x ∈ [center-half, eastEnd], z ∈ [from, to])
   // and East return arm (x ∈ [eastStart, eastEnd], z ∈ [from, eastSouth])

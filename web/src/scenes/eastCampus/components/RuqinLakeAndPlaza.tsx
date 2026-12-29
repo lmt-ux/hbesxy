@@ -1,9 +1,11 @@
 import * as THREE from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useMemo } from 'react'
 import { gateSteps, lakeStepTreads } from '../../../config/lakePlan'
 import { Kit, SiteKit } from '../../../engine/components/SiteKit'
 import { shore, shoreGrade, stepHeight, landingY, arcadeY, terraceLift } from '../../../config/axisLevels'
 import { Lakeside } from './Lakeside'
+import { LakeMasonry } from './LakeMasonry'
 import { BrickArcade } from './BrickArcade'
 import { courtyardBenchPosts } from '../waterfrontPlan'
 import { TreeStand, Plant } from '../../../engine/components/TreeStand'
@@ -19,19 +21,23 @@ for (const { start, end, step } of lakeStepTreads) {
   const y = stepHeight(step)
   const isLanding = run > 0.6
   k.pave([x, 0, run + 0.022, 20], isLanding ? '#d2d2cb' : '#c9cac4', y, 0.52)
-  k.slab([start + 0.03, 0, 0.042, 20], '#eae8e0', y + 0.006, 0.03)
+  k.slab([start + 0.03, 0, 0.042, 20], '#d9d8d0', y + 0.006, 0.03)
+  // Granite slabs meet in staggered joints; single batched strips, not one mesh per tread.
+  for (let z = -9.8 + (step % 3)*0.59; z < 9.9; z += 1.82) {
+    k.slab([x, z, run - 0.045, 0.012], '#a6a69e', y + 0.003, 0.009)
+  }
   // Built-in teak seat slats tucked cleanly against the wide rest landings & low step edge.
   for (const [stepTarget, z, len] of [
-    [3, 3.6, 3.2],
-    [3, 7.6, 2.5],
-    [9, -2.0, 2.4],
-    [18, 2.2, 2.6],
-    [18, -5.0, 2.9],
-    [27, -2.8, 2.5],
-    [34, -5.6, 4.4],
-    [34, 5.2, 4.2],
+    [2, 3.6, 3.2],
+    [2, 7.6, 2.5],
+    [6, -2.0, 2.4],
+    [12, 2.2, 2.6],
+    [12, -5.0, 2.9],
+    [18, -2.8, 2.5],
+    [22, -5.6, 4.4],
+    [22, 5.2, 4.2],
   ]) {
-    if (stepTarget === step) k.slab([start + 0.24, z, 0.34, len], '#7d4f37', y + 0.082, 0.1)
+    if (stepTarget === step) k.slab([start + 0.24, z, 0.34, len], '#5d5950', y + 0.082, 0.1)
   }
 }
 
@@ -60,8 +66,10 @@ function addSlopedPlanter(
   k.boxes.push([cx, cy + 0.05, z, widthZ, 0.34, hyp, '#b9bab2', Math.PI / 2, pitch])
   k.boxes.push([cx, cy + 0.21, z, widthZ - 0.24, 0.06, hyp - 0.24, '#3d3930', Math.PI / 2, pitch])
   const countX = Math.max(4, Math.round(spanX * 3.1))
-  const countZ = rows
-  const hedgeTones = ['#426729', '#4f7731', '#5c8639', '#395a22', '#496e2c']
+  // A continuous clipped interior carries the silhouette between the individual shoots.
+  k.boxes.push([cx, cy + 0.39, z, widthZ - 0.54, 0.28, hyp - 0.52, '#405337', Math.PI / 2, pitch])
+  const countZ = rows + 1
+  const hedgeTones = ['#405638', '#4b5d3e', '#526445', '#3c5036', '#4e603f']
   for (let ix = 0; ix < countX; ix++) {
     const tx = (ix + 0.5) / countX
     const px = x0 + 0.18 + tx * (spanX - 0.36)
@@ -70,12 +78,12 @@ function addSlopedPlanter(
       const tz = (iz + 0.5) / countZ - 0.5
       const jx = Math.sin(ix * 3.1 + iz * 5.7 + seed) * 0.11
       const jz = Math.cos(ix * 4.3 - iz * 2.9 + seed) * 0.11
-      const rx = 0.26 + 0.08 * Math.abs(Math.sin(ix * 7 + iz + seed))
+      const rx = 0.37 + 0.08 * Math.abs(Math.sin(ix * 7 + iz + seed))
       const ry = 0.22 + 0.09 * Math.abs(Math.cos(ix * 5 + iz * 3 + seed))
-      const rz = 0.26 + 0.08 * Math.abs(Math.sin(ix * 2 + iz * 6 + seed))
+      const rz = 0.39 + 0.08 * Math.abs(Math.sin(ix * 2 + iz * 6 + seed))
       k.foliage.push([
         px + jx,
-        py + ry * 0.55,
+        py + ry * 0.52 + 0.055 * Math.sin(ix*1.16 + iz*0.83 + seed),
         z + tz * (widthZ - 0.42) + jz,
         rx,
         ry,
@@ -88,20 +96,20 @@ function addSlopedPlanter(
 }
 
 addSlopedPlanter(3, 9, -4.45, 2.35, 3, 1.4)
-addSlopedPlanter(12, 23, 5.4, 3.65, 5, 4.9)
+addSlopedPlanter(8, 18, 5.4, 3.65, 5, 4.9)
 
 // 4 stepped pale-granite cheek tiers aligned with the 4 flights/landings along both edges.
 for (const side of [-1, 1]) {
   for (const [s0, s1] of [
-    [1, 9],
-    [10, 18],
-    [19, 27],
-    [28, 36],
+    [1, 6],
+    [7, 12],
+    [13, 18],
+    [19, 24],
   ]) {
     const a = lakeStepTreads[s0 - 1].start
     const b = lakeStepTreads[s1 - 1].end
     const top = stepHeight(s1) + 0.22
-    k.slab([(a + b) / 2, side * 10.18, b - a + 0.06, 0.36], '#d9d8d0', top, 1.65)
+    k.slab([(a + b) / 2, side * 10.18, b - a + 0.06, 0.36], '#d9d8d0', top, top - stepHeight(s0) + 0.36)
     k.slab([(a + b) / 2, side * 10.18, b - a + 0.08, 0.42], '#ebebe4', top + 0.03, 0.05)
   }
 }
@@ -113,10 +121,10 @@ function addBenchWall(x: number, z: number, w: number, d: number, topY: number) 
 }
 // Lower L-tier proud above the lower turf + 90-degree return uphill toward the stairs.
 const wallStart = gateSteps.center + gateSteps.half + 0.55
-addBenchWall(333.2, (wallStart - 12.8) / 2, 0.56, -12.8 - wallStart, -2.92)
-addBenchWall(336.0, -12.9, 6.1, 0.56, -2.92)
+addBenchWall(333.2, (wallStart - 12.8) / 2, 0.56, -12.8 - wallStart, landingY + (arcadeY - landingY) * 0.18)
+addBenchWall(336.0, -12.9, 6.1, 0.56, landingY + (arcadeY - landingY) * 0.18)
 // Upper tier stepped further uphill supporting the upper grassy brow.
-addBenchWall(336.3, (wallStart - 16.1) / 2, 0.56, -16.1 - wallStart, -1.68)
+addBenchWall(336.3, (wallStart - 16.1) / 2, 0.56, -16.1 - wallStart, landingY + (arcadeY - landingY) * 0.38)
 
 // Tapered dark-bronze post lamps with flared lantern heads at stair foot & lakeside plaza.
 for (const [lx, lz] of [
@@ -142,7 +150,7 @@ function addParkBench(x: number, z: number, y: number, yaw = 0) {
   put(-0.24, 0.72, 0, 0.06, 0.52, 1.82, '#262b2e')
   for (const end of [-0.84, 0.84]) put(0, 0.36, end, 0.56, 0.68, 0.06, '#23272a')
 }
-addParkBench(332.4, -4.7, landingY + 0.02, Math.PI)
+addParkBench(332.4, -10.8, shoreGrade(332.4, -10.8) + 0.02, Math.PI)
 addParkBench(331.4, 11.6, shoreGrade(331.4, 11.6) + 0.02, Math.PI * 0.76)
 // Both back corners must clear the 45-degree brick returns. Include half
 // the bench length, back depth, half the brick thickness and a small air gap.
@@ -184,7 +192,7 @@ for (const side of [-1, 1]) {
 }
 
 function makeBoulder(rx: number, ry: number, rz: number, seed: number) {
-  const g = new THREE.IcosahedronGeometry(1, 2)
+  const g = new THREE.IcosahedronGeometry(1, 3)
   const pos = g.attributes.position
   for (let i = 0; i < pos.count; i++) {
     const vx = pos.getX(i),
@@ -195,29 +203,33 @@ function makeBoulder(rx: number, ry: number, rz: number, seed: number) {
       0.16 * Math.sin(vx * 3.7 + seed) +
       0.13 * Math.cos(vy * 4.3 + seed * 1.9) +
       0.12 * Math.sin(vz * 5.1 - seed)
-    const flatBottom = vy < -0.35 ? -0.35 - (vy + 0.35) * 0.25 : vy
+    const flatBottom = vy < -0.35 ? -0.35 + (vy + 0.35) * 0.18 : vy
     pos.setXYZ(i, vx * rx * n, flatBottom * ry * n, vz * rz * n)
   }
-  g.computeVertexNormals()
-  return g
+  g.deleteAttribute('uv')
+  g.deleteAttribute('normal')
+  const stone = mergeVertices(g)
+  stone.computeVertexNormals()
+  g.dispose()
+  return stone
 }
 
 function Boulders() {
   const items = useMemo(
     () => [
       {
-        pos: [330.8, landingY + 0.56, -6.7] as const,
+        pos: [330.8, shoreGrade(330.8, -13.2) + 0.24, -13.2] as const,
         geo: makeBoulder(1.24, 0.78, 1.02, 1.3),
         col: '#7c5f43',
       },
       {
-        pos: [329.8, landingY + 0.3, -4.3] as const,
+        pos: [329.8, shoreGrade(329.8, -12.5) + 0.12, -12.5] as const,
         geo: makeBoulder(0.78, 0.44, 0.64, 4.1),
         col: '#896b4d',
       },
       {
-        pos: [332.2, shoreGrade(332.2, 15.0) + 0.34, 15.0] as const,
-        geo: makeBoulder(0.76, 0.48, 0.64, 2.7),
+        pos: [332.2, shoreGrade(332.2, 15.0) + 0.40, 15.0] as const,
+        geo: makeBoulder(0.64, 1.14, 0.6, 2.7),
         col: '#7e6346',
       },
       {
@@ -237,7 +249,7 @@ function Boulders() {
     <>
       {items.map((b, i) => (
         <mesh key={i} geometry={b.geo} position={b.pos} receiveShadow castShadow>
-          <meshStandardMaterial color={b.col} roughness={0.96} flatShading />
+          <meshStandardMaterial color={b.col} roughness={0.96} />
         </mesh>
       ))}
     </>
@@ -248,6 +260,7 @@ export function RuqinLakeAndPlaza({ selectArcade }: { selectArcade: () => void }
   return (
     <group>
       <Lakeside />
+      <LakeMasonry />
       <Boulders />
       <TreeStand plants={slopePlants} />
       <group

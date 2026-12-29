@@ -1,13 +1,14 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
-import { Matrix4, Uniform, Vector2, Vector3, Vector4, Texture, DirectionalLight, WebGLRenderer } from 'three'
+import { Color, WebGLRenderTarget, Matrix4, Uniform, Vector2, Vector3, Vector4, Texture, DirectionalLight, WebGLRenderer } from 'three'
 import { ATMOSPHERE_PRESETS } from '../../../config/campusConfig'
 import type { TimeOfDay } from '../../../domain/scene'
 import { GLSL_CORE } from '../../../engine/shaderPack/glslCore'
 import { useShaderPackStore } from '../../../engine/shaderPack/shaderPackStore'
 import { useTexture } from '@react-three/drei'
 import { useLightingAtlas, CLOUD_UV } from '../../../engine/shaderPack/cloudTexture'
+import { ExposureMeter } from './ExposureMeter'
 import { BeamBuffer } from './BeamBuffer'
 import { SKY_RADIANCE_GLSL, createSkyUniforms } from './skyModel'
 
@@ -20,19 +21,21 @@ uniform sampler2D uBeams;
 uniform vec2 uBeamTexel;
 uniform float uCloudTime;
 uniform float uExposure;
+uniform float uClipFar;
+uniform sampler2D uMeter;
 uniform vec3 uCameraPos;
 uniform mat4 uInvProjection;
 uniform mat4 uCameraWorld;
 uniform vec4 uHaze;
-uniform vec4 uBlur;
 uniform float uShadow;
 uniform float uCover;
+uniform float uSkyCover;
 uniform float uSunScatter;
 uniform vec4 uSunScreen;
 uniform vec3 uShaftColor;
 
 float viewDistance(float depth) {
-  return -perspectiveDepthToViewZ(depth, cameraNear, cameraFar);
+  return -perspectiveDepthToViewZ(depth, cameraNear, uClipFar);
 }
 
 vec3 resolveBeams(vec2 uv, float depth) {
@@ -49,25 +52,25 @@ vec3 resolveBeams(vec2 uv, float depth) {
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, const float depth, out vec4 outputColor) {
+  float gain = texture2D(uMeter, vec2(.5)).r;
+  float exposure = uExposure * (gain < .5 ? 1. : gain);
   vec4 view = uInvProjection * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
   vec3 ray = mat3(uCameraWorld) * (view.xyz / max(abs(view.w), 1e-5));
   float dist = length(ray);
   vec3 dir = ray / max(dist, 1e-4);
   if (depth >= 0.999995) {
     // The sky shader already placed the solar aureole behind the cloud deck.
-    outputColor = vec4(inputColor.rgb * uExposure, inputColor.a);
+    outputColor = vec4(inputColor.rgb * exposure, inputColor.a);
     return;
   }
 
   vec3 world = uCameraPos + ray;
 
-  // Keep 100% of campus buildings, roads & trees razor-sharp; softly blur outer mountains.
+  // Preserve campus contrast while letting physical aerial haze layer the outer hills.
   vec2 outsideMin = max(vec2(-96.0, -295.0) - world.xz, vec2(0.0));
   vec2 outsideMax = max(world.xz - vec2(804.0, 375.0), vec2(0.0));
   float outerDist = length(outsideMin + outsideMax);
-  float outerBlur = smoothstep(10.0, 145.0, outerDist);
-  float farBlur = smoothstep(uBlur.x, uBlur.y, dist);
-  float blurFactor = max(outerBlur, farBlur);
+  float outerHaze = smoothstep(10.0, 145.0, outerDist);
   vec3 base = inputColor.rgb;
   // The sky and the shadow use the same wind, height and world-space coordinates.
   if (uShadow > .001) {
@@ -86,7 +89,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const float depth, ou
   float k = clamp(-uHaze.y * dir.y * dist, -20.0, 20.0);
   float column = dist * (abs(k) > 1e-3 ? (exp(k) - 1.0) / k : 1.0);
   float opticalDepth = uHaze.z * dist + uHaze.x * exp(-uHaze.y * max(uCameraPos.y, 0.0)) * column;
-  float amount = min(1.0 - exp(-opticalDepth) + blurFactor * 0.065, uHaze.w) * smoothstep(38.0, 210.0, dist);
+  float amount = min(1.0 - exp(-opticalDepth), uHaze.w)
+    * smoothstep(40.0, mix(245.0, 180.0, outerHaze), dist);
+  // Do not add an artificial distance-only grey veil on top of physical extinction.
 
   vec3 hazeDir = safeNormalize(vec3(dir.x, max(dir.y, 0.03), dir.z));
   vec3 skyScatter = skyRadiance(hazeDir, 0.0);
@@ -108,7 +113,16 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const float depth, ou
     col += godRays * smoothstep(4.0, 18.0, dist) * (1.0 - 0.80 * smoothstep(0.08, 0.55, background));
   }
 
-  outputColor = vec4(col*uExposure, inputColor.a);
+  // Fade to the same sky sampled behind the last visible geometry.
+  if (uClipFar < 2200. && dist > uClipFar * .8) {
+    vec3 horizon = skyRadiance(dir, 0.);
+    if (dir.y > .01 && uSkyCover > 0.) {
+      vec3 field = textureLod(uCloudField, cloudUV(uCameraPos,dir,uCloudTime), .22).rgb;
+      horizon = cloudRadiance(horizon, field, dir, uSunDir, uSkyCover);
+    }
+    col = mix(col,softClampHDR(horizon,9.5),smoothstep(.8,.98,dist/uClipFar));
+  }
+  outputColor = vec4(col*exposure, inputColor.a);
 }
 `
 
@@ -124,14 +138,16 @@ function createUniforms() {
     ['uInvProjection', new Uniform(new Matrix4())],
     ['uCameraWorld', new Uniform(new Matrix4())],
     ['uHaze', new Uniform(new Vector4())],
-    ['uBlur', new Uniform(new Vector4(130, 380, 4.2, 1))],
     ['uShadow', new Uniform(0)],
+    ['uSkyCover', new Uniform(0)],
     ['uCover', new Uniform(0.24)],
     ['uSunScatter', new Uniform(0.24)],
     ['uSunScreen', new Uniform(new Vector4(0.5, 0.5, 0, 0))],
     ['uShaftColor', new Uniform(new Vector3(0.95, 0.86, 0.6))],
     ['uCloudField', new Uniform(null)],
     ['uCloudTime', new Uniform(0)],
+    ['uMeter', new Uniform(null)],
+    ['uClipFar', new Uniform(2200)],
     ['uExposure', new Uniform(1)],
     ['uBeams', new Uniform(null)],
     ['uBeamTexel', new Uniform(new Vector2())],
@@ -140,6 +156,7 @@ function createUniforms() {
 
 class AtmosphericPerspectiveEffect extends Effect {
   beams = new BeamBuffer()
+  meter = new ExposureMeter()
   setDepthTexture(texture: Texture) {
     this.beams.uniforms.zBuffer.value = texture
   }
@@ -149,11 +166,15 @@ class AtmosphericPerspectiveEffect extends Effect {
     this.beams.setSize(w, h)
     this.uniforms.get('uBeamTexel')!.value.set(1 / w, 1 / h)
   }
-  update(renderer: WebGLRenderer) {
+  update(renderer: WebGLRenderer, input: WebGLRenderTarget, delta = 1/60) {
+    this.uniforms.get('uMeter')!.value = this.meter.measure(
+      renderer, input.texture, delta, useShaderPackStore.getState().autoExposure,
+    )
     const gain = this.uniforms.get('uSunScreen')!.value as Vector4
     if (gain.z > 0 && !this.beams.draw(renderer)) gain.z = 0
   }
   dispose() {
+    this.meter.dispose()
     this.beams.dispose()
     super.dispose()
   }
@@ -173,11 +194,11 @@ export function AtmosphericPerspective({ timeOfDay }: { timeOfDay: TimeOfDay }) 
   const jitter = useTexture('/assets/light/jitter.png')
   const tier = useShaderPackStore((s) => s.renderTier)
   const divisor = tier === 'performance' ? 4 : tier === 'balanced' ? 2.5 : 2
+  const preset = useShaderPackStore(s => s.atmosphere)
   const effect = useMemo(() => new AtmosphericPerspectiveEffect(divisor), [divisor])
 
   useEffect(() => {
     const { uniforms } = effect
-    const preset = ATMOSPHERE_PRESETS[timeOfDay]
     uniforms.get('uBeams')!.value = effect.beams.target.texture
     uniforms.get('uCloudField')!.value = cloud
     effect.beams.uniforms.jitterMap.value = jitter
@@ -193,15 +214,14 @@ export function AtmosphericPerspective({ timeOfDay }: { timeOfDay: TimeOfDay }) 
     uniforms.get('uCover')!.value = timeOfDay === 'day' ? 0.30 : 0.28
     uniforms.get('uSunScatter')!.value = timeOfDay === 'sunset' ? 0.20 : 0.16
     const shaftColor = uniforms.get('uShaftColor')!.value as Vector3
-    if (timeOfDay === 'sunset') {
-      shaftColor.set(1.08, 0.68, 0.30)
-    } else {
-      shaftColor.set(1.04, 0.90, 0.62)
-    }
-  }, [effect, timeOfDay, jitter, cloud])
+    const tint = new Color(preset.sunColor)
+    shaftColor.set(Math.sqrt(tint.r), Math.sqrt(tint.g), Math.sqrt(tint.b))
+  }, [effect, timeOfDay, jitter, cloud, preset])
 
   useFrame(({ camera, clock, scene }) => {
     const { uniforms } = effect
+    camera.updateMatrixWorld()
+    uniforms.get('uClipFar')!.value = camera.far
     uniforms.get('uInvProjection')!.value.copy(camera.projectionMatrixInverse)
     uniforms.get('uCameraWorld')!.value.copy(camera.matrixWorld)
     const camPos = uniforms.get('uCameraPos')!.value as Vector3
@@ -211,7 +231,10 @@ export function AtmosphericPerspective({ timeOfDay }: { timeOfDay: TimeOfDay }) 
     const state = useShaderPackStore.getState()
     uniforms.get('uExposure')!.value = ATMOSPHERE_PRESETS[timeOfDay].exposure * 2 ** state.exposureBoost
     const sunDir = uniforms.get('uSunDir')!.value as Vector3
-    uniforms.get('uShadow')!.value = state.cloudOpacity * (timeOfDay === 'day' ? 0.12 : 0.046)
+    const cover = state.lighting.clouds / 100
+    uniforms.get('uSkyCover')!.value = cover
+    uniforms.get('uCover')!.value = (timeOfDay === 'day' ? .30 : .28) + 1 - 2*cover
+    uniforms.get('uShadow')!.value = Math.min(1,cover*1.76) * Math.min(1,state.sunGain) * (timeOfDay === 'day' ? 0.12 : 0.046)
     const facing = camera.getWorldDirection(_camForward).dot(sunDir)
     const beams = effect.beams
     if (!beams.light?.parent)
@@ -222,16 +245,11 @@ export function AtmosphericPerspective({ timeOfDay }: { timeOfDay: TimeOfDay }) 
     beams.uniforms.cameraWorld.value.copy(camera.matrixWorld)
     beams.uniforms.sun.value.copy(sunDir)
     const gain = uniforms.get('uSunScreen')!.value as Vector4
-    const strength = state.godRayIntensity * (timeOfDay === 'sunset' ? 0.115 : 0.155)
+    const strength = state.godRayIntensity * state.sunGain * (timeOfDay === 'sunset' ? 0.115 : 0.155)
     // Fade during turns and takeoff instead of switching the shafts on in a single frame.
     const facingFade = Math.max(0, Math.min(1, (facing - .24) / .22))
     const altitudeFade = Math.max(0, Math.min(1, (45 - camera.position.y) / 12))
     gain.set(0, 0, strength > .001 ? facingFade * altitudeFade : 0, strength)
-    const alt = Math.max(0, camera.position.y)
-    const start = 480 + alt * 4.0
-    const end = start * 2.0
-    const maxRadius = alt > 80 ? 3.4 : 4.2
-    uniforms.get('uBlur')!.value.set(start, end, maxRadius, 1)
   })
 
   return <primitive object={effect} />
